@@ -360,7 +360,7 @@ EN7581 MT7916 RX-only NPU firmware (en7581_MT7916_npu_rv32.bin):
  	return 0;
  }
  
-@@ -636,23 +680,42 @@
+@@ -636,30 +680,59 @@
  
  	for (i = 0; i < ARRAY_SIZE(priv->q); i++) {
  		struct mt7915_npu_queue *q = &priv->q[i];
@@ -406,9 +406,26 @@ EN7581 MT7916 RX-only NPU firmware (en7581_MT7916_npu_rv32.bin):
 +			dma_wmb();
 +			regmap_write(priv->npu->regmap, q->regs, lower_32_bits(q->desc_dma));
 +		}
++	}
++
++	/* Publish both hostadpt ring bases before sending NPU_INIT_DONE so
++	 * 98K core0 exits its REG_RX_BASE(1) barrier cleanly first.
++	 */
++	for (i = 0; i < ARRAY_SIZE(priv->q); i++) {
++		struct mt7915_npu_queue *q = &priv->q[i];
++
++		if (!(priv->band_mask & BIT(i)))
++			continue;
  		priv->published = true;
  		napi_enable(&q->napi);
  		q->napi_enabled = true;
+ 		err = mt7915_npu_send(dev, i, WLAN_FUNC_SET_WAIT_NPU_INIT_DONE, 1, GFP_KERNEL);
+ 		if (err) {
+ 			mt7915_npu_stop(dev);
+ 			return err;
+ 		}
+ 		airoha_npu_wlan_enable_irq(priv->npu, q->band);
+ 	}
 @@ -689,6 +752,22 @@
  				    &packed, sizeof(packed));
  }

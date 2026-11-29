@@ -1,0 +1,54 @@
+From: ZN515XG Port <dev@ponwrt.local>
+Subject: [PATCH] net: airoha: npu: write MBQ0_CTRL(3) before doorbell CTRL(2)
+
+In Airoha EN7581/AN7581 NPU mailbox hardware, incrementing REG_CR_MBQ0_CTRL(2)
+(+0x38) is the doorbell that fires the mailbox IRQ to NPU core 0, while
+REG_CR_MBQ0_CTRL(3) (+0x3c) carries the function ID, WAIT_RSP flag, and the
+MBOX_MSG_DONE status bit set by the NPU upon completion.
+
+Both the vendor host driver (host_notify_npuMbox) and the NPU firmware's own
+reverse mailbox sender write CTRL(0), CTRL(1), and CTRL(3) first, and ring
+CTRL(2) last.
+
+__airoha_npu_send_msg() previously wrote CTRL(2) before CTRL(3). For very
+short NPU handlers such as WLAN_FUNC_SET_WAIT_NPU_INIT_DONE on the 98K MT7916
+firmware (a 2-instruction handler), NPU core 0 can complete the IRQ and set
+MBOX_MSG_DONE in CTRL(3) before the ARM CPU executes its subsequent write to
+CTRL(3), which clears MBOX_MSG_DONE back to 0 and causes a spurious 100 ms
+-ETIMEDOUT ("mailbox function 0 timed out") that aborts mt7915e probe.
+
+Write CTRL(3) before ringing the CTRL(2) doorbell, and add dma_wmb()/dma_rmb()
+around the coherent bounce buffer handoff.
+
+---
+--- a/drivers/net/ethernet/airoha/airoha_npu.c
++++ b/drivers/net/ethernet/airoha/airoha_npu.c
+@@ -196,13 +196,14 @@ static int __airoha_npu_send_msg(struct
+ 	spin_lock_bh(&core->lock);
+ 
+ 	memcpy(core->buf, data, len);
++	dma_wmb();
+ 
+ 	regmap_write(npu->regmap, REG_CR_MBQ0_CTRL(0) + offset, core->addr);
+ 	regmap_write(npu->regmap, REG_CR_MBQ0_CTRL(1) + offset, len);
+-	regmap_read(npu->regmap, REG_CR_MBQ0_CTRL(2) + offset, &val);
+-	regmap_write(npu->regmap, REG_CR_MBQ0_CTRL(2) + offset, val + 1);
+ 	val = FIELD_PREP(MBOX_MSG_FUNC_ID, func_id) | MBOX_MSG_WAIT_RSP;
+ 	regmap_write(npu->regmap, REG_CR_MBQ0_CTRL(3) + offset, val);
++	regmap_read(npu->regmap, REG_CR_MBQ0_CTRL(2) + offset, &val);
++	regmap_write(npu->regmap, REG_CR_MBQ0_CTRL(2) + offset, val + 1);
+ 
+ 	ret = regmap_read_poll_timeout_atomic(npu->regmap,
+ 					      REG_CR_MBQ0_CTRL(3) + offset,
+@@ -212,8 +213,10 @@ static int __airoha_npu_send_msg(struct
+ 		ret = -EINVAL;
+ 
+ 	/* Copy the trailing reply_len bytes of the response. */
+-	if (!ret && reply)
++	if (!ret && reply) {
++		dma_rmb();
+ 		memcpy(reply, core->buf + len - reply_len, reply_len);
++	}
+ 
+ 	spin_unlock_bh(&core->lock);
+ 
