@@ -1,0 +1,172 @@
+From: ZN515XG Port <dev@ponwrt.local>
+Subject: [PATCH] net: airoha: npu: support vendor 98K MT7916 RX-only firmware
+
+Support the vendor 98K Airoha EN7581 MT7916 RX-only NPU firmware
+(en7581_MT7916_npu_rv32.bin + en7581_MT7916_npu_data.bin) alongside the
+newer Wi-Fi 7 (Eagle/Kite) 118K firmware:
+
+1. Vendor 98K core0 polls REG_RX_BASE(1) (0x1ec0d190) after boot and
+   caches both hostadpt ring bases once for the lifetime of the NPU.
+   Allocate the 2 x 512 x 24-byte (0x6000 B) coherent hostadpt RX
+   descriptor rings on the NPU device so their DMA addresses remain
+   valid across mt7915e reloads once mt7915_npu_start() publishes them.
+2. Its mailbox dispatch tables cap SET_WAIT at 30 and GET_WAIT at 9. Skip
+   out-of-bounds Wi-Fi 7 commands (WLAN_FUNC_GET_WAIT_NPU_VERSION[10],
+   WLAN_FUNC_SET_WAIT_TX_BUF_CHECK_ADDR[32], and unused TX_PKT_BUF_ADDR[23])
+   when "airoha,npu-mt7916-rx" is set in DT.
+
+---
+--- a/drivers/net/ethernet/airoha/airoha_npu.c
++++ b/drivers/net/ethernet/airoha/airoha_npu.c
+@@ -18,6 +18,8 @@
+ 
+ #define NPU_EN7581_FIRMWARE_DATA		"airoha/en7581_npu_data.bin"
+ #define NPU_EN7581_FIRMWARE_RV32		"airoha/en7581_npu_rv32.bin"
++#define NPU_EN7581_7916_FIRMWARE_DATA		"airoha/en7581_MT7916_npu_data.bin"
++#define NPU_EN7581_7916_FIRMWARE_RV32		"airoha/en7581_MT7916_npu_rv32.bin"
+ #define NPU_EN7581_7996_FIRMWARE_DATA		"airoha/en7581_MT7996_npu_data.bin"
+ #define NPU_EN7581_7996_FIRMWARE_RV32		"airoha/en7581_MT7996_npu_rv32.bin"
+ #define NPU_AN7583_FIRMWARE_DATA		"airoha/an7583_npu_data.bin"
+@@ -523,6 +525,10 @@ static int airoha_npu_wlan_msg_get(struc
+ 	struct wlan_mbox_data *wlan_data;
+ 	int err, len;
+ 
++	if (npu->mt7916_rx_only &&
++	    func_id == WLAN_FUNC_GET_WAIT_NPU_VERSION)
++		return -EOPNOTSUPP;
++
+ 	len = sizeof(*wlan_data) + data_len;
+ 	wlan_data = kzalloc(len, gfp);
+ 	if (!wlan_data)
+@@ -570,20 +576,30 @@ static int airoha_npu_wlan_init_memory(s
+ 	if (err)
+ 		return err;
+ 
+-	cmd = WLAN_FUNC_SET_WAIT_TX_BUF_CHECK_ADDR;
+-	err = airoha_npu_wlan_set_reserved_memory(npu, 0, "tx-bufid", cmd);
+-	if (err)
+-		return err;
++	if (!npu->mt7916_rx_only &&
++	    of_property_match_string(npu->dev->of_node, "memory-region-names",
++				     "tx-bufid") >= 0) {
++		cmd = WLAN_FUNC_SET_WAIT_TX_BUF_CHECK_ADDR;
++		err = airoha_npu_wlan_set_reserved_memory(npu, 0, "tx-bufid",
++							  cmd);
++		if (err)
++			return err;
++	}
+ 
+ 	cmd = WLAN_FUNC_SET_WAIT_PKT_BUF_ADDR;
+ 	err = airoha_npu_wlan_set_reserved_memory(npu, 0, "pkt", cmd);
+ 	if (err)
+ 		return err;
+ 
+-	cmd = WLAN_FUNC_SET_WAIT_TX_PKT_BUF_ADDR;
+-	err = airoha_npu_wlan_set_reserved_memory(npu, 0, "tx-pkt", cmd);
+-	if (err)
+-		return err;
++	if (!npu->mt7916_rx_only &&
++	    of_property_match_string(npu->dev->of_node, "memory-region-names",
++				     "tx-pkt") >= 0) {
++		cmd = WLAN_FUNC_SET_WAIT_TX_PKT_BUF_ADDR;
++		err = airoha_npu_wlan_set_reserved_memory(npu, 0, "tx-pkt",
++							  cmd);
++		if (err)
++			return err;
++	}
+ 
+ 	if (of_property_match_string(npu->dev->of_node, "memory-region-names",
+ 				     "ba") >= 0) {
+@@ -845,6 +861,19 @@ static int airoha_npu_probe(struct platf
+ 	if (err)
+ 		return err;
+ 
++	npu->mt7916_rx_only =
++		of_property_read_bool(dev->of_node, "airoha,npu-mt7916-rx");
++	if (npu->mt7916_rx_only) {
++		npu->hostadpt_desc =
++			dmam_alloc_coherent(dev, AIROHA_NPU_HOSTADPT_TOTAL_BYTES,
++					    &npu->hostadpt_desc_dma, GFP_KERNEL);
++		if (!npu->hostadpt_desc)
++			return -ENOMEM;
++
++		memset(npu->hostadpt_desc, 0, AIROHA_NPU_HOSTADPT_TOTAL_BYTES);
++		dma_wmb();
++	}
++
+ 	regmap_write(npu->regmap, REG_CR_NPU_MIB(10),
+ 		     res.start + NPU_EN7581_FIRMWARE_RV32_MAX_SIZE);
+ 	regmap_write(npu->regmap, REG_CR_NPU_MIB(11), 0x40000); /* SRAM 256K */
+@@ -862,8 +891,13 @@ static int airoha_npu_probe(struct platf
+ 	regmap_write(npu->regmap, REG_CR_BOOT_TRIGGER, 0x1);
+ 	msleep(100);
+ 
+-	if (!airoha_npu_wlan_msg_get(npu, 0, WLAN_FUNC_GET_WAIT_NPU_VERSION,
+-				     &val, sizeof(val), GFP_KERNEL)) {
++	if (npu->mt7916_rx_only) {
++		dev_info(dev,
++			 "MT7916 98K RX-only NPU booted (hostadpt=%pad)\n",
++			 &npu->hostadpt_desc_dma);
++	} else if (!airoha_npu_wlan_msg_get(npu, 0,
++					    WLAN_FUNC_GET_WAIT_NPU_VERSION,
++					    &val, sizeof(val), GFP_KERNEL)) {
+ 		npu->fw_version = val;
+ 		npu->fw_version_valid = true;
+ 		dev_info(dev, "NPU fw version: %0d.%d\n",
+@@ -887,6 +941,8 @@ module_platform_driver(airoha_npu_driver
+ 
+ MODULE_FIRMWARE(NPU_EN7581_FIRMWARE_DATA);
+ MODULE_FIRMWARE(NPU_EN7581_FIRMWARE_RV32);
++MODULE_FIRMWARE(NPU_EN7581_7916_FIRMWARE_DATA);
++MODULE_FIRMWARE(NPU_EN7581_7916_FIRMWARE_RV32);
+ MODULE_FIRMWARE(NPU_EN7581_7996_FIRMWARE_DATA);
+ MODULE_FIRMWARE(NPU_EN7581_7996_FIRMWARE_RV32);
+ MODULE_FIRMWARE(NPU_AN7583_FIRMWARE_DATA);
+--- a/include/linux/soc/airoha/airoha_offload.h
++++ b/include/linux/soc/airoha/airoha_offload.h
+@@ -91,6 +91,11 @@ static inline void airoha_ppe_dev_check_
+ #define NPU_RX0_DESC_NUM	512
+ #define NPU_RX1_DESC_NUM	512
+ 
++#define AIROHA_NPU_HOSTADPT_NUM_RINGS	2
++#define AIROHA_NPU_HOSTADPT_RING_BYTES	\
++	(NPU_RX0_DESC_NUM * sizeof(struct airoha_npu_rx_dma_desc))
++#define AIROHA_NPU_HOSTADPT_TOTAL_BYTES	\
++	(AIROHA_NPU_HOSTADPT_NUM_RINGS * AIROHA_NPU_HOSTADPT_RING_BYTES)
+ /* CTRL */
+ #define NPU_RX_DMA_DESC_LAST_MASK	BIT(29)
+ #define NPU_RX_DMA_DESC_LEN_MASK	GENMASK(28, 15)
+@@ -216,6 +221,9 @@ struct airoha_npu {
+ 	int irqs[NPU_NUM_IRQ];
+ 
+ 	struct airoha_foe_stats __iomem *stats;
++	void *hostadpt_desc;
++	dma_addr_t hostadpt_desc_dma;
++	bool mt7916_rx_only;
+ 
+ 	struct {
+ 		int (*ppe_init)(struct airoha_npu *npu);
+@@ -295,6 +303,11 @@ static inline void airoha_npu_wlan_disab
+ {
+ 	npu->ops.wlan_disable_irq(npu, q);
+ }
++
++static inline bool airoha_npu_is_mt7916_rx_only(struct airoha_npu *npu)
++{
++	return npu && npu->mt7916_rx_only;
++}
+ #else
+ static inline struct airoha_npu *airoha_npu_get(struct device *dev)
+ {
+@@ -349,6 +362,11 @@ static inline void airoha_npu_wlan_disab
+ 						int q)
+ {
+ }
++
++static inline bool airoha_npu_is_mt7916_rx_only(struct airoha_npu *npu)
++{
++	return false;
++}
+ #endif
+ 
+ #endif /* AIROHA_OFFLOAD_H */
