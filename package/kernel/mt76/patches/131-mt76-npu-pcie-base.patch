@@ -1,0 +1,56 @@
+From: PonWrt build <build@localhost>
+Subject: [PATCH] mt76: accept PonWrt an7581 PCIe host-bridge bases for NPU
+
+The vendor tree hardcodes its own DTS bases (0x1fa91000/0x1fa92000);
+PonWrt describes pcie0 at 0x1fc00000 and pcie1 at 0x1fc20000, so NPU
+init returned -EOPNOTSUPP and aborted the whole mt7915e probe (no wlan).
+Accept both layouts, log the detected base and keep the probe alive when
+NPU offload is unavailable.
+
+---
+--- a/mt7915/npu.c
++++ b/mt7915/npu.c
+@@ -393,7 +393,13 @@
+ 	err = of_address_to_resource(bridge->dev.parent->of_node, 0, &res);
+ 	if (err)
+ 		return err;
+-	if (res.start != 0x1fa91000 && res.start != 0x1fa92000)
++	/* PonWrt: an7581 boards describe the two PCIe host bridges at
++	 * 0x1fc00000 (pcie0) and 0x1fc20000 (pcie1). The vendor tree uses
++	 * 0x1fa91000/0x1fa92000 for the same blocks in its own DTS, so accept
++	 * both layouts.
++	 */
++	if (res.start != 0x1fa91000 && res.start != 0x1fa92000 &&
++	    res.start != 0x1fc00000 && res.start != 0x1fc20000)
+ 		return -EOPNOTSUPP;
+ 
+ 	npu = airoha_npu_get(device);
+@@ -408,8 +414,10 @@
+ 		goto put_npu;
+ 	}
+ 	/* The vendor mailbox uses P0 = 0 and P1 = 1. */
+-	priv->port = res.start == 0x1fa92000;
++	priv->port = res.start == 0x1fa92000 || res.start == 0x1fc20000;
+ 	priv->model = model;
++	dev_info(device, "npu: host bridge %pR port %u model %d\n",
++		 &res, priv->port, model);
+ 	priv->band_mask = dev->dbdc_support ? GENMASK(1, 0) :
+ 			  BIT(dev->phy.mt76->band_idx);
+ 	mutex_lock(&mt7915_npu_lock);
+--- a/mt7915/dma.c
++++ b/mt7915/dma.c
+@@ -455,8 +455,13 @@
+ 	mt7915_dma_disable(dev, true);
+ 
+ 	ret = mt7915_npu_init(dev);
+-	if (ret)
++	if (ret == -EOPNOTSUPP) {
++		/* NPU RX offload is optional: keep WED/probe working. */
++		dev_info(mdev->dev,
++			 "NPU WLAN offload not supported, continuing without it\n");
++	} else if (ret) {
+ 		return ret;
++	}
+ 
+ 	if (mtk_wed_device_active(&mdev->mmio.wed)) {
+ 		if (!is_mt798x(mdev)) {
