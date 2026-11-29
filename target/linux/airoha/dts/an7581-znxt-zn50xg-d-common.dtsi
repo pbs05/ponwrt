@@ -9,6 +9,8 @@
 #include <dt-bindings/input/input.h>
 #include <dt-bindings/leds/common.h>
 #include "an7581.dtsi"
+/* NPU Wi-Fi packet offload buffers (mt7916 RX path needs pkt/tx-pkt/tx-bufid/ba). */
+#include "an7581-npu-wlan.dtsi"
 
 / {
 	aliases {
@@ -399,4 +401,27 @@
 	nvmem-cell-names = "mac-address";
 	airoha,pon-data-path;
 	status = "okay";
+};
+
+/*
+ * The FIT loads and decompresses the kernel at 0x8a000000, which is where
+ * an7581-npu-wlan.dtsi places npu-pkt by default (the EVB layout). The NPU
+ * then writes received frames into the running kernel text, so move the four
+ * Wi-Fi offload buffers above the kernel image but below the FDT that U-Boot
+ * relocates to the top of DRAM (~0x9ea95000).
+ */
+&npu_pkt {
+	reg = <0x0 0x94000000 0x0 0x2c00000>;
+};
+
+&npu_txpkt {
+	reg = <0x0 0x96c00000 0x0 0x4000000>;
+};
+
+&npu_txbufid {
+	reg = <0x0 0x9ac00000 0x0 0x6800>;
+};
+
+&npu_ba {
+	reg = <0x0 0x9ac06800 0x0 0x200000>;
 };
