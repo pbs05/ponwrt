@@ -234,7 +234,33 @@
 	/delete-node/ spi@1fa10000;
 };
 
+/*
+ * MT7916D RX-only NPU offload buffers (vendor 98K firmware, WED v1 handles TX).
+ * Placed safely above kernel decompression (0x8a000000..0x8b400000) and well
+ * below U-Boot relocated FDT in 512 MiB DRAM.
+ */
+&{/reserved-memory} {
+	#address-cells = <2>;
+	#size-cells = <2>;
+	ranges;
+
+	npu_pkt: npu-pkt@94000000 {
+		no-map;
+		reg = <0x0 0x94000000 0x0 0x1000000>;
+	};
+
+	npu_ba: npu-ba@95000000 {
+		no-map;
+		reg = <0x0 0x95000000 0x0 0x200000>;
+	};
+};
+
 &npu {
+	memory-region = <&npu_binary>, <&npu_pkt>, <&npu_ba>;
+	memory-region-names = "binary", "pkt", "ba";
+	firmware-name = "airoha/en7581_MT7916_npu_rv32.bin",
+			"airoha/en7581_MT7916_npu_data.bin";
+	airoha,npu-mt7916-rx;
 	status = "okay";
 };
 
