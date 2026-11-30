@@ -1,5 +1,7 @@
 msgid ""
-msgstr "Content-Type: text/plain; charset=UTF-8\n"
+msgstr ""
+"Language: zh_Hans\n"
+"Content-Type: text/plain; charset=UTF-8\n"
 
 #: htdocs/luci-static/resources/view/airoha_npu/status.js:510
 #: htdocs/luci-static/resources/view/airoha_npu/status.js:555
