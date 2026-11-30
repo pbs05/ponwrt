@@ -153,7 +153,7 @@ define Device/fiberhome_hg5580a-ubi
   IMAGE/sysupgrade.itb := append-kernel | \
 	fit gzip $$(KDIR)/image-$$(firstword $$(DEVICE_DTS)).dtb external-static-with-rootfs | \
 	append-metadata
-  DEVICE_PACKAGES += fitblk
+  DEVICE_PACKAGES += fitblk luci-app-pon
 endef
 TARGET_DEVICES += fiberhome_hg5580a-ubi
 
@@ -170,6 +170,6 @@ define Device/fiberhome_hg5380a-ubi
   IMAGE/sysupgrade.itb := append-kernel | \
 	fit gzip $$(KDIR)/image-$$(firstword $$(DEVICE_DTS)).dtb external-static-with-rootfs | \
 	append-metadata
-  DEVICE_PACKAGES += fitblk
+  DEVICE_PACKAGES += fitblk luci-app-pon
 endef
 TARGET_DEVICES += fiberhome_hg5380a-ubi

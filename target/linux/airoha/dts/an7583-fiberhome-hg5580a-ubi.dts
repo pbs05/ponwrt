@@ -2,16 +2,36 @@
 /*
  * FiberHome HG5580A (UBI)
  *
- * Matches the Li-tian-suo U-Boot (2026.07) flashed on the units: one big UBI
- * partition (0x20000..0xE700000) holding fip/ubootenv/ubootenv2/bosa/ri/fit/
- * kernel/rootfs_data; factory, bosacal and identity stay outside UBI.
- * The base DTS's fixed-partitions node is deleted and replaced by this map.
+ * Matches the Li-tian-suo U-Boot (2026.07) actually flashed on the units:
+ *
+ *   0x00000000  0x00020000  bl2       read-only
+ *   0x00020000  0x0e6e0000  ubi       linux,ubi - the only managed region
+ *   0x0e700000  0x00500000  factory   read-only (vendor blob, not UBI on this unit)
+ *   0x0ec00000  0x00020000  bosacal   read-only
+ *   0x0ec20000  0x00020000  identity  read-only
+ *
+ * Confirmed on the device with "mtd list" and "ubi info l".  The UBI region
+ * holds fip / ubootenv / ubootenv2 / bosa / ri / fit / kernel / rootfs_data.
+ *
+ * Boot path: U-Boot loads the FIT from the "fit" volume.  OpenWrt's UBI patch
+ * (ubiblock_create_auto_rootfs) automatically creates a ubiblock device for a
+ * volume named "fit"; the kernel-site fitblk driver then locates that block
+ * device through the "rootdisk" phandle below, parses the FIT it contains and
+ * exposes its rootfs subimage as the root filesystem.  Therefore bootargs must
+ * NOT name a root device here - the stock DTS's root=/dev/mtdblock5 would make
+ * the kernel wait for a partition that does not exist in this layout.
  */
 #include "an7583-fiberhome-hg5580a.dts"
 
 / {
 	model = "FiberHome HG5580A (UBI)";
 	compatible = "fiberhome,hg5580a-ubi", "airoha,an7583";
+
+	chosen {
+		/* fitblk resolves this volume's ubiblock and takes rootfs from it */
+		rootdisk = <&ubi_fit>;
+		bootargs = "console=ttyS0,115200 earlycon swiotlb=noforce rootwait";
+	};
 };
 
 &partitions {
@@ -41,7 +61,7 @@
 		compatible = "linux,ubi";
 
 		volumes {
-			/* optical calibration (BDBOB container) */
+			/* optical calibration, FiberHome BDBOB container */
 			ubi-volume-bosa {
 				volname = "bosa";
 
@@ -83,24 +103,23 @@
 				};
 			};
 
-			/* production FIT (kernel + fdt + rootfs) */
+			/* production FIT: kernel + fdt + rootfs; fitblk reads it */
 			ubi_fit: ubi-volume-fit {
 				volname = "fit";
 			};
 		};
 	};
 
+	/*
+	 * The vendor "factory" window is read-only and is NOT a UBI container on
+	 * this unit (it reads back as erased), so it must not carry
+	 * compatible = "linux,ubi": attaching it fails with -EROFS/-ENOSPC and
+	 * floods the log with ubi_io_sync_erase errors on every boot.
+	 */
 	partition@e700000 {
 		label = "factory";
 		reg = <0xe700000 0x500000>;
 		read-only;
-		compatible = "linux,ubi";
-
-		volumes {
-			ubi_fhdata: ubi-volume-fhdata {
-				volname = "fhdata";
-			};
-		};
 	};
 
 	partition@ec00000 {
