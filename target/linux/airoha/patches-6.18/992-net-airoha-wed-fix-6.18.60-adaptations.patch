@@ -1,0 +1,20 @@
+--- a/drivers/net/ethernet/airoha/airoha_ppe.c
++++ b/drivers/net/ethernet/airoha/airoha_ppe.c
+@@ -1622,6 +1622,6 @@ static int airoha_ppe_flush_sram_entries(struct airoha_ppe *ppe)
+ 	u32 sram_num_entries = airoha_ppe_get_total_sram_num_entries(ppe);
+ 	struct airoha_foe_entry *hwe = ppe->foe;
+-	int i;
++	int i, err;
+ 
+ 	for (i = 0; i < sram_num_entries; i++) {
+ 		memset(&hwe[i], 0, sizeof(*hwe));
+--- a/drivers/net/ethernet/airoha/airoha_wed.c
++++ b/drivers/net/ethernet/airoha/airoha_wed.c
+@@ -1463,6 +1463,6 @@
+ /* WED v1 leaves wireless receive processing on the CPU. */
+ static void
+ mtk_wed_ppe_check(struct mtk_wed_device *dev, struct sk_buff *skb,
+-		  u32 reason, u32 hash)
++		  u32 reason, u32 hash, u16 wcid)
+ {
+ }
