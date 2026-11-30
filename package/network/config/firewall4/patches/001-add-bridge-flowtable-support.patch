@@ -13,7 +13,7 @@ Signed-off-by: pbs05 <27010143+pbs05@users.noreply.github.com>
 ---
 --- a/root/usr/share/ucode/fw4.uc	2026-07-01 09:54:35.812914268 +0300
 +++ b/root/usr/share/ucode/fw4.uc	2026-07-01 09:54:55.802938364 +0300
-@@ -575,6 +575,42 @@
+@@ -575,6 +575,64 @@
  		return false;
  	},
  
@@ -23,6 +23,25 @@ Signed-off-by: pbs05 <27010143+pbs05@users.noreply.github.com>
 +				return true;
 +
 +		return false;
++	},
++
++	nft_try_bridge_flowtable: function(devices) {
++		let nft_test = `
++			add table bridge fw4-bridge-offload-test;
++			add flowtable bridge fw4-bridge-offload-test fb {
++				hook ingress priority 0;
++				devices = { "${join('", "', devices)}" };
++				counter;
++			};
++			add chain bridge fw4-bridge-offload-test forward {
++				type filter hook forward priority filter; policy accept;
++				meta l4proto { tcp, udp } flow offload @fb;
++			}
++		`;
++
++		let rc = system(`/usr/sbin/nft -c '${replace(nft_test, "'", "'\\''")}' 2>/dev/null`);
++
++		return (rc == 0);
 +	},
 +
 +	resolve_bridge_devices: function(devices) {
@@ -49,6 +68,9 @@ Signed-off-by: pbs05 <27010143+pbs05@users.noreply.github.com>
 +
 +			dir.close();
 +		}
++
++		if (!length(bridge_devs) || !this.nft_try_bridge_flowtable(bridge_devs))
++			return [];
 +
 +		return sort(uniq(bridge_devs));
 +	},
