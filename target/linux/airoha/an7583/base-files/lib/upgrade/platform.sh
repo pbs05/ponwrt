@@ -103,7 +103,9 @@ platform_check_image() {
 	local board=$(board_name)
 
 	case "$board" in
-	nokia,xg-040g-mf-ubi)
+	nokia,xg-040g-mf-ubi|\
+	fiberhome,hg5380a-ubi|\
+	fiberhome,hg5580a-ubi)
 		fit_check_image "$1"
 		return $?
 		;;
@@ -125,7 +127,9 @@ platform_do_upgrade() {
 	local board=$(board_name)
 
 	case "$board" in
-	nokia,xg-040g-mf-ubi)
+	nokia,xg-040g-mf-ubi|\
+	fiberhome,hg5380a-ubi|\
+	fiberhome,hg5580a-ubi)
 		airoha_require_ubi_layout bosa ri && fit_do_upgrade "$1"
 		;;
 	fiberhome,hg5380a|\
