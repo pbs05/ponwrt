@@ -132,3 +132,44 @@ define Device/fiberhome_hg5380a
 	pad-rootfs | append-metadata
 endef
 TARGET_DEVICES += fiberhome_hg5380a
+
+# ---------------------------------------------------------------------------
+# UBI variants matching the Li-tian-suo U-Boot (2026.07) flashed on the units.
+# That bootloader stores the environment, FIP and the production FIT inside a
+# single UBI partition (0x20000..0xE700000) and its Web recovery refuses
+# images whose FIT configuration has no rootfs loadable, so the sysupgrade
+# image is a FIT with an external static rootfs (sysupgrade.itb).
+# ---------------------------------------------------------------------------
+define Device/fiberhome_hg5580a-ubi
+  $(call Device/fiberhome_hg5580a)
+  DEVICE_DTS := an7583-fiberhome-hg5580a-ubi
+  UBOOTENV_IN_UBI := 1
+  KERNEL_IN_UBI := 1
+  KERNEL := kernel-bin | gzip
+  KERNEL_INITRAMFS := kernel-bin | lzma | \
+	fit lzma $$(KDIR)/image-$$(firstword $$(DEVICE_DTS)).dtb with-initrd | pad-to 128k
+  KERNEL_INITRAMFS_SUFFIX := -recovery.itb
+  IMAGES := sysupgrade.itb
+  IMAGE/sysupgrade.itb := append-kernel | \
+	fit gzip $$(KDIR)/image-$$(firstword $$(DEVICE_DTS)).dtb external-static-with-rootfs | \
+	append-metadata
+  DEVICE_PACKAGES += fitblk
+endef
+TARGET_DEVICES += fiberhome_hg5580a-ubi
+
+define Device/fiberhome_hg5380a-ubi
+  $(call Device/fiberhome_hg5380a)
+  DEVICE_DTS := an7583-fiberhome-hg5380a-ubi
+  UBOOTENV_IN_UBI := 1
+  KERNEL_IN_UBI := 1
+  KERNEL := kernel-bin | gzip
+  KERNEL_INITRAMFS := kernel-bin | lzma | \
+	fit lzma $$(KDIR)/image-$$(firstword $$(DEVICE_DTS)).dtb with-initrd | pad-to 128k
+  KERNEL_INITRAMFS_SUFFIX := -recovery.itb
+  IMAGES := sysupgrade.itb
+  IMAGE/sysupgrade.itb := append-kernel | \
+	fit gzip $$(KDIR)/image-$$(firstword $$(DEVICE_DTS)).dtb external-static-with-rootfs | \
+	append-metadata
+  DEVICE_PACKAGES += fitblk
+endef
+TARGET_DEVICES += fiberhome_hg5380a-ubi
