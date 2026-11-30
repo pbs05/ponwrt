@@ -1,0 +1,33 @@
+From: PonWrt build <build@localhost>
+Subject: [PATCH] mt76: make the mt7915 NPU RX offload switchable
+
+Add a npu_enable module parameter so the NPU Wi-Fi RX path can be
+disabled without rebuilding, e.g. options mt7915e npu_enable=0. When
+it is 0 mt7915_npu_init() returns -EOPNOTSUPP and mt7915_dma_init()
+continues with the plain WED path.
+
+---
+--- a/mt7915/npu.c
++++ b/mt7915/npu.c
+@@ -378,6 +378,11 @@
+ 	dev->npu = NULL;
+ }
+ 
++static bool npu_enable = true;
++module_param(npu_enable, bool, 0644);
++MODULE_PARM_DESC(npu_enable,
++		 "Enable the Airoha NPU Wi-Fi RX offload path (default: 1)");
++
+ int mt7915_npu_init(struct mt7915_dev *dev)
+ {
+ 	struct device *device = dev->mt76.dev;
+@@ -389,6 +394,9 @@
+ 	u8 queue;
+ 	int i, j, err;
+ 
++	if (!npu_enable)
++		return -EOPNOTSUPP;
++
+ 	bridge = pci_find_host_bridge(to_pci_dev(device)->bus);
+ 	err = of_address_to_resource(bridge->dev.parent->of_node, 0, &res);
+ 	if (err)

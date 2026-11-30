@@ -6,11 +6,11 @@ PKG_RELEASE:=2
 PKG_LICENSE:=BSD-3-Clause-Clear
 PKG_LICENSE_FILES:=
 
-PKG_SOURCE_URL:=https://github.com/openwrt/mt76
+PKG_SOURCE_URL:=https://github.com/Sirherobrine23/mt76
 PKG_SOURCE_PROTO:=git
-PKG_SOURCE_DATE:=2026-10-28
-PKG_SOURCE_VERSION:=0936617dc529ff9da0385221d3fa6de732231177
-PKG_MIRROR_HASH:=3a3844097e66021f21f0ec8508cb740ef6536a2243f74c47fd5a898edb26839f
+PKG_SOURCE_DATE:=2026-11-26
+PKG_SOURCE_VERSION:=21c0868e12ee8a40705c83cae12d189aafad6a18
+PKG_MIRROR_HASH:=skip
 
 PKG_MAINTAINER:=Felix Fietkau <nbd@nbd.name>
 PKG_USE_NINJA:=0
@@ -238,8 +238,8 @@ define KernelPackage/mt7915e
   DEPENDS+=@PCI_SUPPORT +kmod-mt76-connac +kmod-hwmon-core +kmod-thermal +@DRIVER_11AX_SUPPORT +@KERNEL_RELAY
   FILES:= $(PKG_BUILD_DIR)/mt7915/mt7915e.ko
   AUTOLOAD:=$(call AutoProbe,mt7915e)
-ifneq ($(CONFIG_TARGET_mediatek_filogic)$(CONFIG_TARGET_mediatek_mt7622),)
-  MODPARAMS.mt7915e:=wed_enable=Y
+ifneq ($(CONFIG_TARGET_mediatek_filogic)$(CONFIG_TARGET_mediatek_mt7622)$(CONFIG_TARGET_airoha_an7581),)
+  MODPARAMS.mt7915e:=wed_enable=Y npu_enable=1
 endif
 endef
 
@@ -482,6 +482,12 @@ ifdef CONFIG_PACKAGE_kmod-mt7915e
   ifdef CONFIG_TARGET_mediatek_filogic
     PKG_MAKE_FLAGS += CONFIG_MT798X_WMAC=y
     NOSTDINC_FLAGS += -DCONFIG_MT798X_WMAC
+  endif
+  ifdef CONFIG_TARGET_airoha_an7581
+    PKG_MAKE_FLAGS += CONFIG_MT7915_NPU=y
+    PKG_MAKE_FLAGS += CONFIG_MT76_NPU=y
+    NOSTDINC_FLAGS += -DCONFIG_MT7915_NPU
+    NOSTDINC_FLAGS += -DCONFIG_MT76_NPU
   endif
 endif
 ifdef CONFIG_PACKAGE_kmod-mt792x-common
