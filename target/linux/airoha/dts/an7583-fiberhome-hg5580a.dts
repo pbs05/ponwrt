@@ -114,24 +114,15 @@
 		 * 所以它不是"指示灯"，是复位控制，删掉会坏。
 		 */
 		/*
-		 * 2.5G PHY 发送使能 —— 原厂 DTS 的 leds/phy_tx_power_disable 节点，
-		 * GPIO15(0x0f)、高有效、default-state="on"。
-		 *
-		 * 【注意这个节点的名字和实际电平是反的】
-		 * 名字叫 disable，但 flags=0x00 是高有效、状态是 "on"，
-		 * 也就是把 GPIO15 驱动为**高**。5380A 与 5580A 的原厂 DTS
-		 * 在这一行完全一致（5380A dtb-3100.dts），说明这是平台级
-		 * 固定接法，不是某一台机器的笔误。
-		 *
-		 * 与 an8811_reset 的区别：
-		 *   an8811_reset         GPIO28 低有效 + "off" => 输出高 => 复位释放
-		 *   phy_tx_power_disable GPIO15 高有效 + "on"  => 输出高
-		 * 两条线最终都是高电平，但一个走低有效+off、一个走高有效+on，
-		 * 语义不同，不能合并，也不能靠"反正都是高"就删掉其中一个：
-		 * 删掉 phy_tx_power_disable 会让 GPIO15 停在上电默认态，
-		 * 2.5G PHY 的发送通路可能不使能，表现为链路起不来但 mdio 可读。
-		 *
-		 * 保留原厂名字（含 disable 字样），便于和厂商 DTS 逐行对照。
+		 * 注意：原厂 DTS 里还有一个 leds/phy_tx_power_disable 节点
+		 * （GPIO15、高有效、default-state="on"，即把 GPIO15 拉高）。
+		 * 本板没有照搬成 gpio-leds 节点，因为 GPIO15 已经交给
+		 * BOSA 作 TX 使能控制：
+		 *     tx-disable-gpios = <&an7583_pinctrl 15 GPIO_ACTIVE_HIGH>;
+		 * 语义相同（高电平 = 关发射），由 airoha-paged-bosa 驱动接管，
+		 * 再挂一个 gpio-leds 节点会争抢同一个 GPIO。
+		 * 所以下面只有 an8811_reset（GPIO28，2.5G PHY 复位释放）是真需要
+		 * 用 gpio-leds 的 default-state 把线驱动出去的。
 		 */
 
 
