@@ -2,7 +2,13 @@
 # The stock /etc/config/pon ships "option mode ''".  airoha-pond will not bring
 # a line up without a mode, so seed a sensible default the first time only.
 # Change it later from LuCI (PON -> line0 -> mode) or:
-#   uci set pon.line0.mode=xgpon && uci commit pon && ifdown pon0; ifup pon0
+#   uci set pon.line0.mode=xgpon && uci commit pon && sync && reboot
+#
+# Do not bounce pon0 with ifdown/ifup to apply a mode change: switching the
+# line mode on a running line wedges this hardware.  Going from EPON back to
+# XG-PON stalls the PCS register window, readl_poll_timeout() never returns
+# and the watchdog resets the SoC, losing the commit that was never written
+# to the overlay.  /etc/init.d/pon enforces the reboot for you.
 # Valid: gpon / xgpon / xgspon / epon-1g / epon-10g-1g / epon-10g-10g
 cur=$(uci -q get pon.line0.mode)
 if [ -z "$cur" ]; then

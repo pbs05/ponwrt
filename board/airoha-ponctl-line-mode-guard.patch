@@ -1,6 +1,6 @@
 diff -ruN a/airoha-ponctl/files/pon.init b/airoha-ponctl/files/pon.init
---- a/airoha-ponctl/files/pon.init	2026-12-01 15:02:56.213369207 +0800
-+++ b/airoha-ponctl/files/pon.init	2026-12-01 15:02:56.217988207 +0800
+--- a/airoha-ponctl/files/pon.init	2026-12-01 16:16:18.225707435 +0800
++++ b/airoha-ponctl/files/pon.init	2026-12-01 16:16:18.232213034 +0800
 @@ -4,6 +4,21 @@
  START=18
  USE_PROCD=1
@@ -31,10 +31,10 @@ diff -ruN a/airoha-ponctl/files/pon.init b/airoha-ponctl/files/pon.init
 +		if line_mode_valid "$mode"; then
 +			active=$(active_line_mode "$device")
 +			# Reconfiguring a running line wedges this hardware: EPON -> XG-PON
-+			# stalls the PCS register window and the watchdog resets the SoC,
-+			# losing the pending uci change.  Apply it through a reboot instead.
-+			# The guard file keeps the first start after boot on the plain path,
-+			# so this cannot reboot-loop.
++			# stalls the PCS register window, readl_poll_timeout() never returns
++			# and the watchdog resets the SoC, losing the pending uci change.
++			# Apply it through a reboot instead.  The guard file keeps the first
++			# start after boot on the plain path, so this cannot reboot-loop.
 +			if [ -e "$PON_MODE_GUARD" ] && [ -n "$active" ] &&
 +			   [ "$active" != "none" ] && [ "$active" != "$mode" ]; then
 +				logger -t pon "line mode $active -> $mode needs a reboot; restarting to apply"
@@ -53,7 +53,7 @@ diff -ruN a/airoha-ponctl/files/pon.init b/airoha-ponctl/files/pon.init
  	fi
  	/usr/sbin/ponctl --device "$device" identity set \
  		--serial "$serial" \
-@@ -31,6 +67,8 @@
+@@ -31,12 +67,22 @@
  apply_all_lines() {
  	config_load pon
  	config_foreach apply_line xpon
@@ -62,3 +62,17 @@ diff -ruN a/airoha-ponctl/files/pon.init b/airoha-ponctl/files/pon.init
  }
  
  start_service() {
+ 	apply_all_lines
+ }
+ 
++# The line is owned by the pon0 netdev: netifd and airoha-pond tear it down when
++# the interface goes away, so there is no process of ours to reap.  Defining
++# this keeps "service pon stop" and "service pon restart" well defined instead
++# of leaving the stop phase silently empty.
++stop_service() {
++	return 0
++}
++
+ reload_service() {
+ 	apply_all_lines
+ }
