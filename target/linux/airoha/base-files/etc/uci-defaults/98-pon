@@ -1,0 +1,45 @@
+#!/bin/sh
+#
+# 保证 airoha-pond 能启动：omci/oam 段必须有 device（omci0/oam0）。
+#
+# airoha-pond 的 init 脚本为每条 xpon 线路寻找匹配的 protocol 段，并从该段
+# 读 device 作为控制口。缺这个选项时会直接报
+#   "omci control device for line 'line0' is missing"
+# 而拒绝启动 —— 于是 OMCI 无人应答，业务永远下发不下来。
+#
+# 段名由配置决定（默认是 line0_omci / line0_oam，用户也可能改成别的），
+# 所以这里按段的 type 遍历，不能写死段名：写死 pon.omci0 时
+# `uci -q get pon.omci0` 永远返回空，整段判断成了死代码。
+#
+# 用户从旧镜像继承的 /etc/config/pon 可能没有这一项，这里补齐。
+
+[ -f /etc/config/pon ] || exit 0
+
+uci -q show pon | while IFS= read -r entry; do
+	case "$entry" in
+	pon.*=omci|pon.*=oam) ;;
+	*) continue ;;
+	esac
+
+	section=${entry#pon.}
+	section=${section%%=*}
+
+	# 只处理段定义本身，跳过 pon.<section>.<option>=... 这类条目
+	case "$section" in
+	*.*) continue ;;
+	esac
+
+	case "${entry##*=}" in
+	omci) device=omci0 ;;
+	oam) device=oam0 ;;
+	*) continue ;;
+	esac
+
+	[ -n "$(uci -q get "pon.$section.device")" ] && continue
+
+	echo "pon: section '$section' has no control device, setting $device"
+	uci -q set "pon.$section.device=$device"
+	uci -q commit pon
+done
+
+exit 0

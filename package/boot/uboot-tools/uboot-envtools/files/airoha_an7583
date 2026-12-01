@@ -15,7 +15,9 @@ case "$board" in
 nokia,xg-040g-mf)
 	ubootenv_add_mtd "u-boot-env" "0x1c000" "0x4000" "0x4000"
 	;;
-nokia,xg-040g-mf-ubi)
+nokia,xg-040g-mf-ubi|\
+fiberhome,hg5580a-ubi|\
+fiberhome,hg5380a-ubi)
 	ubootenv_add_ubi_default
 	;;
 esac
