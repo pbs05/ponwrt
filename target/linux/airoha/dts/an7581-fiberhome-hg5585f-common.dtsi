@@ -253,6 +253,22 @@
 		no-map;
 		reg = <0x0 0x95000000 0x0 0x200000>;
 	};
+
+	/*
+	 * QDMA hardware-forwarding buffers, as on the ZN515XG-D: 4096
+	 * descriptors per engine (2 KiB payloads on QDMA0, 1 KiB on QDMA1)
+	 * instead of the 2048 the driver allocates without them. They end
+	 * below the kernel at 0x8a000000.
+	 */
+	qdma0_buf: qdma0-buf@87000000 {
+		no-map;
+		reg = <0x0 0x87000000 0x0 0x800000>;
+	};
+
+	qdma1_buf: qdma1-buf@89000000 {
+		no-map;
+		reg = <0x0 0x89000000 0x0 0x400000>;
+	};
 };
 
 &npu {
@@ -265,6 +281,8 @@
 };
 
 &eth {
+	memory-region = <&qdma0_buf>, <&qdma1_buf>;
+	memory-region-names = "qdma0-buf", "qdma1-buf";
 	status = "okay";
 };
 
