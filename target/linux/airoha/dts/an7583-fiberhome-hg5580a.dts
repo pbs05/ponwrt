@@ -563,13 +563,34 @@
 };
 
 /*
- * AN7583 NPU（硬件转发加速）—— 关闭。
- * HG5380A 上机实测：status = "okay" 时内核停在
- *   airoha-npu 1e900000.npu: NOTICE:  Get secure key in flash
- * 之后看门狗复位。等 LAN/PON 都验证完再单独调。
+ * AN7583 NPU —— 硬件流卸载(FOE)的前置条件。
+ *
+ * 不打开时 eth->npu 永远为 NULL,airoha_ppe_offload_setup() 无法完成,
+ * flow_offloading_hw 建立不起来,转发只能由两个 A53 核软件完成:实测约
+ * 600 Mbit/s 封顶,此时 CPU 已占用 85% 以上。
+ *
+ * 固件不是本文件的作者写的。它来自 ClankerNPU 项目,功劳归
+ *   ClankerConstruction  https://github.com/ClankerConstruction/ClankerNPU
+ *   Sirherobrine23      https://github.com/Sirherobrine23/ClankerNPU (fork)
+ * 两个仓库目前都没有 LICENSE 文件,所以这份 blob 属于"自行构建自用"性质,
+ * 不要当作通用固件对外分发。
+ *
+ * 固件必须用 ClankerNPU 那一版,不能用厂商 blob。厂商 an7583_npu_rv32.bin
+ * 的 package 表里没有本机的芯片(fam 16, rev 19),chip_cap_query() 查表
+ * 失败后它会写 0x1FB00040 复位整个 SoC —— 表现是内核已经跑到 preinit 约
+ * 3.5 秒后毫无征兆地重启,没有任何 oops,从内核侧完全看不出原因。
+ * 给 ClankerNPU 的能力表补上 rev 19 之后六个 hart 正常起来,实测:
+ *
+ *   /sys/kernel/debug/ppe/config    npu_attached: 1
+ *   /proc/net/nf_conntrack          [HW_OFFLOAD]
+ *   约 400 Mbit/s 转发时 CPU 空闲 96~97%
+ *
+ * 固件来源、署名、补丁内容与重现步骤见 docs/clanker-npu-firmware.md。
  */
 &npu {
-	status = "disabled";
+	status = "okay";
+	firmware-name = "airoha/an7583_npu_rv32_clanker.bin",
+			"airoha/an7583_npu_data_clanker.bin";
 };
 
 &pon_pcs {
