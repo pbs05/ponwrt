@@ -22,3 +22,4 @@ apply_feed() {
 
 apply_feed pon_drivers 'airoha-paged-bosa-*.patch'
 apply_feed pon_userspace 'airoha-ponctl-*.patch'
+apply_feed pon_userspace 'airoha-pond-*.patch'

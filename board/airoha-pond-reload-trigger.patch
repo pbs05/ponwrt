@@ -1,0 +1,82 @@
+diff -ruN a/airoha-pon-daemons/files/airoha-pond.init b/airoha-pon-daemons/files/airoha-pond.init
+--- a/airoha-pon-daemons/files/airoha-pond.init
++++ b/airoha-pon-daemons/files/airoha-pond.init
+@@ -10,6 +10,10 @@
+ 
+ CONTROL_DEVICE=
+ 
++# Set on the first start of an agent and never removed: its presence means the
++# line was already brought up by /etc/init.d/pon earlier in this boot.
++LINE_STATE=/tmp/.airoha-pond-line
++
+ find_control_device() {
+ 	local section="$1"
+ 	local expected_line="$2"
+@@ -20,16 +24,42 @@
+ 	config_get CONTROL_DEVICE "$section" device
+ }
+ 
++# The agent only holds the OMCI/OAM configuration of the registration that is
++# in progress while it runs.  On a restart the line is still registered at O5
++# from the previous agent, the driver has already cleared the data path
++# ("data path cleared" in dmesg) and the OLT never resends its configuration:
++# the new agent stays at "waiting-for-gem" with no GEM ports, pon0 keeps
++# NO-CARRIER and the LAN is left without a WAN.  Tearing the netdev down and
++# bringing it back forces a fresh O1->O5 registration, which makes the OLT
++# resend it.  The first start after boot is left alone because there the line
++# was just started by /etc/init.d/pon and the agent attaches before the OLT
++# answers.
++bounce_line_device() {
++	local device="$1"
++
++	[ -n "$device" ] || return 0
++	ip link set "$device" down 2>/dev/null
++	sleep 2
++	ip link set "$device" up 2>/dev/null
++}
++
+ start_line_instance() {
+ 	local line="$1"
+-	local mode protocol
++	local mode protocol device
+ 
+ 	config_get mode "$line" mode
++	config_get device "$line" device
+ 	case "$mode" in
+ 	epon-*) protocol=oam ;;
+ 	*) protocol=omci ;;
+ 	esac
+ 
++	if [ -e "$LINE_STATE" ]; then
++		echo "re-registering line '$line' on $device" >&2
++		bounce_line_device "$device"
++	fi
++	: > "$LINE_STATE"
++
+ 	CONTROL_DEVICE=
+ 	config_foreach find_control_device "$protocol" "$line"
+ 	[ -n "$CONTROL_DEVICE" ] || {
+@@ -66,3 +96,23 @@
+ 	config_foreach stop_control_device oam
+ 	rm -f /var/run/airoha-pond.*.sock
+ }
++
++# airoha-pond reads /etc/config/pon once, when it starts.  Without a reload
++# trigger, editing the line in LuCI (for example filling in the LoID) only
++# reloads /etc/init.d/pon and leaves this daemon running on the stale config:
++# it keeps reporting an empty LoID, the OLT answers "loid-not-found" and the
++# line never gets past O2_3.  procd_set_param file alone does not watch the
++# file, it only feeds the restart hash, so declare the trigger explicitly.
++service_triggers() {
++	procd_add_reload_trigger pon
++}
++
++# procd dispatches the trigger to "reload", and the default reload path only
++# re-runs start_service: procd sees an unchanged instance definition and leaves
++# the old process running, so the daemon would keep the config it read at
++# startup.  The whole point of the trigger is to make it re-read
++# /etc/config/pon, so force a real restart; start_line_instance then
++# re-registers the line so the OLT resends its configuration.
++reload_service() {
++	restart
++}

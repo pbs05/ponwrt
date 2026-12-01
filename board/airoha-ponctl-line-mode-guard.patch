@@ -1,7 +1,7 @@
 diff -ruN a/airoha-ponctl/files/pon.init b/airoha-ponctl/files/pon.init
---- a/airoha-ponctl/files/pon.init	2026-12-01 16:16:18.225707435 +0800
-+++ b/airoha-ponctl/files/pon.init	2026-12-01 16:16:18.232213034 +0800
-@@ -4,6 +4,21 @@
+--- a/airoha-ponctl/files/pon.init	2026-12-01 17:15:21.283006264 +0800
++++ b/airoha-ponctl/files/pon.init	2026-12-01 17:15:21.290078064 +0800
+@@ -4,8 +4,24 @@
  START=18
  USE_PROCD=1
  
@@ -22,8 +22,11 @@ diff -ruN a/airoha-ponctl/files/pon.init b/airoha-ponctl/files/pon.init
 +
  apply_line() {
  	local section="$1"
++	local phase="${2:-start}"
  	local device mode serial registration
-@@ -21,7 +36,28 @@
+ 
+ 	config_get device "$section" device
+@@ -21,24 +37,62 @@
  	[ -n "$registration" ] || registration=default
  
  	if [ -n "$mode" ]; then
@@ -50,29 +53,46 @@ diff -ruN a/airoha-ponctl/files/pon.init b/airoha-ponctl/files/pon.init
 +			echo "  valid modes: gpon xgpon xgspon epon-1g epon-10g-1g epon-10g-10g" >&2
 +			echo "  leaving the driver default in place" >&2
 +		fi
++	fi
++	# Programming the identity reprograms the MAC.  Done on a live line it
++	# drops pon0 carrier and the link does not come back on its own, so only
++	# do it on the way up; a changed identity is picked up on the next boot.
++	if [ "$phase" = start ]; then
++		/usr/sbin/ponctl --device "$device" identity set \
++			--serial "$serial" \
++			--registration-id "$registration"
  	fi
- 	/usr/sbin/ponctl --device "$device" identity set \
- 		--serial "$serial" \
-@@ -31,12 +67,22 @@
+-	/usr/sbin/ponctl --device "$device" identity set \
+-		--serial "$serial" \
+-		--registration-id "$registration"
+ }
+ 
  apply_all_lines() {
++	local phase="${1:-start}"
++
  	config_load pon
- 	config_foreach apply_line xpon
+-	config_foreach apply_line xpon
++	config_foreach apply_line xpon "$phase"
 +	# From here on a live mode change has to go through a reboot.
 +	touch "$PON_MODE_GUARD"
  }
  
  start_service() {
- 	apply_all_lines
- }
- 
+-	apply_all_lines
++	apply_all_lines start
++}
++
 +# The line is owned by the pon0 netdev: netifd and airoha-pond tear it down when
 +# the interface goes away, so there is no process of ours to reap.  Defining
 +# this keeps "service pon stop" and "service pon restart" well defined instead
 +# of leaving the stop phase silently empty.
 +stop_service() {
 +	return 0
-+}
-+
- reload_service() {
- 	apply_all_lines
  }
+ 
+ reload_service() {
+-	apply_all_lines
++	apply_all_lines reload
+ }
+ 
+ service_triggers() {
