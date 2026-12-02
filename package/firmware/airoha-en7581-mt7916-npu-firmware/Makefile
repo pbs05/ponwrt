@@ -1,10 +1,11 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=airoha-en7581-mt7916-npu-firmware
-PKG_RELEASE:=3
+PKG_RELEASE:=4
 
 PKG_CONFIG_DEPENDS:=CONFIG_AIROHA_MT7916_TDMA_LENGTH_GUARD
 PKG_CONFIG_DEPENDS+=CONFIG_AIROHA_MT7916_PIPELINE_ORDER
+PKG_CONFIG_DEPENDS+=CONFIG_AIROHA_MT7916_TDMA_ENQUEUE_LOCK
 
 include $(INCLUDE_DIR)/package.mk
 
@@ -36,6 +37,15 @@ define Package/airoha-en7581-mt7916-npu-firmware/config
 		  Publish the packet length before the ready buffer ID, and finish
 		  reading a slot before releasing it to the producer. Add RV32 fences
 		  around these ownership transfers. Requires the TDMA length guard.
+	config AIROHA_MT7916_TDMA_ENQUEUE_LOCK
+		bool "Serialize MT7916 NPU TDMA enqueue (experimental)"
+		depends on AIROHA_MT7916_PIPELINE_ORDER
+		default n
+		help
+		  Serialize shared TDMA ring producers with firmware hardware lock 10.
+		  Fence lock acquisition, descriptor publication and the TDMA doorbell.
+		  Reject invalid buffer IDs and descriptor lengths. The trampoline
+		  occupies reserved instruction memory above the per-core stacks.
 endef
 
 define Build/Compile
@@ -44,6 +54,9 @@ define Build/Compile
 		$(PKG_BUILD_DIR)/en7581_MT7916_npu_rv32.bin)
 	$(if $(CONFIG_AIROHA_MT7916_PIPELINE_ORDER),$(STAGING_DIR_HOST)/bin/python3 \
 		./tools/pipeline_order.py $(PKG_BUILD_DIR)/en7581_MT7916_npu_rv32.bin \
+		$(PKG_BUILD_DIR)/en7581_MT7916_npu_rv32.bin)
+	$(if $(CONFIG_AIROHA_MT7916_TDMA_ENQUEUE_LOCK),$(STAGING_DIR_HOST)/bin/python3 \
+		./tools/tdma_enqueue_lock.py $(PKG_BUILD_DIR)/en7581_MT7916_npu_rv32.bin \
 		$(PKG_BUILD_DIR)/en7581_MT7916_npu_rv32.bin)
 endef
 
