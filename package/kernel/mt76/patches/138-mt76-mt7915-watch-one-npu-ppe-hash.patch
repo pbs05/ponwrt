@@ -1,0 +1,54 @@
+From: Enceka <enceka@yeah.net>
+Subject: [PATCH] mt76: mt7915: count NPU reasons for a selected PPE hash
+
+The global reason counters cannot distinguish a missing ACK direction
+from unrelated traffic. Allow selecting the corresponding UNB entry's
+hardware index through debugfs, with cumulative per-reason counters.
+The default 0xffff selection is disabled. Learning policy is unchanged.
+
+--- a/mt7915/npu.c
++++ b/mt7915/npu.c
+@@ -100,5 +100,7 @@ struct mt7915_npu {
+ 	atomic64_t ppe_learn;
+ 	atomic64_t ppe_reason[32];
++	atomic64_t ppe_watch_reason[32];
++	u32 ppe_watch_hash;
+ 	atomic64_t ppe_no_sta;
+ 	atomic64_t ppe_unauthorized;
+ 	atomic64_t ppe_no_vif;
+@@ -474,6 +476,7 @@ int mt7915_npu_init(struct mt7915_dev *dev)
+ 		err = -ENOMEM;
+ 		goto put_npu;
+ 	}
++	priv->ppe_watch_hash = 0xffff;
+ 	/* The vendor mailbox uses P0 = 0 and P1 = 1. */
+ 	priv->port = res.start == 0x1fa92000 || res.start == 0x1fc20000;
+ 	priv->model = model;
+@@ -867,6 +870,8 @@ void mt7915_npu_rx_status(struct mt7915_dev *dev, struct sk_buff *skb, u32 info)
+ 		reason = FIELD_GET(NPU_RX_DMA_CRSN_MASK, info);
+ 		if (status->flag & RX_FLAG_8023) {
+ 			atomic64_inc(&dev->npu->ppe_reason[reason]);
++			if (hash == READ_ONCE(dev->npu->ppe_watch_hash))
++				atomic64_inc(&dev->npu->ppe_watch_reason[reason]);
+ 			/* 98K NPU owns RX BA reordering and duplicate filtering
+ 			 * for offloaded 802.3 frames; A-MSDU subframes also
+ 			 * arrive as separate skbs sharing one CCMP PN, and
+@@ -1004,6 +1009,10 @@ static int mt7915_npu_ppe_show(struct seq_file *s, void *data)
+ 	for (reason = 0; reason < ARRAY_SIZE(priv->ppe_reason); reason++)
+ 		seq_printf(s, "reason_%02x=%lld\n", reason,
+ 			   atomic64_read(&priv->ppe_reason[reason]));
++	seq_printf(s, "watch_hash=0x%x\n", READ_ONCE(priv->ppe_watch_hash));
++	for (reason = 0; reason < ARRAY_SIZE(priv->ppe_watch_reason); reason++)
++		seq_printf(s, "watch_reason_%02x=%lld\n", reason,
++			   atomic64_read(&priv->ppe_watch_reason[reason]));
+ 	return 0;
+ }
+ DEFINE_SHOW_ATTRIBUTE(mt7915_npu_ppe);
+@@ -1014,5 +1023,7 @@ void mt7915_npu_debugfs(struct mt7915_dev *dev, struct dentry *dir)
+ 	if (dev->npu) {
+ 		debugfs_create_file("npu_rx", 0400, dir, dev, &mt7915_npu_status_fops);
+ 		debugfs_create_file("npu_ppe", 0400, dir, dev, &mt7915_npu_ppe_fops);
++		debugfs_create_u32("npu_ppe_watch_hash", 0600, dir,
++				   &dev->npu->ppe_watch_hash);
+ 	}
+ }
