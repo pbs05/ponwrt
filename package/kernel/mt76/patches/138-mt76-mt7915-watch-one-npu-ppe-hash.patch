@@ -21,9 +21,9 @@ The default 0xffff selection is disabled. Learning policy is unchanged.
  		goto put_npu;
  	}
 +	priv->ppe_watch_hash = 0xffff;
- 	/* The vendor mailbox uses P0 = 0 and P1 = 1. */
+ 	/* The vendor mailbox uses P0 = 0 and P1 = 1, and 2/3 on dual-PCIe 98K. */
  	priv->port = res.start == 0x1fa92000 || res.start == 0x1fc20000;
- 	priv->model = model;
+ 	if (is_98k && dev->hif2)
 @@ -867,6 +870,8 @@ void mt7915_npu_rx_status(struct mt7915_dev *dev, struct sk_buff *skb, u32 info)
  		reason = FIELD_GET(NPU_RX_DMA_CRSN_MASK, info);
  		if (status->flag & RX_FLAG_8023) {

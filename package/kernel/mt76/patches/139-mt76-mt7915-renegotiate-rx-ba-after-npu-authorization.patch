@@ -15,12 +15,14 @@ Request teardown of existing RX BA agreements when an NPU AP station
 becomes authorized. mac80211 processes the request asynchronously after
 the state transition. The new AddBA supplies a current sequence number,
 avoiding replay of an old SSN from an agreement that was already active.
-Stations without preexisting RX BA and devices without NPU are unchanged.
+Keep this recovery on legacy NPU models only. The 98K path in upstream
+134 synchronizes RX_START before authorization and retains BA state when
+authorization is revoked, so an extra DELBA there is redundant.
 
 --- a/mt7915/main.c
 +++ b/mt7915/main.c
-@@ -1919,8 +1919,19 @@ static int mt7915_sta_state(struct ieee80211_hw *hw, struct ieee80211_vif *vif,
- 		msta->npu_authorized = false;
+@@ -1937,8 +1937,20 @@ static int mt7915_sta_state(struct ieee80211_hw *hw, struct ieee80211_vif *vif,
+ 			return ret;
  	}
  	ret = mt76_sta_state(hw, vif, sta, old_state, new_state);
 -	if (!ret && new_state == IEEE80211_STA_AUTHORIZED)
@@ -29,7 +31,8 @@ Stations without preexisting RX BA and devices without NPU are unchanged.
 +		unsigned int tid;
 +
  		msta->npu_authorized = true;
-+		if (mt7915_npu_active(dev) && vif->type == NL80211_IFTYPE_AP) {
++		if (mt7915_npu_active(dev) && !mt7915_npu_is_98k(dev) &&
++		    vif->type == NL80211_IFTYPE_AP) {
 +			for (tid = 0; tid < IEEE80211_NUM_TIDS; tid++)
 +				if (rcu_access_pointer(msta->wcid.aggr[tid]))
 +					rx_ba |= BIT(tid);
