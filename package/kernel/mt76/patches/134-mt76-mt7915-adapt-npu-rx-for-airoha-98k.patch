@@ -1,62 +1,57 @@
 From: ZN515XG Port <dev@ponwrt.local>
 Subject: [PATCH] mt76: mt7915: adapt NPU RX offload for vendor Airoha 98K MT7916 firmware
 
-Adapt mt7915/npu.c, dma.c, mac.c, and mt7915.h for the vendor 98K Airoha
-EN7581 MT7916 RX-only NPU firmware (en7581_MT7916_npu_rv32.bin):
+Adapt mt7915/npu.c, dma.c, mac.c, main.c, mmio.c, pci.c, and mt7915.h for
+the vendor 98K Airoha EN7581 MT7916 RX-only NPU firmware
+(en7581_MT7916_npu_rv32.bin):
 
-1. Reuse the 2 x 512 x 24B coherent hostadpt RX descriptor rings owned by
-   airoha_npu_probe(). In mt7915_npu_start(), publish REG_RX_BASE(0/1) once
-   if uninitialized (releasing 98K core0's post-boot barrier), and on
-   subsequent starts sync q->head with producer REG_RX_CPU_IDX (+0x8) while
-   only updating consumer REG_RX_DMA_IDX (+0xc).
-2. Use DRIVER_MODEL=2 (MT7916 in 98K data.bin table) instead of 3 (MT7902),
-   cap WFDMA RX ring size to 768 (98K hard limit 1..768), and skip
-   out-of-ABI WLAN_FUNC_SET_WAIT_HWNAT_INIT[30] and duplicate BA pool
-   allocation.
-3. Use real Airoha 98K hostadpt descriptor bitfields (cur_len in [14:1],
-   total_len in [28:15], LAST in BIT(29)) and pass desc->info (FOE_ID[15:0]
-   and CRSN[20:16]) to mt7915_npu_rx_status() for PPE uplink learning.
-4. Clear status->aggr and mark RX_FLAG_DUP_VALIDATED | RX_FLAG_PN_VALIDATED
-   on 802.3 frames offloaded via 98K NPU so mt76_check_ccmp_pn() does not
-   drop encrypted A-MSDU subframes or cross-queue frames, and forward
-   802.11 Block Ack Request (BAR) frames via WLAN_FUNC_SET_WAIT_BAR_INFO.
+1. Reuse the persistent 2 x 512 coherent hostadpt RX descriptor rings and
+   packet buffers owned by airoha_npu_probe(). Allow clean module reload and
+   L1/full SER DMA recovery without leaking coherent memory or permanently
+   retiring NPU RX offload, and restore IS_FORCE_TO_CPU=0 on restart.
+2. Support dual-PCIe MT7916D alongside WED v1 TX-only offload: initialize
+   hif2 in mt7915_pci_probe() when WED has no RX capability, preserve
+   MT_WFDMA_HOST_CONFIG_PDMA_BAND when enabling WED in mt7915_dma_init(),
+   keep wed->wlan.rx_tbit[0] pointed at txfree_tbit on TX-only WED so band 0
+   data RX interrupts are not unmasked on WED, use DRIVER_MODEL=2 with
+   PCIe_Port_Type 2/3, and pass pci_resource_start(hif2_pdev, 0) + regs
+   (0x201d8550) for band 1 WLAN_FUNC_SET_WAIT_PCIE_ADDR.
+3. Cap WFDMA RX ring size to 768 (98K hard limit 1..768), and skip out-of-ABI
+   WLAN_FUNC_SET_WAIT_HWNAT_INIT[30] and duplicate BA pool allocation.
+4. Keep 98K NPU RX BA reorder windows in sync with MT7916 hardware RX BA:
+   program BA_WIN_SIZE on IEEE80211_AMPDU_RX_START even when ADDBA arrives
+   before hostapd marks the station AUTHORIZED (while keeping PPE flow
+   learning gated on msta->npu_authorized), and do not wipe active NPU BA
+   windows on PTK/GTK SET_KEY or group rekeys.
+5. Use real Airoha 98K hostadpt descriptor bitfields (cur_len in [14:1],
+   total_len in [28:15], LAST in BIT(29)), pass desc->info to
+   mt7915_npu_rx_status() for PPE uplink learning, mark 802.3 frames with
+   RX_FLAG_DUP_VALIDATED | RX_FLAG_PN_VALIDATED, and forward 802.11 BAR
+   frames via WLAN_FUNC_SET_WAIT_BAR_INFO.
 
 ---
---- a/mt7915/mt7915.h
-+++ b/mt7915/mt7915.h
-@@ -24,6 +24,7 @@
- #define MT7915_TX_FWDL_RING_SIZE	128
- 
- #define MT7915_RX_RING_SIZE		1536
-+#define MT7915_NPU_RX_RING_SIZE		768
- #define MT7915_RX_MCU_RING_SIZE		512
- 
- #define MT7915_FIRMWARE_WA		"mediatek/mt7915_wa.bin"
-@@ -593,6 +594,8 @@
- void mt7915_npu_cleanup(struct mt7915_dev *dev);
- int mt7915_npu_ba(struct mt7915_dev *dev, unsigned int band, u16 wcid,
- 		  u8 tid, u16 ssn, u16 size);
-+int mt7915_npu_bar(struct mt7915_dev *dev, unsigned int band, u16 wcid,
-+		   u8 tid, u16 ssn);
- int mt7915_npu_sta_clear(struct mt7915_dev *dev, unsigned int band, u16 wcid);
- void mt7915_npu_rx_status(struct mt7915_dev *dev, struct sk_buff *skb, u32 info);
- void mt7915_npu_debugfs(struct mt7915_dev *dev, struct dentry *dir);
-@@ -633,6 +636,12 @@
- {
- 	return 0;
- }
-+
-+static inline int mt7915_npu_bar(struct mt7915_dev *dev, unsigned int band,
-+				 u16 wcid, u8 tid, u16 ssn)
-+{
-+	return 0;
-+}
- 
- static inline int mt7915_npu_sta_clear(struct mt7915_dev *dev,
- 				     unsigned int band, u16 wcid)
 --- a/mt7915/dma.c
 +++ b/mt7915/dma.c
-@@ -562,7 +562,7 @@
+@@ -259,7 +259,7 @@
+ 	u32 irq_mask;
+ 	int err;
+ 
+-	if (test_bit(MT76_STATE_INITIALIZED, &dev->mphy.state)) {
++	if (!reset && test_bit(MT76_STATE_INITIALIZED, &dev->mphy.state)) {
+ 		err = mt7915_npu_start(dev);
+ 		if (err)
+ 			return err;
+@@ -470,7 +470,8 @@
+ 			u8 wed_control_rx1 = is_mt7915(mdev) ? 1 : 2;
+ 
+ 			mt76_set(dev, MT_WFDMA_HOST_CONFIG,
+-				 MT_WFDMA_HOST_CONFIG_WED);
++				 MT_WFDMA_HOST_CONFIG_WED |
++				 (dev->hif2 ? MT_WFDMA_HOST_CONFIG_PDMA_BAND : 0));
+ 			mt76_wr(dev, MT_WFDMA_WED_RING_CONTROL,
+ 				FIELD_PREP(MT_WFDMA_WED_RING_CONTROL_TX0, 18) |
+ 				FIELD_PREP(MT_WFDMA_WED_RING_CONTROL_TX1, 19) |
+@@ -562,7 +563,7 @@
  
  		if (mt7915_npu_active(dev))
  			ret = mt7915_npu_rx_ring(dev, MT_RXQ_MAIN,
@@ -65,7 +60,7 @@ EN7581 MT7916 RX-only NPU firmware (en7581_MT7916_npu_rv32.bin):
  						MT_RXQ_RING_BASE(MT_RXQ_MAIN) +
  						MT_RXQ_ID(MT_RXQ_MAIN) * 0x10);
  		else
-@@ -608,7 +608,7 @@
+@@ -608,7 +609,7 @@
  		/* rx data queue for band1 */
  		if (mt7915_npu_active(dev))
  			ret = mt7915_npu_rx_ring(dev, MT_RXQ_BAND1,
@@ -74,6 +69,45 @@ EN7581 MT7916 RX-only NPU firmware (en7581_MT7916_npu_rv32.bin):
  						MT_RXQ_RING_BASE(MT_RXQ_BAND1) +
  						hif1_ofs +
  						MT_RXQ_ID(MT_RXQ_BAND1) * 0x10);
+@@ -650,7 +651,8 @@
+ 
+ 	if (mt7915_npu_active(dev)) {
+ 		err = mt7915_npu_stop(dev);
+-		return err ? err : -EOPNOTSUPP;
++		if (err || !mt7915_npu_is_98k(dev))
++			return err ? err : -EOPNOTSUPP;
+ 	}
+ 
+ 	/* clean up hw queues */
+@@ -698,6 +700,28 @@
+ 	mt76_for_each_q_rx(&dev->mt76, i)
+ 		mt76_queue_rx_reset(dev, i);
+ 
++	if (mt7915_npu_is_98k(dev)) {
++		u32 hif1_ofs = dev->hif2 ? MT_WFDMA0_PCIE1(0) - MT_WFDMA0(0) : 0;
++
++		if (!dev->phy.mt76->band_idx) {
++			err = mt7915_npu_rx_ring(dev, MT_RXQ_MAIN,
++						 MT7915_NPU_RX_RING_SIZE,
++						 MT_RXQ_RING_BASE(MT_RXQ_MAIN) +
++						 MT_RXQ_ID(MT_RXQ_MAIN) * 0x10);
++			if (err)
++				return err;
++		}
++		if (dev->dbdc_support || dev->phy.mt76->band_idx) {
++			err = mt7915_npu_rx_ring(dev, MT_RXQ_BAND1,
++						 MT7915_NPU_RX_RING_SIZE,
++						 MT_RXQ_RING_BASE(MT_RXQ_BAND1) +
++						 hif1_ofs +
++						 MT_RXQ_ID(MT_RXQ_BAND1) * 0x10);
++			if (err)
++				return err;
++		}
++	}
++
+ 	if (mtk_wed_device_active(wed) && is_mt7915(&dev->mt76))
+ 		mt76_rmw(dev, MT_WFDMA0_EXT0_CFG, MT_WFDMA0_EXT0_RXWB_KEEP,
+ 			 MT_WFDMA0_EXT0_RXWB_KEEP);
 --- a/mt7915/mac.c
 +++ b/mt7915/mac.c
 @@ -523,6 +523,17 @@
@@ -94,6 +128,159 @@ EN7581 MT7916 RX-only NPU firmware (en7581_MT7916_npu_rv32.bin):
  		}
  	} else {
  		status->flag |= RX_FLAG_8023;
+--- a/mt7915/main.c
++++ b/mt7915/main.c
+@@ -417,26 +417,32 @@
+ 
+ 	mutex_lock(&dev->mt76.mutex);
+ 
+-	/* Key changes retire NPU BA state before the new replay epoch. */
+-	if (cmd == SET_KEY && sta) {
+-		err = mt7915_npu_sta_clear(dev, phy->mt76->band_idx, wcid->idx);
+-		if (err)
+-			goto out;
+-	} else if (cmd == SET_KEY && mt7915_npu_active(dev)) {
+-		for (i = 1; i < ARRAY_SIZE(dev->mt76.wcid); i++) {
+-			struct mt76_wcid *peer;
+-			struct mt7915_sta *peer_sta;
+-
+-			peer = rcu_dereference_protected(dev->mt76.wcid[i],
+-					lockdep_is_held(&dev->mt76.mutex));
+-			if (!peer || !peer->sta)
+-				continue;
+-			peer_sta = container_of(peer, struct mt7915_sta, wcid);
+-			if (peer_sta->vif != mvif)
+-				continue;
+-			err = mt7915_npu_sta_clear(dev, phy->mt76->band_idx, i);
++	/* Key changes retire ClankerNPU BA state before the new replay epoch.
++	 * On 98K RX-only NPU, MT7916 MAC decrypts frames before WFDMA and keeps
++	 * hardware RX BA active across PTK/GTK installation and rekeying, so
++	 * clearing NPU BA here leaves A-MPDU streams without a reorder window.
++	 */
++	if (!mt7915_npu_is_98k(dev)) {
++		if (cmd == SET_KEY && sta) {
++			err = mt7915_npu_sta_clear(dev, phy->mt76->band_idx, wcid->idx);
+ 			if (err)
+ 				goto out;
++		} else if (cmd == SET_KEY && mt7915_npu_active(dev)) {
++			for (i = 1; i < ARRAY_SIZE(dev->mt76.wcid); i++) {
++				struct mt76_wcid *peer;
++				struct mt7915_sta *peer_sta;
++
++				peer = rcu_dereference_protected(dev->mt76.wcid[i],
++						lockdep_is_held(&dev->mt76.mutex));
++				if (!peer || !peer->sta)
++					continue;
++				peer_sta = container_of(peer, struct mt7915_sta, wcid);
++				if (peer_sta->vif != mvif)
++					continue;
++				err = mt7915_npu_sta_clear(dev, phy->mt76->band_idx, i);
++				if (err)
++					goto out;
++			}
+ 		}
+ 	}
+ 
+@@ -1023,8 +1029,12 @@
+ 		mt76_rx_aggr_start(&dev->mt76, &msta->wcid, tid, ssn,
+ 				   params->buf_size);
+ 		ret = mt7915_mcu_add_rx_ba(dev, params, true);
+-		/* Kite BA also reorders protected frames; PN stays with mac80211. */
+-		if (!ret && msta->npu_authorized &&
++		/* Kite BA also reorders protected frames; PN stays with mac80211.
++		 * On 98K NPU, program BA window in lockstep with hardware RX BA even
++		 * when ADDBA arrives before hostapd marks the station AUTHORIZED; PPE
++		 * flow learning remains gated on msta->npu_authorized.
++		 */
++		if (!ret && (msta->npu_authorized || mt7915_npu_is_98k(dev)) &&
+ 		    vif->type == NL80211_IFTYPE_AP)
+ 			ret = mt7915_npu_ba(dev, msta->vif->phy->mt76->band_idx,
+ 					    msta->wcid.idx, tid, ssn,
+@@ -1912,11 +1922,19 @@
+ 	int ret;
+ 
+ 	if (old_state == IEEE80211_STA_AUTHORIZED && new_state < old_state) {
++		if (!mt7915_npu_is_98k(dev)) {
++			ret = mt7915_npu_sta_clear(dev, mvif->phy->mt76->band_idx,
++						   msta->wcid.idx);
++			if (ret)
++				return ret;
++		}
++		msta->npu_authorized = false;
++	} else if (mt7915_npu_is_98k(dev) &&
++		   old_state == IEEE80211_STA_ASSOC && new_state < old_state) {
+ 		ret = mt7915_npu_sta_clear(dev, mvif->phy->mt76->band_idx,
+ 					   msta->wcid.idx);
+ 		if (ret)
+ 			return ret;
+-		msta->npu_authorized = false;
+ 	}
+ 	ret = mt76_sta_state(hw, vif, sta, old_state, new_state);
+ 	if (!ret && new_state == IEEE80211_STA_AUTHORIZED)
+--- a/mt7915/mmio.c
++++ b/mt7915/mmio.c
+@@ -724,6 +724,9 @@
+ 	if (mtk_wed_device_attach(wed))
+ 		return 0;
+ 
++	if (!mtk_wed_get_rx_capa(wed))
++		wed->wlan.rx_tbit[0] = wed->wlan.txfree_tbit;
++
+ 	*irq = wed->irq;
+ 	dev->mt76.dma_dev = wed->dev;
+ 
+--- a/mt7915/mt7915.h
++++ b/mt7915/mt7915.h
+@@ -24,6 +24,7 @@
+ #define MT7915_TX_FWDL_RING_SIZE	128
+ 
+ #define MT7915_RX_RING_SIZE		1536
++#define MT7915_NPU_RX_RING_SIZE		768
+ #define MT7915_RX_MCU_RING_SIZE		512
+ 
+ #define MT7915_FIRMWARE_WA		"mediatek/mt7915_wa.bin"
+@@ -585,6 +586,7 @@
+ 
+ #ifdef CONFIG_MT7915_NPU
+ bool mt7915_npu_active(struct mt7915_dev *dev);
++bool mt7915_npu_is_98k(struct mt7915_dev *dev);
+ int mt7915_npu_init(struct mt7915_dev *dev);
+ int mt7915_npu_rx_ring(struct mt7915_dev *dev, enum mt76_rxq_id qid,
+ 			unsigned int count, u32 regs);
+@@ -593,6 +595,8 @@
+ void mt7915_npu_cleanup(struct mt7915_dev *dev);
+ int mt7915_npu_ba(struct mt7915_dev *dev, unsigned int band, u16 wcid,
+ 		  u8 tid, u16 ssn, u16 size);
++int mt7915_npu_bar(struct mt7915_dev *dev, unsigned int band, u16 wcid,
++		   u8 tid, u16 ssn);
+ int mt7915_npu_sta_clear(struct mt7915_dev *dev, unsigned int band, u16 wcid);
+ void mt7915_npu_rx_status(struct mt7915_dev *dev, struct sk_buff *skb, u32 info);
+ void mt7915_npu_debugfs(struct mt7915_dev *dev, struct dentry *dir);
+@@ -602,6 +606,11 @@
+ 	return false;
+ }
+ 
++static inline bool mt7915_npu_is_98k(struct mt7915_dev *dev)
++{
++	return false;
++}
++
+ static inline int mt7915_npu_init(struct mt7915_dev *dev)
+ {
+ 	return 0;
+@@ -633,6 +642,12 @@
+ {
+ 	return 0;
+ }
++
++static inline int mt7915_npu_bar(struct mt7915_dev *dev, unsigned int band,
++				 u16 wcid, u8 tid, u16 ssn)
++{
++	return 0;
++}
+ 
+ static inline int mt7915_npu_sta_clear(struct mt7915_dev *dev,
+ 				     unsigned int band, u16 wcid)
 --- a/mt7915/npu.c
 +++ b/mt7915/npu.c
 @@ -29,6 +29,7 @@
@@ -121,7 +308,19 @@ EN7581 MT7916 RX-only NPU firmware (en7581_MT7916_npu_rv32.bin):
  };
  
  /* A DBDC radio needs both channels; independent radios need one each. */
-@@ -140,8 +144,11 @@
+@@ -116,6 +120,11 @@
+ 	return !!dev->npu;
+ }
+ 
++bool mt7915_npu_is_98k(struct mt7915_dev *dev)
++{
++	return dev->npu && airoha_npu_is_mt7916_rx_only(dev->npu->npu);
++}
++
+ static int mt7915_npu_send(struct mt7915_dev *dev, unsigned int band,
+ 			   enum airoha_npu_wlan_set_cmd cmd, u32 val,
+ 			   gfp_t gfp)
+@@ -140,8 +149,11 @@
  static struct sk_buff *mt7915_npu_rx(struct mt7915_npu_queue *q, u32 ctrl,
  				      u32 info, void *data)
  {
@@ -135,7 +334,7 @@ EN7581 MT7916 RX-only NPU firmware (en7581_MT7916_npu_rv32.bin):
  	unsigned int part = FIELD_GET(MT7915_NPU_RX_PART, info);
  	unsigned int parts = FIELD_GET(MT7915_NPU_RX_PARTS, info);
  	struct sk_buff *skb;
-@@ -197,6 +204,7 @@
+@@ -197,6 +209,7 @@
  	struct mt7915_dev *dev = q->dev;
  	struct airoha_npu *npu = dev->npu->npu;
  	enum mt76_rxq_id qid = MT_RXQ_NPU0 + q->local_band;
@@ -143,7 +342,7 @@ EN7581 MT7916 RX-only NPU firmware (en7581_MT7916_npu_rv32.bin):
  	int done = 0;
  	s64 max;
  
-@@ -217,7 +225,7 @@
+@@ -217,7 +230,7 @@
  		skb = mt7915_npu_rx(q, ctrl, info,
  				    q->buf + q->head * MT7915_NPU_BUF_SIZE);
  		if (skb && skb->len >= MT_TXD_SIZE) {
@@ -152,7 +351,7 @@ EN7581 MT7916 RX-only NPU firmware (en7581_MT7916_npu_rv32.bin):
  
  			memset(skb->cb, 0, sizeof(skb->cb));
  			atomic64_inc(&q->packets);
-@@ -301,8 +309,14 @@
+@@ -301,14 +314,20 @@
  		airoha_npu_wlan_disable_irq(priv->npu, q->band);
  		if (!priv->published)
  			continue;
@@ -169,7 +368,28 @@ EN7581 MT7916 RX-only NPU firmware (en7581_MT7916_npu_rv32.bin):
  		if (ret && !err)
  			err = ret;
  	}
-@@ -342,7 +356,7 @@
+ 	priv->started = false;
+ 	priv->direct = false;
+-	if (priv->published)
++	if (priv->published && !airoha_npu_is_mt7916_rx_only(priv->npu))
+ 		priv->retired = true;
+ 	return err;
+ }
+@@ -325,7 +344,7 @@
+ 	/* The legacy ABI has no documented DMA-drain acknowledgment. */
+ 	if (mt7915_npu_stop(dev))
+ 		dev_err(dev->mt76.dev, "NPU stop request failed\n");
+-	retain = priv->published;
++	retain = priv->published && !airoha_npu_is_mt7916_rx_only(priv->npu);
+ 	for (i = 0; i < ARRAY_SIZE(priv->q); i++) {
+ 		struct mt7915_npu_queue *q = &priv->q[i];
+ 
+@@ -338,15 +357,15 @@
+ 		mt7915_npu_drop_partial(q);
+ 		if (retain)
+ 			continue;
+-		if (priv->published) {
++		if (priv->published && !q->shared_desc) {
  			regmap_write(priv->npu->regmap, q->regs + 4, 0);
  			regmap_write(priv->npu->regmap, q->regs, 0);
  		}
@@ -178,7 +398,12 @@ EN7581 MT7916 RX-only NPU firmware (en7581_MT7916_npu_rv32.bin):
  			dma_free_coherent(priv->npu->dev,
  					  sizeof(*q->desc) * MT7915_NPU_DESC_NUM,
  					  q->desc, q->desc_dma);
-@@ -391,6 +405,7 @@
+-		if (q->buf)
++		if (q->buf && !q->shared_desc)
+ 			dma_free_coherent(priv->npu->dev,
+ 					  MT7915_NPU_BUF_SIZE * MT7915_NPU_DESC_NUM,
+ 					  q->buf, q->buf_dma);
+@@ -391,6 +410,7 @@
  	struct pci_host_bridge *bridge;
  	struct resource res;
  	enum airoha_npu_wlan_chip model;
@@ -186,7 +411,7 @@ EN7581 MT7916 RX-only NPU firmware (en7581_MT7916_npu_rv32.bin):
  	u8 queue;
  	int i, j, err;
  
-@@ -413,7 +428,9 @@
+@@ -413,7 +433,9 @@
  	npu = airoha_npu_get(device);
  	if (IS_ERR(npu))
  		return PTR_ERR(npu);
@@ -197,7 +422,19 @@ EN7581 MT7916 RX-only NPU firmware (en7581_MT7916_npu_rv32.bin):
  		    (dev->dbdc_support ? AIROHA_NPU_WLAN_MT7915_DBDC : AIROHA_NPU_WLAN_MT7915);
  
  	priv = kzalloc(sizeof(*priv), GFP_KERNEL);
-@@ -453,23 +470,25 @@
+@@ -421,8 +443,10 @@
+ 		err = -ENOMEM;
+ 		goto put_npu;
+ 	}
+-	/* The vendor mailbox uses P0 = 0 and P1 = 1. */
++	/* The vendor mailbox uses P0 = 0 and P1 = 1, and 2/3 on dual-PCIe 98K. */
+ 	priv->port = res.start == 0x1fa92000 || res.start == 0x1fc20000;
++	if (is_98k && dev->hif2)
++		priv->port = priv->port ? 3 : 2;
+ 	priv->model = model;
+ 	dev_info(device, "npu: host bridge %pR port %u model %d\n",
+ 		 &res, priv->port, model);
+@@ -453,23 +477,25 @@
  	}
  
  	/* Refuse an already configured host adapter, including a Wi-Fi 7 consumer. */
@@ -240,7 +477,7 @@ EN7581 MT7916 RX-only NPU firmware (en7581_MT7916_npu_rv32.bin):
  		}
  	}
  
-@@ -480,22 +499,26 @@
+@@ -480,22 +506,26 @@
  		goto cleanup;
  	}
  
@@ -283,15 +520,19 @@ EN7581 MT7916 RX-only NPU firmware (en7581_MT7916_npu_rv32.bin):
  	}
  	for (i = 0; i < ARRAY_SIZE(priv->q); i++) {
  		struct mt7915_npu_queue *q = &priv->q[i];
-@@ -506,9 +529,21 @@
+@@ -506,12 +536,27 @@
  		q->regs = airoha_npu_wlan_get_queue_addr(npu, q->band, false);
  		q->irq = npu->irqs[q->band];
  		airoha_npu_wlan_disable_irq(npu, q->band);
 -		q->desc = dma_alloc_coherent(npu->dev,
 -					     sizeof(*q->desc) * MT7915_NPU_DESC_NUM,
 -					     &q->desc_dma, GFP_KERNEL);
+-		q->buf = dma_alloc_coherent(npu->dev,
+-					    MT7915_NPU_BUF_SIZE * MT7915_NPU_DESC_NUM,
+-					    &q->buf_dma, GFP_KERNEL);
 +		if (is_98k) {
-+			if (!npu->hostadpt_desc) {
++			if (!npu->hostadpt_desc ||
++			    !npu->hostadpt_buf[q->band]) {
 +				err = -ENODEV;
 +				goto cleanup;
 +			}
@@ -299,16 +540,21 @@ EN7581 MT7916 RX-only NPU firmware (en7581_MT7916_npu_rv32.bin):
 +				  q->band * AIROHA_NPU_HOSTADPT_RING_BYTES;
 +			q->desc_dma = npu->hostadpt_desc_dma +
 +				      q->band * AIROHA_NPU_HOSTADPT_RING_BYTES;
++			q->buf = npu->hostadpt_buf[q->band];
++			q->buf_dma = npu->hostadpt_buf_dma[q->band];
 +			q->shared_desc = true;
 +		} else {
 +			q->desc = dma_alloc_coherent(npu->dev,
 +						     sizeof(*q->desc) * MT7915_NPU_DESC_NUM,
 +						     &q->desc_dma, GFP_KERNEL);
++			q->buf = dma_alloc_coherent(npu->dev,
++						    MT7915_NPU_BUF_SIZE * MT7915_NPU_DESC_NUM,
++						    &q->buf_dma, GFP_KERNEL);
 +		}
- 		q->buf = dma_alloc_coherent(npu->dev,
- 					    MT7915_NPU_BUF_SIZE * MT7915_NPU_DESC_NUM,
- 					    &q->buf_dma, GFP_KERNEL);
-@@ -545,10 +580,12 @@
+ 		if (!q->desc || !q->buf) {
+ 			err = -ENOMEM;
+ 			goto cleanup;
+@@ -545,10 +590,12 @@
  	mutex_unlock(&mt7915_npu_lock);
  	if (err)
  		goto cleanup;
@@ -325,7 +571,7 @@ EN7581 MT7916 RX-only NPU firmware (en7581_MT7916_npu_rv32.bin):
  	/* Only authorized open-network BA sessions are admitted to the PPE. */
  	for (i = 0; i < ARRAY_SIZE(priv->q); i++) {
  		if (!(priv->band_mask & BIT(i)))
-@@ -565,14 +602,18 @@
+@@ -565,14 +612,18 @@
  				      model, GFP_KERNEL);
  		if (err)
  			goto cleanup;
@@ -350,17 +596,45 @@ EN7581 MT7916 RX-only NPU firmware (en7581_MT7916_npu_rv32.bin):
  	return 0;
  
  cleanup:
-@@ -619,6 +660,9 @@
+@@ -589,18 +640,24 @@
+ 	struct mt7915_npu_queue *q;
+ 	unsigned int band = qid == MT_RXQ_BAND1;
+ 	struct pci_dev *pdev = to_pci_dev(dev->mt76.dev);
+-	phys_addr_t base = pci_resource_start(pdev, 0);
++	phys_addr_t pcie_addr = pci_resource_start(pdev, 0) + regs;
+ 	u32 desc;
+ 	int err;
+ 
+-	if (upper_32_bits(base + regs))
++	if (mt7915_npu_is_98k(dev) && band == 1 && dev->hif2) {
++		struct pci_dev *hif2_pdev = to_pci_dev(dev->hif2->dev);
++
++		pcie_addr = pci_resource_start(hif2_pdev, 0) + regs;
++	}
++
++	if (upper_32_bits(pcie_addr))
+ 		return -EOVERFLOW;
+ 	q = &dev->npu->q[band];
+ 	if (!(dev->npu->band_mask & BIT(band)))
+ 		return -EINVAL;
+ 	q->radio_regs = regs;
+ 	err = mt7915_npu_send(dev, band, WLAN_FUNC_SET_WAIT_PCIE_ADDR,
+-			      lower_32_bits(base + regs), GFP_KERNEL);
++			      lower_32_bits(pcie_addr), GFP_KERNEL);
+ 	if (err)
+ 		return err;
+ 	err = mt7915_npu_send(dev, band, WLAN_FUNC_SET_WAIT_DESC, count, GFP_KERNEL);
+@@ -619,6 +676,9 @@
  	mt76_wr(dev, regs + 4, count);
  	mt76_wr(dev, regs + 8, count - 1);
  	mt76_wr(dev, regs + 0xc, 0);
 +	dev_info(dev->mt76.dev,
 +		 "NPU band%u RX ring programmed (reg=0x%08x, rxd=0x%08x, ndesc=%u)\n",
-+		 band, lower_32_bits(base + regs), desc, count);
++		 band, lower_32_bits(pcie_addr), desc, count);
  	return 0;
  }
  
-@@ -636,30 +680,59 @@
+@@ -636,26 +696,64 @@
  
  	for (i = 0; i < ARRAY_SIZE(priv->q); i++) {
  		struct mt7915_npu_queue *q = &priv->q[i];
@@ -419,14 +693,27 @@ EN7581 MT7916 RX-only NPU firmware (en7581_MT7916_npu_rv32.bin):
  		priv->published = true;
  		napi_enable(&q->napi);
  		q->napi_enabled = true;
++		if (airoha_npu_is_mt7916_rx_only(priv->npu)) {
++			err = mt7915_npu_send(dev, i,
++					      WLAN_FUNC_SET_WAIT_IS_FORCE_TO_CPU,
++					      0, GFP_KERNEL);
++			if (err) {
++				mt7915_npu_stop(dev);
++				return err;
++			}
++		}
  		err = mt7915_npu_send(dev, i, WLAN_FUNC_SET_WAIT_NPU_INIT_DONE, 1, GFP_KERNEL);
  		if (err) {
  			mt7915_npu_stop(dev);
- 			return err;
+@@ -663,6 +761,7 @@
  		}
  		airoha_npu_wlan_enable_irq(priv->npu, q->band);
  	}
-@@ -689,6 +752,22 @@
++	priv->direct = true;
+ 	priv->started = true;
+ 	return 0;
+ }
+@@ -689,6 +788,22 @@
  				    &packed, sizeof(packed));
  }
  
@@ -449,7 +736,7 @@ EN7581 MT7916 RX-only NPU firmware (en7581_MT7916_npu_rv32.bin):
  int mt7915_npu_sta_clear(struct mt7915_dev *dev, unsigned int band, u16 wcid)
  {
  	if (!dev->npu || !wcid || wcid > MT7915_NPU_STA_MAX)
-@@ -706,6 +785,43 @@
+@@ -706,6 +821,43 @@
  	struct ieee80211_vif *vif;
  	u8 reason = (info >> 16) & 31;
  
@@ -493,7 +780,7 @@ EN7581 MT7916 RX-only NPU firmware (en7581_MT7916_npu_rv32.bin):
  	/* Only trust reorder and replay checks explicitly reported by Clanker. */
  	if (info & MT7915_NPU_RX_PN_VALID)
  		status->flag |= RX_FLAG_PN_VALIDATED;
-@@ -750,8 +866,9 @@
+@@ -750,8 +902,9 @@
  		return 0;
  	}
  
@@ -505,3 +792,14 @@ EN7581 MT7916 RX-only NPU firmware (en7581_MT7916_npu_rv32.bin):
  	for (i = 0; i < ARRAY_SIZE(priv->q); i++) {
  		struct mt7915_npu_queue *q = &priv->q[i];
  
+--- a/mt7915/pci.c
++++ b/mt7915/pci.c
+@@ -150,6 +150,8 @@
+ 		}
+ 
+ 		irq = pdev->irq;
++	} else if (!mtk_wed_get_rx_capa(&mdev->mmio.wed)) {
++		hif2 = mt7915_pci_init_hif2(pdev);
+ 	}
+ 
+ 	ret = devm_request_irq(mdev->dev, irq, mt7915_irq_handler,
