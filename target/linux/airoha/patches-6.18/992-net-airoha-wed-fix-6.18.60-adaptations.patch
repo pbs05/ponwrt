@@ -10,11 +10,12 @@
  		memset(&hwe[i], 0, sizeof(*hwe));
 --- a/drivers/net/ethernet/airoha/airoha_wed.c
 +++ b/drivers/net/ethernet/airoha/airoha_wed.c
-@@ -1463,6 +1463,6 @@
- /* WED v1 leaves wireless receive processing on the CPU. */
- static void
+@@ -1465,7 +1465,7 @@
  mtk_wed_ppe_check(struct mtk_wed_device *dev, struct sk_buff *skb,
 -		  u32 reason, u32 hash)
 +		  u32 reason, u32 hash, u16 wcid)
  {
  }
+ 
+ static int
+ mtk_wed_setup_tc(struct mtk_wed_device *wed, struct net_device *dev,
