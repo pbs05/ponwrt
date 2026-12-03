@@ -1,0 +1,407 @@
+From: Enceka <enceka@yeah.net>
+Subject: [PATCH] wifi: mt76: mt7915: connect direct intra-BSS PPE offload
+
+Gate direct intra-BSS observation on 98K RX, WED TX and station policy.
+Serialize observation with generation changes and synchronous lifecycle
+flushes. Support runtime disabling through npu_intra_bss_offload.
+
+Use optional PPE operations and retain the existing NF FIN opt-in.
+
+---
+diff --git a/mt7915/mac.c b/mt7915/mac.c
+--- a/mt7915/mac.c
++++ b/mt7915/mac.c
+@@ -1502,6 +1502,7 @@
+ 	int i;
+ 
+ 	dev = container_of(work, struct mt7915_dev, reset_work);
++	mt7915_intra_flush(dev);
+ 	ext_phy = dev->mt76.phys[MT_BAND1];
+ 	phy2 = ext_phy ? ext_phy->priv : NULL;
+ 
+diff --git a/mt7915/main.c b/mt7915/main.c
+--- a/mt7915/main.c
++++ b/mt7915/main.c
+@@ -305,6 +305,7 @@
+ 	struct mt7915_phy *phy = mt7915_hw_phy(hw);
+ 	int idx = msta->wcid.idx;
+ 
++	mt7915_intra_bss_active(hw, vif, false);
+ 	mt7915_mcu_add_bss_info(phy, vif, false);
+ 	mt7915_mcu_add_sta(dev, vif, NULL, CONN_STATE_DISCONNECT, false);
+ 
+@@ -744,6 +745,7 @@
+ 	struct mt7915_dev *dev = mt7915_hw_dev(hw);
+ 	int err;
+ 
++	mt7915_intra_bss_active(hw, vif, true);
+ 	mutex_lock(&dev->mt76.mutex);
+ 
+ 	mt7915_vif_check_caps(phy, vif);
+@@ -764,6 +766,7 @@
+ {
+ 	struct mt7915_dev *dev = mt7915_hw_dev(hw);
+ 
++	mt7915_intra_bss_active(hw, vif, false);
+ 	mutex_lock(&dev->mt76.mutex);
+ 	mt7915_mcu_add_sta(dev, vif, NULL, CONN_STATE_DISCONNECT, false);
+ 	mutex_unlock(&dev->mt76.mutex);
+@@ -946,6 +949,7 @@
+ 	struct mt7915_sta *msta = (struct mt7915_sta *)sta->drv_priv;
+ 	int err;
+ 
++	mt7915_intra_sta(dev, sta, false);
+ 	err = mt7915_npu_sta_clear(dev, msta->vif->phy->mt76->band_idx,
+ 				   msta->wcid.idx);
+ 	if (err)
+@@ -1413,6 +1417,7 @@
+ 		set_bit(MT_WCID_FLAG_4ADDR, &msta->wcid.flags);
+ 	else
+ 		clear_bit(MT_WCID_FLAG_4ADDR, &msta->wcid.flags);
++	mt7915_intra_sta(dev, sta, msta->npu_authorized);
+ 
+ 	if (mtk_wed_device_active(&dev->mt76.mmio.wed) && enabled)
+ 		mt7915_sta_wed_set_4addr(dev, vif, sta);
+@@ -1922,13 +1927,13 @@
+ 	int ret;
+ 
+ 	if (old_state == IEEE80211_STA_AUTHORIZED && new_state < old_state) {
++		mt7915_intra_sta(dev, sta, false);
+ 		if (!mt7915_npu_is_98k(dev)) {
+ 			ret = mt7915_npu_sta_clear(dev, mvif->phy->mt76->band_idx,
+ 						   msta->wcid.idx);
+ 			if (ret)
+ 				return ret;
+ 		}
+-		msta->npu_authorized = false;
+ 	} else if (mt7915_npu_is_98k(dev) &&
+ 		   old_state == IEEE80211_STA_ASSOC && new_state < old_state) {
+ 		ret = mt7915_npu_sta_clear(dev, mvif->phy->mt76->band_idx,
+@@ -1941,7 +1946,7 @@
+ 		u16 rx_ba = 0;
+ 		unsigned int tid;
+ 
+-		msta->npu_authorized = true;
++		mt7915_intra_sta(dev, sta, true);
+ 		if (mt7915_npu_active(dev) && !mt7915_npu_is_98k(dev) &&
+ 		    vif->type == NL80211_IFTYPE_AP) {
+ 			for (tid = 0; tid < IEEE80211_NUM_TIDS; tid++)
+@@ -1955,6 +1960,10 @@
+ }
+ 
+ const struct ieee80211_ops mt7915_ops = {
++#ifdef CONFIG_MT7915_NPU
++	.intra_bss_offload = mt7915_intra_observe,
++	.bss_isolate_changed = mt7915_intra_isolate,
++#endif
+ 	.add_chanctx = ieee80211_emulate_add_chanctx,
+ 	.remove_chanctx = ieee80211_emulate_remove_chanctx,
+ 	.change_chanctx = ieee80211_emulate_change_chanctx,
+diff --git a/mt7915/mmio.c b/mt7915/mmio.c
+--- a/mt7915/mmio.c
++++ b/mt7915/mmio.c
+@@ -609,6 +609,7 @@
+ 
+ 	ASSERT_RTNL();
+ 
++	mt7915_intra_flush(dev);
+ 	if (test_and_set_bit(MT76_STATE_WED_RESET, &mphy->state))
+ 		return -EBUSY;
+ 
+diff --git a/mt7915/mt7915.h b/mt7915/mt7915.h
+--- a/mt7915/mt7915.h
++++ b/mt7915/mt7915.h
+@@ -148,6 +148,7 @@
+ struct mt7915_sta {
+ 	struct mt76_wcid wcid; /* must be first */
+ 	bool npu_authorized;
++	u64 intra_gen;
+ 
+ 	struct mt7915_vif *vif;
+ 
+@@ -182,6 +183,9 @@
+ 
+ struct mt7915_vif {
+ 	struct mt76_vif_link mt76; /* must be first */
++	u64 intra_epoch;
++	bool intra_isolated;
++	bool intra_stopped;
+ 
+ 	struct mt7915_vif_cap cap;
+ 	struct mt7915_sta sta;
+@@ -585,6 +589,16 @@
+ void mt7915_mcu_exit(struct mt7915_dev *dev);
+ 
+ #ifdef CONFIG_MT7915_NPU
++void mt7915_intra_observe(struct ieee80211_hw *hw, struct ieee80211_vif *vif,
++			  struct sk_buff *skb, struct ieee80211_sta *ssta,
++			  struct ieee80211_sta *dsta);
++void mt7915_intra_isolate(struct ieee80211_hw *hw, struct ieee80211_vif *vif,
++			  bool isolate);
++void mt7915_intra_bss_active(struct ieee80211_hw *hw,
++			     struct ieee80211_vif *vif, bool active);
++void mt7915_intra_sta(struct mt7915_dev *dev, struct ieee80211_sta *sta,
++		      bool authorized);
++void mt7915_intra_flush(struct mt7915_dev *dev);
+ bool mt7915_npu_active(struct mt7915_dev *dev);
+ bool mt7915_npu_is_98k(struct mt7915_dev *dev);
+ int mt7915_npu_init(struct mt7915_dev *dev);
+@@ -601,6 +615,28 @@
+ void mt7915_npu_rx_status(struct mt7915_dev *dev, struct sk_buff *skb, u32 info);
+ void mt7915_npu_debugfs(struct mt7915_dev *dev, struct dentry *dir);
+ #else
++static inline void mt7915_intra_sta(struct mt7915_dev *dev,
++				    struct ieee80211_sta *sta, bool authorized)
++{
++	struct mt7915_sta *msta = (struct mt7915_sta *)sta->drv_priv;
++
++	msta->npu_authorized = authorized;
++}
++
++static inline void mt7915_intra_isolate(struct ieee80211_hw *hw,
++					struct ieee80211_vif *vif, bool isolate)
++{
++}
++
++static inline void mt7915_intra_flush(struct mt7915_dev *dev)
++{
++}
++
++static inline void mt7915_intra_bss_active(struct ieee80211_hw *hw,
++					   struct ieee80211_vif *vif, bool active)
++{
++}
++
+ static inline bool mt7915_npu_active(struct mt7915_dev *dev)
+ {
+ 	return false;
+diff --git a/mt7915/npu.c b/mt7915/npu.c
+--- a/mt7915/npu.c
++++ b/mt7915/npu.c
+@@ -81,6 +81,9 @@
+ };
+ 
+ struct mt7915_npu {
++	struct list_head intra_node;
++	struct mt7915_dev *dev;
++	bool intra_blocked;
+ 	struct airoha_npu *npu;
+ 	struct airoha_ppe_dev *ppe;
+ 	struct net_device *napi_dev;
+@@ -111,6 +114,136 @@
+ 
+ /* A DBDC radio needs both channels; independent radios need one each. */
+ static DEFINE_MUTEX(mt7915_npu_lock);
++static DEFINE_SPINLOCK(mt7915_intra_lock);
++static LIST_HEAD(mt7915_intra_devices);
++static atomic64_t mt7915_intra_generation = ATOMIC64_INIT(0);
++static bool npu_intra_bss_offload = true;
++
++static int mt7915_intra_set(const char *value, const struct kernel_param *param)
++{
++	struct mt7915_npu *priv;
++	bool enabled;
++	int err;
++
++	err = kstrtobool(value, &enabled);
++	if (err)
++		return err;
++	spin_lock_bh(&mt7915_intra_lock);
++	WRITE_ONCE(npu_intra_bss_offload, enabled);
++	if (!enabled)
++		list_for_each_entry(priv, &mt7915_intra_devices, intra_node)
++			airoha_ppe_intra_flush_wed(priv->ppe,
++						   priv->dev->mt76.mmio.wed.wdma_idx);
++	spin_unlock_bh(&mt7915_intra_lock);
++	return 0;
++}
++
++static const struct kernel_param_ops mt7915_intra_param_ops = {
++	.set = mt7915_intra_set,
++	.get = param_get_bool,
++};
++module_param_cb(npu_intra_bss_offload, &mt7915_intra_param_ops,
++		&npu_intra_bss_offload, 0644);
++MODULE_PARM_DESC(npu_intra_bss_offload, "Enable direct intra-BSS PPE offload");
++
++void mt7915_intra_flush(struct mt7915_dev *dev)
++{
++	spin_lock_bh(&mt7915_intra_lock);
++	if (dev->npu) {
++		dev->npu->intra_blocked = true;
++		airoha_ppe_intra_flush_wed(dev->npu->ppe, dev->mt76.mmio.wed.wdma_idx);
++	}
++	spin_unlock_bh(&mt7915_intra_lock);
++}
++
++void mt7915_intra_sta(struct mt7915_dev *dev, struct ieee80211_sta *sta,
++		      bool authorized)
++{
++	struct mt7915_sta *msta = (struct mt7915_sta *)sta->drv_priv;
++
++	spin_lock_bh(&mt7915_intra_lock);
++	WRITE_ONCE(msta->npu_authorized, authorized);
++	msta->intra_gen = atomic64_inc_return(&mt7915_intra_generation);
++	if (dev->npu)
++		airoha_ppe_intra_flush_sta(dev->npu->ppe,
++					   dev->mt76.mmio.wed.wdma_idx,
++					   msta->wcid.idx, sta->addr);
++	spin_unlock_bh(&mt7915_intra_lock);
++}
++
++void mt7915_intra_isolate(struct ieee80211_hw *hw, struct ieee80211_vif *vif,
++			  bool isolate)
++{
++	struct mt7915_dev *dev = mt7915_hw_dev(hw);
++	struct mt7915_vif *mvif = (struct mt7915_vif *)vif->drv_priv;
++
++	spin_lock_bh(&mt7915_intra_lock);
++	WRITE_ONCE(mvif->intra_isolated, true);
++	WRITE_ONCE(mvif->intra_epoch,
++		   atomic64_inc_return(&mt7915_intra_generation));
++	if (dev->npu)
++		airoha_ppe_intra_flush_bss(dev->npu->ppe,
++					   dev->mt76.mmio.wed.wdma_idx,
++					   mvif->mt76.idx);
++	WRITE_ONCE(mvif->intra_isolated, isolate);
++	spin_unlock_bh(&mt7915_intra_lock);
++}
++
++void mt7915_intra_bss_active(struct ieee80211_hw *hw,
++			     struct ieee80211_vif *vif, bool active)
++{
++	struct mt7915_dev *dev = mt7915_hw_dev(hw);
++	struct mt7915_vif *mvif = (struct mt7915_vif *)vif->drv_priv;
++
++	spin_lock_bh(&mt7915_intra_lock);
++	mvif->intra_stopped = !active;
++	mvif->intra_epoch = atomic64_inc_return(&mt7915_intra_generation);
++	if (dev->npu)
++		airoha_ppe_intra_flush_bss(dev->npu->ppe,
++					   dev->mt76.mmio.wed.wdma_idx,
++					   mvif->mt76.idx);
++	spin_unlock_bh(&mt7915_intra_lock);
++}
++
++void mt7915_intra_observe(struct ieee80211_hw *hw, struct ieee80211_vif *vif,
++			  struct sk_buff *skb, struct ieee80211_sta *ssta,
++			  struct ieee80211_sta *dsta)
++{
++	struct mt7915_dev *dev = mt7915_hw_dev(hw);
++	struct mt7915_vif *mvif = (struct mt7915_vif *)vif->drv_priv;
++	struct mt7915_sta *source = (struct mt7915_sta *)ssta->drv_priv;
++	struct mt7915_sta *dest = (struct mt7915_sta *)dsta->drv_priv;
++	struct airoha_intra_meta meta = {};
++	struct mtk_wed_device *wed = &dev->mt76.mmio.wed;
++	struct mt7915_npu *priv;
++
++	spin_lock_bh(&mt7915_intra_lock);
++	priv = dev->npu;
++	if (!npu_intra_bss_offload || !priv || priv->intra_blocked ||
++	    !priv->started || !priv->direct || !priv->ppe ||
++	    !airoha_npu_is_mt7916_rx_only(priv->npu) ||
++	    !mtk_wed_device_active(wed) || !wed->running ||
++	    vif->type != NL80211_IFTYPE_AP || vif->p2p ||
++	    mvif->intra_isolated || mvif->intra_stopped ||
++	    source->vif != mvif || dest->vif != mvif ||
++	    !source->npu_authorized || !dest->npu_authorized ||
++	    test_bit(MT_WCID_FLAG_4ADDR, &source->wcid.flags) ||
++	    test_bit(MT_WCID_FLAG_4ADDR, &dest->wcid.flags))
++		goto unlock;
++	meta.wed_id = wed->wdma_idx;
++	meta.band = mvif->phy->mt76->band_idx;
++	meta.bss_idx = mvif->mt76.idx;
++	meta.wcid[0] = source->wcid.idx;
++	meta.wcid[1] = dest->wcid.idx;
++	meta.sta_gen[0] = source->intra_gen;
++	meta.sta_gen[1] = dest->intra_gen;
++	meta.policy_epoch = mvif->intra_epoch;
++	ether_addr_copy(meta.mac[0], ssta->addr);
++	ether_addr_copy(meta.mac[1], dsta->addr);
++	airoha_ppe_intra_observe(priv->ppe, skb, &meta);
++unlock:
++	spin_unlock_bh(&mt7915_intra_lock);
++}
+ static unsigned long mt7915_npu_queues;
+ /* The legacy firmware exposes one BA spill pool for both channels. */
+ static void *mt7915_npu_ba_pool;
+@@ -332,6 +465,7 @@
+ 
+ 	if (!priv)
+ 		return 0;
++	mt7915_intra_flush(dev);
+ 
+ 	for (i = 0; i < ARRAY_SIZE(priv->q); i++) {
+ 		struct mt7915_npu_queue *q = &priv->q[i];
+@@ -380,6 +514,9 @@
+ 	/* The legacy ABI has no documented DMA-drain acknowledgment. */
+ 	if (mt7915_npu_stop(dev))
+ 		dev_err(dev->mt76.dev, "NPU stop request failed\n");
++	spin_lock_bh(&mt7915_intra_lock);
++	list_del_init(&priv->intra_node);
++	spin_unlock_bh(&mt7915_intra_lock);
+ 	retain = priv->published && !airoha_npu_is_mt7916_rx_only(priv->npu);
+ 	for (i = 0; i < ARRAY_SIZE(priv->q); i++) {
+ 		struct mt7915_npu_queue *q = &priv->q[i];
+@@ -418,7 +555,9 @@
+ 
+ 	if (retain) {
+ 		/* A mailbox ACK alone does not prove that all DMA writes are drained. */
++		spin_lock_bh(&mt7915_intra_lock);
+ 		dev->npu = NULL;
++		spin_unlock_bh(&mt7915_intra_lock);
+ 		return;
+ 	}
+ 
+@@ -430,6 +569,9 @@
+ 	}
+ 	mt7915_npu_queues &= ~priv->queue_mask;
+ 	mutex_unlock(&mt7915_npu_lock);
++	spin_lock_bh(&mt7915_intra_lock);
++	dev->npu = NULL;
++	spin_unlock_bh(&mt7915_intra_lock);
+ 	airoha_npu_put(priv->npu);
+ 	if (priv->ppe)
+ 		airoha_ppe_put_dev(priv->ppe);
+@@ -488,6 +630,10 @@
+ 		    (dev->dbdc_support ? AIROHA_NPU_WLAN_MT7915_DBDC : AIROHA_NPU_WLAN_MT7915);
+ 
+ 	priv = kvzalloc(sizeof(*priv), GFP_KERNEL);
++	if (priv) {
++		INIT_LIST_HEAD(&priv->intra_node);
++		priv->dev = dev;
++	}
+ 	if (!priv) {
+ 		err = -ENOMEM;
+ 		goto put_npu;
+@@ -707,6 +853,9 @@
+ 		priv->fast_pipeline = !!flag;
+ 	}
+ 	priv->direct = true;
++	spin_lock_bh(&mt7915_intra_lock);
++	list_add_tail(&priv->intra_node, &mt7915_intra_devices);
++	spin_unlock_bh(&mt7915_intra_lock);
+ 	dev_info(device, "NPU RX%s: model %u, port %u, fast_pipeline=%u\n",
+ 		 is_98k ? " (98K)" : "", model, priv->port,
+ 		 priv->fast_pipeline);
+@@ -848,7 +997,10 @@
+ 		airoha_npu_wlan_enable_irq(priv->npu, q->band);
+ 	}
+ 	priv->direct = true;
++	spin_lock_bh(&mt7915_intra_lock);
++	priv->intra_blocked = false;
+ 	priv->started = true;
++	spin_unlock_bh(&mt7915_intra_lock);
+ 	return 0;
+ }
+ 
+@@ -929,6 +1081,9 @@
+ 			if (reason == PPE_CPU_REASON_HIT_UNBIND_RATE_REACHED &&
+ 			    (!status->wcid || !status->wcid->sta))
+ 				atomic64_inc(&dev->npu->ppe_no_sta);
++			if (reason == MT7915_NPU_PPE_HIT_FIN &&
++			    airoha_ppe_intra_check_reason(dev->npu->ppe, skb, hash, reason))
++				return;
+ 			if (reason == MT7915_NPU_PPE_HIT_FIN && READ_ONCE(npu_fin_relearn) &&
+ 			    status->wcid && status->wcid->sta) {
+ 				msta = container_of(status->wcid,
