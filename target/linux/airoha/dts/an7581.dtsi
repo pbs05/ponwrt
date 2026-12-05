@@ -34,16 +34,6 @@
 			no-map;
 			reg = <0x0 0x84000000 0x0 0xa00000>;
 		};
-
-		qdma0_buf: qdma0-buf@87000000 {
-			no-map;
-			reg = <0x0 0x87000000 0x0 0x2000000>;
-		};
-
-		qdma1_buf: qdma1-buf@89000000 {
-			no-map;
-			reg = <0x0 0x89000000 0x0 0x1000000>;
-		};
 	};
 
 	psci {
@@ -945,6 +935,34 @@
 			status = "disabled";
 		};
 
+		wed0: wed@1fa02000 {
+			compatible = "airoha,en7581-wed", "syscon";
+			reg = <0x0 0x1fa02000 0x0 0xb00>,
+			      <0x0 0x1fa06000 0x0 0x400>;
+			reg-names = "wed", "wdma";
+
+			interrupts = <GIC_SPI 67 IRQ_TYPE_LEVEL_HIGH>,
+				     <GIC_SPI 69 IRQ_TYPE_LEVEL_HIGH>,
+				     <GIC_SPI 70 IRQ_TYPE_LEVEL_HIGH>,
+				     <GIC_SPI 71 IRQ_TYPE_LEVEL_HIGH>;
+			interrupt-names = "wed", "wdma-port0",
+					  "wdma-port1", "wdma-woe";
+		};
+
+		wed1: wed@1fa03000 {
+			compatible = "airoha,en7581-wed", "syscon";
+			reg = <0x0 0x1fa03000 0x0 0xb00>,
+			      <0x0 0x1fa06400 0x0 0x400>;
+			reg-names = "wed", "wdma";
+
+			interrupts = <GIC_SPI 68 IRQ_TYPE_LEVEL_HIGH>,
+				     <GIC_SPI 72 IRQ_TYPE_LEVEL_HIGH>,
+				     <GIC_SPI 73 IRQ_TYPE_LEVEL_HIGH>,
+				     <GIC_SPI 74 IRQ_TYPE_LEVEL_HIGH>;
+			interrupt-names = "wed", "wdma-port0",
+					  "wdma-port1", "wdma-woe";
+		};
+
 		eth: ethernet@1fb50000 {
 			compatible = "airoha,en7581-eth";
 			reg = <0 0x1fb50000 0 0x2600>,
@@ -975,10 +993,8 @@
 				     <GIC_SPI 49 IRQ_TYPE_LEVEL_HIGH>,
 				     <GIC_SPI 64 IRQ_TYPE_LEVEL_HIGH>;
 
-			memory-region = <&qdma0_buf>, <&qdma1_buf>;
-			memory-region-names = "qdma0-buf", "qdma1-buf";
-
 			airoha,npu = <&npu>;
+			airoha,wed = <&wed0>, <&wed1>;
 
 			status = "disabled";
 

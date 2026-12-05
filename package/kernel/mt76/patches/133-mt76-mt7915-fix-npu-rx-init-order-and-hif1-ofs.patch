@@ -1,0 +1,51 @@
+From: ZN515XG Port <dev@ponwrt.local>
+Subject: [PATCH] mt76: mt7915: defer NPU start until after MCU firmware load and add hif1_ofs for dual-PCIe band1
+
+Two fixes for AN7581 + MT7916D dual-PCIe NPU RX offload:
+1. Defer mt7915_npu_start() (which sends WLAN_FUNC_SET_WAIT_NPU_INIT_DONE=1)
+   until after mt7915_mcu_init() finishes downloading ROM patch / WM / WA
+   firmware, preventing NPU from contending with MT7916 WLAN MCU patch
+   semaphore (Message 00000010 timeout) during initial probe.
+2. Add hif1_ofs when programming MT_RXQ_BAND1 ring registers via
+   mt7915_npu_rx_ring() on dual-PCIe MT7916D boards, matching the non-NPU
+   path right below it.
+
+---
+--- a/mt7915/dma.c
++++ b/mt7915/dma.c
+@@ -259,9 +259,11 @@
+ 	u32 irq_mask;
+ 	int err;
+ 
+-	err = mt7915_npu_start(dev);
+-	if (err)
+-		return err;
++	if (test_bit(MT76_STATE_INITIALIZED, &dev->mphy.state)) {
++		err = mt7915_npu_start(dev);
++		if (err)
++			return err;
++	}
+ 
+ 	if (dev->hif2)
+ 		hif1_ofs = MT_WFDMA0_PCIE1(0) - MT_WFDMA0(0);
+@@ -608,6 +610,7 @@
+ 			ret = mt7915_npu_rx_ring(dev, MT_RXQ_BAND1,
+ 						MT7915_RX_RING_SIZE,
+ 						MT_RXQ_RING_BASE(MT_RXQ_BAND1) +
++						hif1_ofs +
+ 						MT_RXQ_ID(MT_RXQ_BAND1) * 0x10);
+ 		else
+ 			ret = mt76_queue_alloc(dev, &dev->mt76.q_rx[MT_RXQ_BAND1],
+--- a/mt7915/init.c
++++ b/mt7915/init.c
+@@ -918,6 +918,10 @@
+ 	if (ret)
+ 		return ret;
+ 
++	ret = mt7915_npu_start(dev);
++	if (ret)
++		return ret;
++
+ 	ret = mt7915_eeprom_init(dev);
+ 	if (ret < 0)
+ 		return ret;

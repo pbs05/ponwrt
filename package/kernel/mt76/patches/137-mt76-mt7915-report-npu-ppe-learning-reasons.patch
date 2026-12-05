@@ -1,0 +1,85 @@
+From: Enceka <enceka@yeah.net>
+Subject: [PATCH] mt76: mt7915: report 98K NPU PPE learning gates
+
+Expose cumulative reason and authorization-gate counters for the 98K
+receive path. A flowtable rule can be installed before the corresponding
+PPE entry binds; these counters distinguish missing rate-reached events
+from a host-side station or authorization rejection.
+
+--- a/mt7915/npu.c
++++ b/mt7915/npu.c
+@@ -98,6 +98,11 @@ struct mt7915_npu {
+ 	u8 model;
+ 	u8 last_crsn;
+ 	atomic64_t ppe_learn;
++	atomic64_t ppe_reason[32];
++	atomic64_t ppe_no_sta;
++	atomic64_t ppe_unauthorized;
++	atomic64_t ppe_no_vif;
++	atomic64_t ppe_no_backend;
+ };
+ 
+ /* A DBDC radio needs both channels; independent radios need one each. */
+@@ -860,6 +865,7 @@ void mt7915_npu_rx_status(struct mt7915_dev *dev, struct sk_buff *skb, u32 info)
+ 
+ 		reason = FIELD_GET(NPU_RX_DMA_CRSN_MASK, info);
+ 		if (status->flag & RX_FLAG_8023) {
++			atomic64_inc(&dev->npu->ppe_reason[reason]);
+ 			/* 98K NPU owns RX BA reordering and duplicate filtering
+ 			 * for offloaded 802.3 frames; A-MSDU subframes also
+ 			 * arrive as separate skbs sharing one CCMP PN, and
+@@ -873,10 +879,19 @@ void mt7915_npu_rx_status(struct mt7915_dev *dev, struct sk_buff *skb, u32 info)
+ 					RX_FLAG_PN_VALIDATED;
+ 			if (reason)
+ 				dev->npu->last_crsn = reason;
++			if (reason == PPE_CPU_REASON_HIT_UNBIND_RATE_REACHED &&
++			    (!status->wcid || !status->wcid->sta))
++				atomic64_inc(&dev->npu->ppe_no_sta);
+ 			if (reason == PPE_CPU_REASON_HIT_UNBIND_RATE_REACHED &&
+ 			    status->wcid && status->wcid->sta) {
+ 				msta = container_of(status->wcid,
+ 						    struct mt7915_sta, wcid);
++				if (!msta->npu_authorized)
++					atomic64_inc(&dev->npu->ppe_unauthorized);
++				else if (!msta->vif)
++					atomic64_inc(&dev->npu->ppe_no_vif);
++				else if (!dev->npu->ppe)
++					atomic64_inc(&dev->npu->ppe_no_backend);
+ 				if (msta->npu_authorized && msta->vif &&
+ 				    dev->npu->ppe) {
+ 					vif = container_of((void *)msta->vif,
+@@ -988,8 +1003,33 @@ static int mt7915_npu_status_show(struct seq_file *s, void *data)
+ }
+ DEFINE_SHOW_ATTRIBUTE(mt7915_npu_status);
+ 
++static int mt7915_npu_ppe_show(struct seq_file *s, void *data)
++{
++	struct mt7915_dev *dev = s->private;
++	struct mt7915_npu *priv = dev->npu;
++	unsigned int reason;
++
++	if (!priv) {
++		seq_puts(s, "inactive\n");
++		return 0;
++	}
++	seq_printf(s, "learn=%lld no_sta=%lld unauthorized=%lld no_vif=%lld no_backend=%lld\n",
++		   atomic64_read(&priv->ppe_learn),
++		   atomic64_read(&priv->ppe_no_sta),
++		   atomic64_read(&priv->ppe_unauthorized),
++		   atomic64_read(&priv->ppe_no_vif),
++		   atomic64_read(&priv->ppe_no_backend));
++	for (reason = 0; reason < ARRAY_SIZE(priv->ppe_reason); reason++)
++		seq_printf(s, "reason_%02x=%lld\n", reason,
++			   atomic64_read(&priv->ppe_reason[reason]));
++	return 0;
++}
++DEFINE_SHOW_ATTRIBUTE(mt7915_npu_ppe);
++
+ void mt7915_npu_debugfs(struct mt7915_dev *dev, struct dentry *dir)
+ {
+-	if (dev->npu)
++	if (dev->npu) {
+ 		debugfs_create_file("npu_rx", 0400, dir, dev, &mt7915_npu_status_fops);
++		debugfs_create_file("npu_ppe", 0400, dir, dev, &mt7915_npu_ppe_fops);
++	}
+ }
