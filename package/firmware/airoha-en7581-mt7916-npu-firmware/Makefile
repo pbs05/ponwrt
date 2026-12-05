@@ -1,7 +1,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=airoha-en7581-mt7916-npu-firmware
-PKG_RELEASE:=4
+PKG_RELEASE:=5
 
 PKG_CONFIG_DEPENDS:=CONFIG_AIROHA_MT7916_TDMA_LENGTH_GUARD
 PKG_CONFIG_DEPENDS+=CONFIG_AIROHA_MT7916_PIPELINE_ORDER
@@ -23,24 +23,24 @@ endef
 
 define Package/airoha-en7581-mt7916-npu-firmware/config
 	config AIROHA_MT7916_TDMA_LENGTH_GUARD
-		bool "Reject invalid MT7916 NPU TDMA packet lengths (experimental)"
-		default n
+		bool "Reject invalid MT7916 NPU TDMA packet lengths"
+		default y
 		help
 		  Drop packets whose RX length is at most the parsed header length
 		  plus two bytes, before the vendor NPU can submit a wrapped TDMA
 		  length. The original firmware files remain unchanged.
 	config AIROHA_MT7916_PIPELINE_ORDER
-		bool "Order the MT7916 NPU dual-core RX handoff (experimental)"
+		bool "Order the MT7916 NPU dual-core RX handoff"
 		depends on AIROHA_MT7916_TDMA_LENGTH_GUARD
-		default n
+		default y
 		help
 		  Publish the packet length before the ready buffer ID, and finish
 		  reading a slot before releasing it to the producer. Add RV32 fences
 		  around these ownership transfers. Requires the TDMA length guard.
 	config AIROHA_MT7916_TDMA_ENQUEUE_LOCK
-		bool "Serialize MT7916 NPU TDMA enqueue (experimental)"
+		bool "Serialize MT7916 NPU TDMA enqueue"
 		depends on AIROHA_MT7916_PIPELINE_ORDER
-		default n
+		default y
 		help
 		  Serialize shared TDMA ring producers with firmware hardware lock 10.
 		  Fence lock acquisition, descriptor publication and the TDMA doorbell.
