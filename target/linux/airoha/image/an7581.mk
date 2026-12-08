@@ -368,6 +368,11 @@ define Device/h3c_hm2004-du
   DEVICE_VENDOR := H3C
   DEVICE_MODEL := HM2004-DU
   DEVICE_DTS := an7581-h3c-hm2004-du
+  # Second FIT configuration built from the same kernel and rootfs, with the
+  # downstream FTTR port (NBQ1 -> fttr0) switched off in the device tree.
+  # Selected at boot with `bootm $loadaddr#an7581-h3c-hm2004-du-nofttr`;
+  # config-1 stays the default so existing installs keep booting unchanged.
+  DEVICE_DTS_EXTRA := an7581-h3c-hm2004-du-nofttr
   KERNEL_LOADADDR := 0x8a000000
   BLOCKSIZE := 128k
   PAGESIZE := 2048
