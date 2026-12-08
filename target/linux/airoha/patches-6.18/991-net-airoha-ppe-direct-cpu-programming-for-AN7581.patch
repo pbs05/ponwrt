@@ -221,7 +221,7 @@
 +					  0x3fff3fff, 0x0fa00fa0);
 +		airoha_ppe_fe_update_bits(eth, REG_PPE_BIND_LIMIT1(i),
 +					  0x00ff3fff, 0x00011f40);
-+		airoha_fe_wr(eth, REG_PPE_BIND_RATE(i), 0x001e001e);
++		airoha_fe_wr(eth, REG_PPE_BIND_RATE(i), 0x00050005);
 +	}
 +}
 +
