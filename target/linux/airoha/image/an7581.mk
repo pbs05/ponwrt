@@ -199,6 +199,17 @@ define Device/fiberhome_hg5585f-images
 	append-metadata
 endef
 
+define Device/fiberhome_hg5385f-ct
+  $(call Device/fiberhome_hg5585f-common)
+  DEVICE_MODEL := HG5385F
+  DEVICE_VARIANT := CT
+  DEVICE_DTS := an7581-fiberhome-hg5385f-ct
+  DEVICE_PACKAGES += kmod-phy-maxlinear
+  SUPPORTED_DEVICES += fiberhome,hg5385f-ct-usb-sfp
+  $(call Device/fiberhome_hg5585f-images)
+endef
+TARGET_DEVICES += fiberhome_hg5385f-ct
+
 define Device/fiberhome_hg5585f-ct
   $(call Device/fiberhome_hg5585f-common)
   DEVICE_MODEL := HG5585F
@@ -219,6 +230,17 @@ define Device/fiberhome_hg5585f-cu
   $(call Device/fiberhome_hg5585f-images)
 endef
 TARGET_DEVICES += fiberhome_hg5585f-cu
+
+define Device/fiberhome_hg5385f-ct-usb-sfp
+  $(call Device/fiberhome_hg5585f-common)
+  DEVICE_MODEL := HG5385F
+  DEVICE_VARIANT := CT-USB-SFP
+  DEVICE_DTS := an7581-fiberhome-hg5385f-ct-usb-sfp
+  DEVICE_PACKAGES += kmod-phy-maxlinear
+  SUPPORTED_DEVICES += fiberhome,hg5385f-ct
+  $(call Device/fiberhome_hg5585f-images)
+endef
+TARGET_DEVICES += fiberhome_hg5385f-ct-usb-sfp
 
 define Device/fiberhome_hg5585f-ct-usb-sfp
   $(call Device/fiberhome_hg5585f-common)
