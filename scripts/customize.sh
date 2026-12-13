@@ -143,6 +143,13 @@ if [ -f "$RTP2HTTPD_INIT" ] && grep -q '\[ "\$val" -eq "1" \]' "$RTP2HTTPD_INIT"
     ./scripts/feeds install -p packages -f rtp2httpd || true
 fi
 
+# 7.3 禁用 Rust host 编译期 download-ci-llvm，规避 ci-artifacts.rust-lang.org 预编译包 404
+RUST_MAKEFILE="./feeds/packages/lang/rust/Makefile"
+if [ -f "$RUST_MAKEFILE" ] && grep -q 'llvm\.download-ci-llvm=true' "$RUST_MAKEFILE"; then
+    echo "--> Disabling rust download-ci-llvm to avoid upstream CI artifact 404..."
+    sed -i 's/llvm\.download-ci-llvm=true/llvm.download-ci-llvm=false/g' "$RUST_MAKEFILE"
+fi
+
 # 8. 规避 Airoha 架构下非必要 feed 循环依赖 (如无用的 squeezelite 音频)
 if [ -L "./package/feeds/packages/squeezelite" ]; then
     rm -f "./package/feeds/packages/squeezelite"
