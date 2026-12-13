@@ -1,0 +1,57 @@
+From: PonWrt build <build@localhost>
+Subject: [PATCH] net: airoha: disable 802.3x PAUSE on external GDM/PCS ports
+
+External GDM/PCS ports (such as GDM4 / 2.5G LAN on AN7581) share the global
+Frame Engine PSE buffer pool with all other LAN/WAN/Wi-Fi ports. When an
+external port negotiates 802.3x flow control and receives sustained PAUSE
+frames from a peer or PHY, XFI MAC TX stalls indefinitely while egress and
+broadcast traffic fills the port's PSE output queue until pse_free reaches 0,
+triggering backpressure deadlock and packet drops across the entire router.
+
+Disable 802.3x PAUSE capability advertisement for non-GDM1 external PCS ports
+in airoha_setup_phylink(), and guard XFI_GIB_CFG TX_FC_EN/RX_FC_EN enablement
+in airoha_pcs_config() so flow control is only enabled when Pause/Asym_Pause
+is actually advertised (phylink passes permit_pause_to_mac=true whenever
+MLO_PAUSE_AN is set, even if MAC pause capabilities are absent).
+
+---
+--- a/drivers/net/ethernet/airoha/airoha_eth.c
++++ b/drivers/net/ethernet/airoha/airoha_eth.c
+@@ -3911,8 +3911,12 @@ static int airoha_setup_phylink(struct net_device *netdev)
+ 		__set_bit(PHY_INTERFACE_MODE_INTERNAL,
+ 			  config->supported_interfaces);
+ 	} else {
+-		config->mac_capabilities = MAC_ASYM_PAUSE | MAC_SYM_PAUSE |
+-					   MAC_10 | MAC_100 | MAC_1000 |
++		/*
++		 * External GDM/PCS ports share the global PSE buffer pool.
++		 * Advertising 802.3x PAUSE can stall GDM TX indefinitely under
++		 * PAUSE storms and exhaust all shared PSE pages.
++		 */
++		config->mac_capabilities = MAC_10 | MAC_100 | MAC_1000 |
+ 					   MAC_2500FD | MAC_5000FD | MAC_10000FD;
+ 
+ 		config->num_possible_pcs = fwnode_phylink_pcs_count(dev_fwnode(config->dev));
+--- a/drivers/net/pcs/airoha/pcs-airoha-common.c
++++ b/drivers/net/pcs/airoha/pcs-airoha-common.c
+@@ -942,12 +942,18 @@ static int airoha_pcs_config(struct phylink_pcs *pcs, unsigned int neg_mode,
+ 				AIROHA_PCS_HSGMII_AN_SGMII_RESET_PHY);
+ 	}
+ 
+-	/* Configure Flow Control on XFI */
++	/*
++	 * Configure Flow Control on XFI only when pause is actually advertised;
++	 * phylink sets permit_pause_to_mac=true whenever MLO_PAUSE_AN is active,
++	 * even if the MAC does not advertise MAC_SYM_PAUSE / MAC_ASYM_PAUSE.
++	 */
+ 	regmap_update_bits(maps->pcs_mac, AIROHA_PCS_XFI_MAC_XFI_GIB_CFG,
+ 			   AIROHA_PCS_XFI_TX_FC_EN | AIROHA_PCS_XFI_RX_FC_EN,
+-			   permit_pause_to_mac ?
++			   (permit_pause_to_mac &&
++			    (phylink_test(advertising, Pause) ||
++			     phylink_test(advertising, Asym_Pause))) ?
+ 				AIROHA_PCS_XFI_TX_FC_EN | AIROHA_PCS_XFI_RX_FC_EN :
+ 				0);
+ 
+ 	return 0;
+ }
