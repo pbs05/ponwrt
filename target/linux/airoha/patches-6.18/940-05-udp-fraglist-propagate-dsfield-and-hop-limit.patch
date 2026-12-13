@@ -1,0 +1,142 @@
+From: PonWrt Maintainer <dev@ponwrt.local>
+Subject: [PATCH] net: udp: propagate final DS field and hop limit across fraglist GSO
+
+Backported from upstream pbs05/ponwrt PR #74 (excelwang), trimmed to core
+net/ipv4/udp_offload.c logic without KUnit test scaffolding.
+
+When routed or QoS-marked UDP GRO fraglist batches are segmented by
+__udpv4_gso_segment_list_csum() / __udpv6_gso_segment_list_csum(), only the
+4-tuple was checked previously, leaving trailing segments with stale DSCP/ECN
+or TTL/hop_limit values whenever no NAT occurred.
+
+Keep the O(1) homogeneity fast return when unchanged, ensure child skbs are
+writable before mutation (safe for cloned/multicast copies), and propagate
+both DS field and final TTL/hop_limit (updating IPv4 checksum incrementally).
+
+---
+diff --git a/net/ipv4/udp_offload.c b/net/ipv4/udp_offload.c
+index 4f7ae02..03e59d2 100644
+--- a/net/ipv4/udp_offload.c
++++ b/net/ipv4/udp_offload.c
+@@ -13,6 +13,7 @@
+ #include <net/protocol.h>
+ #include <net/inet_common.h>
+ #include <net/udp_tunnel.h>
++#include <net/dsfield.h>
+ 
+ #if IS_ENABLED(CONFIG_NET_UDP_TUNNEL)
+ 
+@@ -384,15 +385,45 @@ static struct sk_buff *__udpv4_gso_segment_list_csum(struct sk_buff *segs)
+ 	uh = udp_hdr(seg);
+ 	iph = ip_hdr(seg);
+ 
+-	if ((udp_hdr(seg)->dest == udp_hdr(seg->next)->dest) &&
+-	    (udp_hdr(seg)->source == udp_hdr(seg->next)->source) &&
+-	    (ip_hdr(seg)->daddr == ip_hdr(seg->next)->daddr) &&
+-	    (ip_hdr(seg)->saddr == ip_hdr(seg->next)->saddr))
++	/* GRO requires a homogeneous tuple, DS field and TTL for all members.
++	 * Routing, NAT and QoS can subsequently change the aggregate header.
++	 * As in the existing NAT fast path, one unchanged child proves the
++	 * whole batch unchanged: no extra per-child walk or COW check.
++	 */
++	if (!seg->next)
++		return segs;
++	uh2 = udp_hdr(seg->next);
++	iph2 = ip_hdr(seg->next);
++	if (uh2->dest == uh->dest && uh2->source == uh->source &&
++	    iph2->daddr == iph->daddr && iph2->saddr == iph->saddr &&
++	    iph2->tos == iph->tos && iph2->ttl == iph->ttl)
+ 		return segs;
+ 
+ 	while ((seg = seg->next)) {
+ 		uh2 = udp_hdr(seg);
+ 		iph2 = ip_hdr(seg);
++		if (uh2->dest == uh->dest && uh2->source == uh->source &&
++		    iph2->daddr == iph->daddr && iph2->saddr == iph->saddr &&
++		    iph2->tos == iph->tos && iph2->ttl == iph->ttl)
++			continue;
++
++		if (skb_ensure_writable(seg, skb_transport_offset(seg) + sizeof(*uh2)))
++			goto err;
++		uh2 = udp_hdr(seg);
++		iph2 = ip_hdr(seg);
++		/* GRO only merges equal DS fields. Propagate later DSCP/ECN
++		 * changes on the aggregate, even when no NAT took place.
++		 */
++		ipv4_change_dsfield(iph2, 0, iph->tos);
++		/* Copy the final TTL, including policy changes, rather than
++		 * decrementing again. Keep shared local/other-output copies intact.
++		 */
++		if (iph2->ttl != iph->ttl) {
++			csum_replace2(&iph2->check,
++				      htons((iph2->ttl << 8) | iph2->protocol),
++				      htons((iph->ttl << 8) | iph2->protocol));
++			iph2->ttl = iph->ttl;
++		}
+ 
+ 		__udpv4_gso_segment_csum(seg,
+ 					 &iph2->saddr, &iph->saddr,
+@@ -403,6 +434,12 @@ static struct sk_buff *__udpv4_gso_segment_list_csum(struct sk_buff *segs)
+ 	}
+ 
+ 	return segs;
++
++err:
++	kfree_skb_list(segs->next);
++	segs->next = NULL;
++	consume_skb(segs);
++	return ERR_PTR(-ENOMEM);
+ }
+ 
+ static void __udpv6_gso_segment_csum(struct sk_buff *seg,
+@@ -440,17 +477,34 @@ static struct sk_buff *__udpv6_gso_segment_list_csum(struct sk_buff *segs)
+ 	seg = segs;
+ 	uh = udp_hdr(seg);
+ 	iph = ipv6_hdr(seg);
++	/* The same GRO homogeneity invariant permits an O(1) fast return. */
++	if (!seg->next)
++		return segs;
+ 	uh2 = udp_hdr(seg->next);
+ 	iph2 = ipv6_hdr(seg->next);
+-
+-	if (!(*(const u32 *)&uh->source ^ *(const u32 *)&uh2->source) &&
++	if (uh2->dest == uh->dest && uh2->source == uh->source &&
+ 	    ipv6_addr_equal(&iph->saddr, &iph2->saddr) &&
+-	    ipv6_addr_equal(&iph->daddr, &iph2->daddr))
++	    ipv6_addr_equal(&iph->daddr, &iph2->daddr) &&
++	    ipv6_get_dsfield(iph2) == ipv6_get_dsfield(iph) &&
++	    iph2->hop_limit == iph->hop_limit)
+ 		return segs;
+ 
+ 	while ((seg = seg->next)) {
+ 		uh2 = udp_hdr(seg);
+ 		iph2 = ipv6_hdr(seg);
++		if (uh2->dest == uh->dest && uh2->source == uh->source &&
++		    ipv6_addr_equal(&iph->saddr, &iph2->saddr) &&
++		    ipv6_addr_equal(&iph->daddr, &iph2->daddr) &&
++		    ipv6_get_dsfield(iph2) == ipv6_get_dsfield(iph) &&
++		    iph2->hop_limit == iph->hop_limit)
++			continue;
++
++		if (skb_ensure_writable(seg, skb_transport_offset(seg) + sizeof(*uh2)))
++			goto err;
++		uh2 = udp_hdr(seg);
++		iph2 = ipv6_hdr(seg);
++		ipv6_change_dsfield(iph2, 0, ipv6_get_dsfield(iph));
++		iph2->hop_limit = iph->hop_limit;
+ 
+ 		__udpv6_gso_segment_csum(seg, &iph2->saddr, &iph->saddr,
+ 					 &uh2->source, uh->source);
+@@ -459,6 +513,12 @@ static struct sk_buff *__udpv6_gso_segment_list_csum(struct sk_buff *segs)
+ 	}
+ 
+ 	return segs;
++
++err:
++	kfree_skb_list(segs->next);
++	segs->next = NULL;
++	consume_skb(segs);
++	return ERR_PTR(-ENOMEM);
+ }
+ 
+ static struct sk_buff *__udp_gso_segment_list(struct sk_buff *skb,
