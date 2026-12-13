@@ -29,7 +29,7 @@ json_add_object pon_data
 
 board="$(board_name)"
 case "$board" in
-fiberhome,hg5382a|fiberhome,hg5585f-ct|fiberhome,hg5585f-cu)
+fiberhome,hg5382a|fiberhome,hg5585f-ct|fiberhome,hg5385f-ct|fiberhome,hg5585f-cu)
 	pon_data_target factory ubi 1048576
 	;;
 znxt,zn504xg-d|znxt,zn515xg-d|unionman,ung00a)
