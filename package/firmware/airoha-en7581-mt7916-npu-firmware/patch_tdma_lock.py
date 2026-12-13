@@ -29,6 +29,20 @@ HW_UNLOCK_VMA = 0x840047D6
 LOCK_ID = 10
 PKT_POOL_SIZE = 3000
 
+# PR #140 pipeline_order.py: 双核 RX 交接顺序修复与 RV32 fence（先写包长再发布 ready buffer ID，读完槽位再释放）
+PIPELINE_REPLACEMENTS = (
+    (
+        0x7FF8,
+        bytes.fromhex("0357a10023a03701239297000507420741832315e100"),
+        bytes.fromhex("239297000f00100323a037010357a10005072315e100"),
+    ),
+    (
+        0x8DBE,
+        bytes.fromhex("03a709008357e1008e07ba978043e30b94fe0357e10003db47000507420741832317e1000357e1006314e9002317010084c323920700"),
+        bytes.fromhex("03a709008357e1008e07ba978043e30b94fe0f0030020357e10003db470005072317e1000357e1006314e900231701000f00100384c3"),
+    ),
+)
+
 REGS = [
     "zero", "ra", "sp", "gp", "tp", "t0", "t1", "t2",
     "s0", "s1", "a0", "a1", "a2", "a3", "a4", "a5",
@@ -237,6 +251,10 @@ def verify_patched(img: bytes) -> None:
     assert tramp_words[34] == 0x0FF0000F, f"expected 0x0ff0000f at +0x88, got 0x{tramp_words[34]:08x}"
     assert tramp_words[35] == ORIG_DOORBELL_INSN, f"expected 0x{ORIG_DOORBELL_INSN:08x} at +0x8c, got 0x{tramp_words[35]:08x}"
     assert tramp_words[38] == LOCK_ID
+    for off, _orig, rep in PIPELINE_REPLACEMENTS:
+        actual = img[off:off + len(rep)]
+        assert actual == rep, f"pipeline order mismatch at 0x{off:x}: got {actual.hex()}, want {rep.hex()}"
+        print(f"Pipeline order OK at 0x{off:x} ({len(rep)} bytes)")
 
 
 def patch_firmware(src_path: pathlib.Path, dst_path: pathlib.Path) -> None:
@@ -251,6 +269,10 @@ def patch_firmware(src_path: pathlib.Path, dst_path: pathlib.Path) -> None:
         raise SystemExit(f"错误: 0x8400a8e6 原始指令 0x{cur_db:08x} != 0x{ORIG_DOORBELL_INSN:08x}")
 
     buf = bytearray(raw)
+    for off, orig, rep in PIPELINE_REPLACEMENTS:
+        if buf[off:off + len(orig)] != orig:
+            raise SystemExit(f"错误: 0x{off:x} 处双核交接指令与原版固件不符")
+        buf[off:off + len(orig)] = rep
     buf.extend(b"\x00" * (TRAMP_OFF - len(buf)))
     struct.pack_into("<I", buf, CALL_SITE_OFF, enc_j(1, VMA_BASE + CALL_SITE_OFF, TRAMP_VMA))
     struct.pack_into("<I", buf, DOORBELL_SITE_OFF, enc_j(0, VMA_BASE + DOORBELL_SITE_OFF, DOORBELL_TRAMP_VMA))
