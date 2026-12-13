@@ -48,6 +48,9 @@ tune_netdev() {
             if [ "$dev" = "pon0" ]; then
                 # 关闭 pon0 GRO，避免 nf_flow_table PPPoE IPv6 直发路径因超长聚合包触发重传/拖动转圈（不影响 PPE 硬件线速转发）
                 ethtool -K pon0 gro off 2>/dev/null || true
+            elif [ "$dev" = "eth0" ]; then
+                # 关闭 eth0 (GDM1/MT7530 STAG) 硬件 RX 校验卸载并转交内核软件校验，消除 GDM_TCP_CKSUM_MASK 误杀合法 LAN TCP 帧导致的 1s/3s 重传闭环
+                ethtool -K eth0 rx off 2>/dev/null || true
             fi
             ;;
         phy*-ap*)
@@ -136,6 +139,9 @@ for g in /sys/devices/system/cpu/cpu*/cpufreq/scaling_governor; do
 done
 for p in $(pgrep airoha-pond 2>/dev/null); do
     echo -1000 > "/proc/$p/oom_score_adj" 2>/dev/null || true
+done
+for p in $(pgrep hostapd 2>/dev/null); do
+    echo -500 > "/proc/$p/oom_score_adj" 2>/dev/null || true
 done
 # 先确保 cgroup v2 memory 控制器已沿 services 层级逐级激活（避免 S95done 早于 S99honk 执行时写 memory.* 报错）
 if grep -qsw memory /sys/fs/cgroup/cgroup.controllers 2>/dev/null; then

@@ -22,12 +22,17 @@ DOORBELL_RET_VMA = 0x8400A8EA
 
 TRAMP_OFF = 0x3F000  # VMA 0x8403F000（严格在 256KB 边界以内，高于 8 核栈顶 0x84038000 留 28KB 保护带）
 TRAMP_VMA = VMA_BASE + TRAMP_OFF
-DOORBELL_TRAMP_VMA = TRAMP_VMA + 0x88  # VMA 0x8403f088
+DOORBELL_TRAMP_VMA = TRAMP_VMA + 0x8C  # VMA 0x8403f08c
 TDMA_TX_ENQ_VMA = 0x8400A82E
 HW_LOCK_VMA = 0x8400476E
 HW_UNLOCK_VMA = 0x840047D6
 LOCK_ID = 10
 PKT_POOL_SIZE = 3000
+
+# PR #140 tdma_length_guard.py: 在 0x5B50 原地拦截 len <= 0 的 16-bit 下溢（bge zero, a1, 0x84005c00），防止脏长度流入后续统计/截断逻辑
+TDMA_LEN_GUARD_OFF = 0x5B50
+TDMA_LEN_GUARD_ORIG = bytes.fromhex("b305c84097e78fba83c757c7f915c205918bc181")
+TDMA_LEN_GUARD_REP = bytes.fromhex("b305c840f9156355b00a97e78fba83c7f7c6918b")
 
 # PR #140 pipeline_order.py: 双核 RX 交接顺序修复与 RV32 fence（先写包长再发布 ready buffer ID，读完槽位再释放）
 PIPELINE_REPLACEMENTS = (
@@ -134,9 +139,9 @@ def decode_rv32i(w: int, pc: int) -> str:
 
 def build_trampoline() -> bytes:
     # 寄存器索引：zero=0, ra=1, sp=2, t0=5, a0=10, a1=11, a2=12, a3=13
-    bad_pkt_idx_vma = TRAMP_VMA + 0x78
-    bad_len_vma = TRAMP_VMA + 0x80
-    doorbell_tramp_vma = TRAMP_VMA + 0x88
+    bad_pkt_idx_vma = TRAMP_VMA + 0x7C
+    bad_len_vma = TRAMP_VMA + 0x84
+    doorbell_tramp_vma = TRAMP_VMA + 0x8C
     lock_struct_vma = TRAMP_VMA + 0x98
     lock_retry_vma = TRAMP_VMA + 0x30
 
@@ -161,34 +166,35 @@ def build_trampoline() -> bytes:
         enc_i(0x13, 0, 10, 10, lock_struct_vma - (TRAMP_VMA + 0x30)),  # +0x34: addi a0, a0, 104
         enc_j(1, TRAMP_VMA + 0x38, HW_LOCK_VMA),            # +0x38: jal  ra, hw_lock
         enc_b(1, 10, 0, TRAMP_VMA + 0x3C, lock_retry_vma),  # +0x3c: bne  a0, zero, .lock_retry
-        # +0x40: 恢复参数并调用原版 tdma_tx_enq
-        enc_i(0x03, 2, 10, 2, 24),                          # +0x40: lw   a0, 24(sp)
-        enc_i(0x03, 2, 11, 2, 20),                          # +0x44: lw   a1, 20(sp)
-        enc_i(0x03, 2, 12, 2, 16),                          # +0x48: lw   a2, 16(sp)
-        enc_i(0x03, 2, 13, 2, 12),                          # +0x4c: lw   a3, 12(sp)
-        enc_j(1, TRAMP_VMA + 0x50, TDMA_TX_ENQ_VMA),        # +0x50: jal  ra, tdma_tx_enq
-        0x0FF0000F,                                         # +0x54: fence iorw, iorw
-        enc_s(2, 2, 10, 24),                                # +0x58: sw   a0, 24(sp) (暂存返回值)
-        # +0x5c: 释放硬件自旋锁
-        enc_u(0x17, 10, 0),                                 # +0x5c: auipc a0, 0
-        enc_i(0x13, 0, 10, 10, lock_struct_vma - (TRAMP_VMA + 0x5C)),  # +0x60: addi a0, a0, 60
-        enc_j(1, TRAMP_VMA + 0x64, HW_UNLOCK_VMA),          # +0x64: jal  ra, hw_unlock
-        # +0x68: 恢复返回值与栈并返回
-        enc_i(0x03, 2, 10, 2, 24),                          # +0x68: lw   a0, 24(sp)
-        enc_i(0x03, 2, 1, 2, 28),                           # +0x6c: lw   ra, 28(sp)
-        enc_i(0x13, 0, 2, 2, 32),                           # +0x70: addi sp, sp, 32
-        enc_i(0x67, 0, 0, 1, 0),                            # +0x74: ret
-        # +0x78 (.bad_pkt_idx): 非法 pkt_idx 快速失败，返回 0 跳过 pkt_free
-        enc_i(0x13, 0, 10, 0, 0),                           # +0x78: addi a0, zero, 0
-        enc_i(0x67, 0, 0, 1, 0),                            # +0x7c: ret
-        # +0x80 (.bad_len): 非法包长快速失败，返回 -1 由上层释放 pkt_idx
-        enc_i(0x13, 0, 10, 0, -1),                          # +0x80: addi a0, zero, -1
-        enc_i(0x67, 0, 0, 1, 0),                            # +0x84: ret
-        # +0x88 (.doorbell_fence): 写描述符与写 TDMA1_CTX 门铃间的跨总线全屏障
-        0x0FF0000F,                                         # +0x88: fence iorw, iorw
-        ORIG_DOORBELL_INSN,                                 # +0x8c: lui  a4, 0x1fb51
-        enc_j(0, doorbell_tramp_vma + 0x08, DOORBELL_RET_VMA),  # +0x90: j 0x8400a8ea
-        0x00000013,                                         # +0x94: nop
+        # +0x40: acquire 全屏障，确保临界区内对环索引与描述符的读写不会重排到持锁之前
+        0x0FF0000F,                                         # +0x40: fence iorw, iorw
+        # +0x44: 恢复参数并调用原版 tdma_tx_enq
+        enc_i(0x03, 2, 10, 2, 24),                          # +0x44: lw   a0, 24(sp)
+        enc_i(0x03, 2, 11, 2, 20),                          # +0x48: lw   a1, 20(sp)
+        enc_i(0x03, 2, 12, 2, 16),                          # +0x4c: lw   a2, 16(sp)
+        enc_i(0x03, 2, 13, 2, 12),                          # +0x50: lw   a3, 12(sp)
+        enc_j(1, TRAMP_VMA + 0x54, TDMA_TX_ENQ_VMA),        # +0x54: jal  ra, tdma_tx_enq
+        0x0FF0000F,                                         # +0x58: fence iorw, iorw
+        enc_s(2, 2, 10, 24),                                # +0x5c: sw   a0, 24(sp) (暂存返回值)
+        # +0x60: 释放硬件自旋锁
+        enc_u(0x17, 10, 0),                                 # +0x60: auipc a0, 0
+        enc_i(0x13, 0, 10, 10, lock_struct_vma - (TRAMP_VMA + 0x60)),  # +0x64: addi a0, a0, 56
+        enc_j(1, TRAMP_VMA + 0x68, HW_UNLOCK_VMA),          # +0x68: jal  ra, hw_unlock
+        # +0x6c: 恢复返回值与栈并返回
+        enc_i(0x03, 2, 10, 2, 24),                          # +0x6c: lw   a0, 24(sp)
+        enc_i(0x03, 2, 1, 2, 28),                           # +0x70: lw   ra, 28(sp)
+        enc_i(0x13, 0, 2, 2, 32),                           # +0x74: addi sp, sp, 32
+        enc_i(0x67, 0, 0, 1, 0),                            # +0x78: ret
+        # +0x7c (.bad_pkt_idx): 非法 pkt_idx 快速失败，返回 0 跳过 pkt_free
+        enc_i(0x13, 0, 10, 0, 0),                           # +0x7c: addi a0, zero, 0
+        enc_i(0x67, 0, 0, 1, 0),                            # +0x80: ret
+        # +0x84 (.bad_len): 非法包长快速失败，返回 -1 由上层释放 pkt_idx
+        enc_i(0x13, 0, 10, 0, -1),                          # +0x84: addi a0, zero, -1
+        enc_i(0x67, 0, 0, 1, 0),                            # +0x88: ret
+        # +0x8c (.doorbell_fence): 写描述符与写 TDMA1_CTX 门铃间的跨总线全屏障
+        0x0FF0000F,                                         # +0x8c: fence iorw, iorw
+        ORIG_DOORBELL_INSN,                                 # +0x90: lui  a4, 0x1fb51
+        enc_j(0, doorbell_tramp_vma + 0x08, DOORBELL_RET_VMA),  # +0x94: j 0x8400a8ea
         # +0x98: 锁结构体 { u32 lock_id = 10; u32 reserved = 0; }
         LOCK_ID,                                            # +0x98: .word 10
         0,                                                  # +0x9c: .word 0
@@ -206,9 +212,12 @@ def verify_patched(img: bytes) -> None:
     doorbell_call = struct.unpack_from("<I", img, DOORBELL_SITE_OFF)[0]
     assert decode_rv32i(doorbell_call, VMA_BASE + DOORBELL_SITE_OFF) == f"jal zero, 0x{DOORBELL_TRAMP_VMA:08x}", \
         f"unexpected doorbell jump insn at 0x8400a8e6: 0x{doorbell_call:08x}"
+    actual_guard = img[TDMA_LEN_GUARD_OFF:TDMA_LEN_GUARD_OFF + len(TDMA_LEN_GUARD_REP)]
+    assert actual_guard == TDMA_LEN_GUARD_REP, \
+        f"tdma length guard mismatch at 0x{TDMA_LEN_GUARD_OFF:x}: got {actual_guard.hex()}, want {TDMA_LEN_GUARD_REP.hex()}"
 
-    bad_pkt_idx_vma = TRAMP_VMA + 0x78
-    bad_len_vma = TRAMP_VMA + 0x80
+    bad_pkt_idx_vma = TRAMP_VMA + 0x7C
+    bad_len_vma = TRAMP_VMA + 0x84
     lock_retry_vma = TRAMP_VMA + 0x30
     tramp_words = struct.unpack_from("<40I", img, TRAMP_OFF)
     expected_disasm = {
@@ -222,24 +231,26 @@ def verify_patched(img: bytes) -> None:
         13: "addi a0, a0, 104",
         14: f"jal ra, 0x{HW_LOCK_VMA:08x}",
         15: f"bne a0, zero, 0x{lock_retry_vma:08x}",
-        20: f"jal ra, 0x{TDMA_TX_ENQ_VMA:08x}",
-        21: "fence iorw, iorw",
-        23: f"auipc a0, 0x0 ; 0x{TRAMP_VMA + 0x5C:08x}",
-        24: "addi a0, a0, 60",
-        25: f"jal ra, 0x{HW_UNLOCK_VMA:08x}",
-        29: "jalr zero, 0(ra)",
-        30: "addi a0, zero, 0",
-        31: "jalr zero, 0(ra)",
-        32: "addi a0, zero, -1",
-        33: "jalr zero, 0(ra)",
-        34: "fence iorw, iorw",
-        35: "lui a4, 0x1fb51",
-        36: f"jal zero, 0x{DOORBELL_RET_VMA:08x}",
+        16: "fence iorw, iorw",
+        21: f"jal ra, 0x{TDMA_TX_ENQ_VMA:08x}",
+        22: "fence iorw, iorw",
+        24: f"auipc a0, 0x0 ; 0x{TRAMP_VMA + 0x60:08x}",
+        25: "addi a0, a0, 56",
+        26: f"jal ra, 0x{HW_UNLOCK_VMA:08x}",
+        30: "jalr zero, 0(ra)",
+        31: "addi a0, zero, 0",
+        32: "jalr zero, 0(ra)",
+        33: "addi a0, zero, -1",
+        34: "jalr zero, 0(ra)",
+        35: "fence iorw, iorw",
+        36: "lui a4, 0x1fb51",
+        37: f"jal zero, 0x{DOORBELL_RET_VMA:08x}",
         38: ".word 0x0000000a",
         39: ".word 0x00000000",
     }
     print(f"Patch site 0x{VMA_BASE + CALL_SITE_OFF:08x}: 0x{patch_call:08x}  {decode_rv32i(patch_call, VMA_BASE + CALL_SITE_OFF)}")
     print(f"Patch site 0x{VMA_BASE + DOORBELL_SITE_OFF:08x}: 0x{doorbell_call:08x}  {decode_rv32i(doorbell_call, VMA_BASE + DOORBELL_SITE_OFF)}")
+    print(f"TDMA length guard OK at 0x{TDMA_LEN_GUARD_OFF:x} ({len(TDMA_LEN_GUARD_REP)} bytes)")
     for idx, w in enumerate(tramp_words):
         pc = TRAMP_VMA + idx * 4
         txt = decode_rv32i(w, pc) if idx < 38 else f".word 0x{w:08x}"
@@ -248,8 +259,9 @@ def verify_patched(img: bytes) -> None:
         print(f"  0x{pc:08x}: 0x{w:08x}  {txt}")
     assert tramp_words[0] == 0x000012B7, f"expected 0x000012b7 at +0x00, got 0x{tramp_words[0]:08x}"
     assert tramp_words[1] == 0xBB828293, f"expected 0xbb828293 at +0x04, got 0x{tramp_words[1]:08x}"
-    assert tramp_words[34] == 0x0FF0000F, f"expected 0x0ff0000f at +0x88, got 0x{tramp_words[34]:08x}"
-    assert tramp_words[35] == ORIG_DOORBELL_INSN, f"expected 0x{ORIG_DOORBELL_INSN:08x} at +0x8c, got 0x{tramp_words[35]:08x}"
+    assert tramp_words[16] == 0x0FF0000F, f"expected 0x0ff0000f at +0x40, got 0x{tramp_words[16]:08x}"
+    assert tramp_words[35] == 0x0FF0000F, f"expected 0x0ff0000f at +0x8c, got 0x{tramp_words[35]:08x}"
+    assert tramp_words[36] == ORIG_DOORBELL_INSN, f"expected 0x{ORIG_DOORBELL_INSN:08x} at +0x90, got 0x{tramp_words[36]:08x}"
     assert tramp_words[38] == LOCK_ID
     for off, _orig, rep in PIPELINE_REPLACEMENTS:
         actual = img[off:off + len(rep)]
@@ -269,6 +281,9 @@ def patch_firmware(src_path: pathlib.Path, dst_path: pathlib.Path) -> None:
         raise SystemExit(f"错误: 0x8400a8e6 原始指令 0x{cur_db:08x} != 0x{ORIG_DOORBELL_INSN:08x}")
 
     buf = bytearray(raw)
+    if buf[TDMA_LEN_GUARD_OFF:TDMA_LEN_GUARD_OFF + len(TDMA_LEN_GUARD_ORIG)] != TDMA_LEN_GUARD_ORIG:
+        raise SystemExit(f"错误: 0x{TDMA_LEN_GUARD_OFF:x} 处 TDMA 包长计算指令与原版固件不符")
+    buf[TDMA_LEN_GUARD_OFF:TDMA_LEN_GUARD_OFF + len(TDMA_LEN_GUARD_ORIG)] = TDMA_LEN_GUARD_REP
     for off, orig, rep in PIPELINE_REPLACEMENTS:
         if buf[off:off + len(orig)] != orig:
             raise SystemExit(f"错误: 0x{off:x} 处双核交接指令与原版固件不符")

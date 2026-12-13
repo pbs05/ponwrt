@@ -205,8 +205,9 @@ fi
 /etc/init.d/samba4 disable 2>/dev/null || true
 /etc/init.d/wsdd2 disable 2>/dev/null || true
 
-# 11. SSDP/WSD 组播免连接跟踪 (NOTRACK) 与 4MB TCP 套接字缓冲区
-uci -q batch <<'UCIEOF'
+# 11. SSDP/WSD 组播免连接跟踪 (NOTRACK)，按幂等判断写入避免覆盖用户手动修改
+if [ -z "$(uci -q get firewall.upnp_ssdp_notrack)" ]; then
+    uci -q batch <<'UCIEOF'
 set firewall.upnp_ssdp_notrack=rule
 set firewall.upnp_ssdp_notrack.name='UPnP SSDP multicast discovery'
 set firewall.upnp_ssdp_notrack.src='lan'
@@ -215,7 +216,11 @@ set firewall.upnp_ssdp_notrack.proto='udp'
 set firewall.upnp_ssdp_notrack.dest_ip='239.255.255.250'
 set firewall.upnp_ssdp_notrack.dest_port='1900'
 set firewall.upnp_ssdp_notrack.target='NOTRACK'
-
+commit firewall
+UCIEOF
+fi
+if [ -z "$(uci -q get firewall.wsd_ipv4_notrack)" ]; then
+    uci -q batch <<'UCIEOF'
 set firewall.wsd_ipv4_notrack=rule
 set firewall.wsd_ipv4_notrack.name='WSD IPv4 multicast discovery'
 set firewall.wsd_ipv4_notrack.src='lan'
@@ -224,7 +229,11 @@ set firewall.wsd_ipv4_notrack.proto='udp'
 set firewall.wsd_ipv4_notrack.dest_ip='239.255.255.250'
 set firewall.wsd_ipv4_notrack.dest_port='3702'
 set firewall.wsd_ipv4_notrack.target='NOTRACK'
-
+commit firewall
+UCIEOF
+fi
+if [ -z "$(uci -q get firewall.wsd_ipv6_notrack)" ]; then
+    uci -q batch <<'UCIEOF'
 set firewall.wsd_ipv6_notrack=rule
 set firewall.wsd_ipv6_notrack.name='WSD IPv6 multicast discovery'
 set firewall.wsd_ipv6_notrack.src='lan'
@@ -235,6 +244,7 @@ set firewall.wsd_ipv6_notrack.dest_port='3702'
 set firewall.wsd_ipv6_notrack.target='NOTRACK'
 commit firewall
 UCIEOF
+fi
 
 # 12. 预置中国标准时间 (Asia/Shanghai)、512KB 日志缓冲与启用本地 NTP Server (配合 ntp_redirect 消除黑洞)
 uci -q batch <<'UCIEOF'

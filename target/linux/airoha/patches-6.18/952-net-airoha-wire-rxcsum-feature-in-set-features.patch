@@ -1,0 +1,80 @@
+From: PonWrt Maintainer <dev@ponwrt.local>
+Subject: [PATCH] net: airoha: wire NETIF_F_RXCSUM in ndo_set_features and RX path
+
+airoha_alloc_gdm_device() advertises NETIF_F_RXCSUM in hw_features, so
+ethtool -K <dev> rx off succeeds, yet airoha_dev_set_features() only
+handles NETIF_F_LRO and airoha_qdma_rx_process() unconditionally marks
+every skb as CHECKSUM_UNNECESSARY.
+
+On AN7581 GDM1 (attached to internal MT7530 with 4-byte MTK special tag),
+GDM_TCP_CKSUM_MASK can falsely drop valid LAN TCP frames into
+REG_FE_GDM_RX_ERROR_DROP_CNT, triggering 1s/3s retransmission loops.
+
+Wire NETIF_F_RXCSUM properly:
+1. Disable NETIF_F_LRO in airoha_dev_fix_features() whenever NETIF_F_RXCSUM
+   is disabled.
+2. Sync REG_GDM_FWD_CFG(port->id) checksum bits (IPv4/TCP/UDP) across
+   sibling netdevs on the same GDM port in airoha_dev_set_features().
+3. Set skb->ip_summed conditionally in airoha_qdma_rx_process() so frames
+   fall back to kernel software checksum validation (CHECKSUM_NONE) when
+   NETIF_F_RXCSUM is off.
+
+---
+--- a/drivers/net/ethernet/airoha/airoha_eth.c
++++ b/drivers/net/ethernet/airoha/airoha_eth.c
+@@ -1001,7 +1001,8 @@ static int airoha_qdma_rx_process(struct
+ 			__skb_put(q->skb, len);
+ 			skb_mark_for_recycle(q->skb);
+ 			q->skb->dev = netdev;
+-			q->skb->ip_summed = CHECKSUM_UNNECESSARY;
++			q->skb->ip_summed = (netdev->features & NETIF_F_RXCSUM) ?
++					    CHECKSUM_UNNECESSARY : CHECKSUM_NONE;
+ 			skb_record_rx_queue(q->skb, qid);
+ 
+ 			if (airoha_qdma_lro_rx_skb(q, desc, msg1, len)) {
+@@ -2568,18 +2569,45 @@ static netdev_features_t airoha_dev_fix_
+ 	if (qdma->users > 1)
+ 		features &= ~NETIF_F_LRO;
+ 
++	if (!(features & NETIF_F_RXCSUM))
++		features &= ~NETIF_F_LRO;
++
+ 	return features;
+ }
+ 
+ static int airoha_dev_set_features(struct net_device *netdev,
+ 				   netdev_features_t features)
+ {
+ 	struct airoha_gdm_dev *dev = netdev_priv(netdev);
++	struct airoha_gdm_port *port = dev->port;
++	u32 csum_mask = GDM_TCP_CKSUM_MASK | GDM_UDP_CKSUM_MASK |
++			GDM_IP4_CKSUM_MASK;
++	bool hw_rxcsum = !!(features & NETIF_F_RXCSUM);
++	int i;
+ 
+ 	if (features & NETIF_F_LRO)
+ 		airoha_dev_lro_enable(dev);
+ 	else
+ 		airoha_dev_lro_disable(dev);
+ 
++	if (!hw_rxcsum) {
++		for (i = 0; i < ARRAY_SIZE(port->devs); i++) {
++			struct airoha_gdm_dev *d = port->devs[i];
++			struct net_device *d_netdev;
++
++			if (!d || d == dev)
++				continue;
++			d_netdev = netdev_from_priv(d);
++			if (d_netdev->features & NETIF_F_RXCSUM) {
++				hw_rxcsum = true;
++				break;
++			}
++		}
++	}
++	if (hw_rxcsum)
++		airoha_fe_set(dev->eth, REG_GDM_FWD_CFG(port->id), csum_mask);
++	else
++		airoha_fe_clear(dev->eth, REG_GDM_FWD_CFG(port->id), csum_mask);
++
+ 	return 0;
+ }
