@@ -16,8 +16,6 @@ TMR_SGMII_LINKDN_CB, RX_SigDet_Flag and RX_CDR_RST.
 
 Signed-off-by: HG maintainers <hg@localhost>
 ---
-diff --git a/drivers/net/pcs/airoha/Makefile b/drivers/net/pcs/airoha/Makefile
-index 3fd5e44..199462b 100644
 --- a/drivers/net/pcs/airoha/Makefile
 +++ b/drivers/net/pcs/airoha/Makefile
 @@ -1,7 +1,7 @@
@@ -29,11 +27,71 @@ index 3fd5e44..199462b 100644
  ifdef CONFIG_PCS_AIROHA_AN7581
  pcs-airoha-objs			+= pcs-an7581.o
  endif
-diff --git a/drivers/net/pcs/airoha/pcs-airoha-common.c b/drivers/net/pcs/airoha/pcs-airoha-common.c
-index be2202c..d53cdbc 100644
+--- a/drivers/net/pcs/airoha/pcs-airoha.h
++++ b/drivers/net/pcs/airoha/pcs-airoha.h
+@@ -5,10 +5,12 @@
+  */
+ 
+ #include <linux/bitfield.h>
++#include <linux/mutex.h>
+ #include <linux/phylink.h>
+ #include <linux/platform_device.h>
+ #include <linux/regmap.h>
+ #include <linux/reset.h>
++#include <linux/workqueue.h>
+ 
+ /* SCU*/
+ #define AIROHA_SCU_PDIDR			0x5c
+@@ -1683,11 +1685,27 @@
+ 	u8 pon_eo_peaking;
+ };
+ 
++struct airoha_pcs_recovery {
++	bool enabled;
++	bool configured;
++	bool link_requested;
++	bool suspect;
++	bool verifying;
++	bool waiting;
++	unsigned int attempts;
++	unsigned long retry_at;
++	int last_error;
++};
++
+ struct airoha_pcs_port {
+ 	struct airoha_pcs_priv *priv;
+ 	phy_interface_t interface;
+ 	int index;
+ 	int config_error;
++	/* Serializes health recovery with configuration and link callbacks. */
++	struct mutex lock;
++	struct delayed_work health_work;
++	struct airoha_pcs_recovery recovery;
+ 
+ 	struct phylink_pcs pcs;
+ };
+@@ -1700,6 +1718,7 @@
+ 	bool usxgmii_ber_time_fixup;
+ 	bool usxgmii_rx_gb_out_vld_tweak;
+ 	bool usxgmii_xfi_mode_sel;
++	bool hsgmii_rx_recovery;
+ 
+ 	int (*init)(struct airoha_pcs_priv *priv);
+ 	int (*alloc_regmap_fields)(struct airoha_pcs_priv *priv);
+@@ -1715,6 +1734,10 @@
+ };
+ 
+ #define to_airoha_pcs_port(n) container_of(n, struct airoha_pcs_port, pcs)
++
++int airoha_pcs_recovery_init(struct airoha_pcs_port *port);
++void airoha_pcs_recovery_stop(struct airoha_pcs_port *port, bool disable);
++void airoha_pcs_recovery_arm(struct airoha_pcs_port *port);
+ 
+ #if IS_ENABLED(CONFIG_PCS_AIROHA_AN7581)
+ int an7581_pcs_alloc_regmap_fields(struct airoha_pcs_priv *priv);
 --- a/drivers/net/pcs/airoha/pcs-airoha-common.c
 +++ b/drivers/net/pcs/airoha/pcs-airoha-common.c
-@@ -776,6 +776,7 @@ static int airoha_pcs_config(struct phylink_pcs *pcs, unsigned int neg_mode,
+@@ -776,6 +776,7 @@
  	u32 rate_adapt;
  	int ret;
  
@@ -41,7 +99,7 @@ index be2202c..d53cdbc 100644
  	if (port->config_error)
  		return port->config_error;
  
-@@ -985,6 +986,10 @@ static int airoha_pcs_config(struct phylink_pcs *pcs, unsigned int neg_mode,
+@@ -979,6 +980,10 @@
  				AIROHA_PCS_XFI_TX_FC_EN | AIROHA_PCS_XFI_RX_FC_EN :
  				0);
  
@@ -52,7 +110,7 @@ index be2202c..d53cdbc 100644
  	return 0;
  }
  
-@@ -1026,6 +1031,7 @@ static void airoha_pcs_link_up(struct phylink_pcs *pcs, unsigned int neg_mode,
+@@ -1020,6 +1025,7 @@
  	const struct airoha_pcs_match_data *data;
  	struct airoha_pcs_maps *maps;
  
@@ -60,7 +118,7 @@ index be2202c..d53cdbc 100644
  	if (port->config_error)
  		return;
  
-@@ -1179,6 +1185,8 @@ static void airoha_pcs_link_up(struct phylink_pcs *pcs, unsigned int neg_mode,
+@@ -1173,6 +1179,8 @@
  			  AIROHA_PCS_XFI_RXMBI_STOP |
  			  AIROHA_PCS_XFI_TXMPI_STOP |
  			  AIROHA_PCS_XFI_TXMBI_STOP);
@@ -69,7 +127,7 @@ index be2202c..d53cdbc 100644
  }
  
  static void airoha_pcs_link_down(struct phylink_pcs *pcs)
-@@ -1187,6 +1195,9 @@ static void airoha_pcs_link_down(struct phylink_pcs *pcs)
+@@ -1181,6 +1189,9 @@
  	struct airoha_pcs_priv *priv = port->priv;
  	struct airoha_pcs_maps *maps;
  
@@ -79,7 +137,7 @@ index be2202c..d53cdbc 100644
  	maps = &priv->maps[port->index];
  
  	/* MPI MBI disable */
-@@ -1205,6 +1216,8 @@ static void airoha_pcs_pre_config(struct phylink_pcs *pcs,
+@@ -1199,6 +1210,8 @@
  	struct airoha_pcs_maps *maps;
  	int ret;
  
@@ -88,7 +146,7 @@ index be2202c..d53cdbc 100644
  	maps = &priv->maps[port->index];
  	port->config_error = 0;
  
-@@ -1252,6 +1265,7 @@ static int airoha_pcs_post_config(struct phylink_pcs *pcs,
+@@ -1246,6 +1259,7 @@
  	struct airoha_pcs_maps *maps;
  	int ret;
  
@@ -96,7 +154,7 @@ index be2202c..d53cdbc 100644
  	if (port->config_error)
  		return port->config_error;
  
-@@ -1288,7 +1302,25 @@ static unsigned int airoha_pcs_inband_caps(struct phylink_pcs *pcs,
+@@ -1282,7 +1296,25 @@
  	return LINK_INBAND_ENABLE | LINK_INBAND_DISABLE;
  }
  
@@ -122,7 +180,7 @@ index be2202c..d53cdbc 100644
  	.pcs_inband_caps = airoha_pcs_inband_caps,
  	.pcs_pre_config = airoha_pcs_pre_config,
  	.pcs_post_config = airoha_pcs_post_config,
-@@ -1663,6 +1695,9 @@ static int airoha_pcs_probe(struct platform_device *pdev)
+@@ -1657,6 +1689,9 @@
  		port->index = index;
  		port->pcs.poll = true;
  		port->pcs.ops = &airoha_pcs_ops;
@@ -132,7 +190,7 @@ index be2202c..d53cdbc 100644
  
  		switch (data->port_type) {
  		case AIROHA_PCS_ETH:
-@@ -1697,6 +1732,7 @@ static int airoha_pcs_probe(struct platform_device *pdev)
+@@ -1691,6 +1726,7 @@
  static const struct airoha_pcs_match_data an7581_pcs_eth = {
  	.num_port = 1,
  	.port_type = AIROHA_PCS_ETH,
@@ -140,9 +198,6 @@ index be2202c..d53cdbc 100644
  	.hibernation_workaround = true,
  	.usxgmii_ber_time_fixup = true,
  	.alloc_regmap_fields = an7581_pcs_alloc_regmap_fields,
-diff --git a/drivers/net/pcs/airoha/pcs-airoha-recovery.c b/drivers/net/pcs/airoha/pcs-airoha-recovery.c
-new file mode 100644
-index 0000000..def1cd9
 --- /dev/null
 +++ b/drivers/net/pcs/airoha/pcs-airoha-recovery.c
 @@ -0,0 +1,247 @@
@@ -393,67 +448,3 @@ index 0000000..def1cd9
 +	return devm_add_action_or_reset(port->priv->dev,
 +					airoha_pcs_recovery_release, port);
 +}
-diff --git a/drivers/net/pcs/airoha/pcs-airoha.h b/drivers/net/pcs/airoha/pcs-airoha.h
-index 4c91ebd..662068a 100644
---- a/drivers/net/pcs/airoha/pcs-airoha.h
-+++ b/drivers/net/pcs/airoha/pcs-airoha.h
-@@ -5,10 +5,12 @@
-  */
- 
- #include <linux/bitfield.h>
-+#include <linux/mutex.h>
- #include <linux/phylink.h>
- #include <linux/platform_device.h>
- #include <linux/regmap.h>
- #include <linux/reset.h>
-+#include <linux/workqueue.h>
- 
- /* SCU*/
- #define AIROHA_SCU_PDIDR			0x5c
-@@ -1683,11 +1685,27 @@ struct airoha_pcs_priv {
- 	u8 pon_eo_peaking;
- };
- 
-+struct airoha_pcs_recovery {
-+	bool enabled;
-+	bool configured;
-+	bool link_requested;
-+	bool suspect;
-+	bool verifying;
-+	bool waiting;
-+	unsigned int attempts;
-+	unsigned long retry_at;
-+	int last_error;
-+};
-+
- struct airoha_pcs_port {
- 	struct airoha_pcs_priv *priv;
- 	phy_interface_t interface;
- 	int index;
- 	int config_error;
-+	/* Serializes health recovery with configuration and link callbacks. */
-+	struct mutex lock;
-+	struct delayed_work health_work;
-+	struct airoha_pcs_recovery recovery;
- 
- 	struct phylink_pcs pcs;
- };
-@@ -1700,6 +1718,7 @@ struct airoha_pcs_match_data {
- 	bool usxgmii_ber_time_fixup;
- 	bool usxgmii_rx_gb_out_vld_tweak;
- 	bool usxgmii_xfi_mode_sel;
-+	bool hsgmii_rx_recovery;
- 
- 	int (*init)(struct airoha_pcs_priv *priv);
- 	int (*alloc_regmap_fields)(struct airoha_pcs_priv *priv);
-@@ -1716,6 +1735,10 @@ struct airoha_pcs_match_data {
- 
- #define to_airoha_pcs_port(n) container_of(n, struct airoha_pcs_port, pcs)
- 
-+int airoha_pcs_recovery_init(struct airoha_pcs_port *port);
-+void airoha_pcs_recovery_stop(struct airoha_pcs_port *port, bool disable);
-+void airoha_pcs_recovery_arm(struct airoha_pcs_port *port);
-+
- #if IS_ENABLED(CONFIG_PCS_AIROHA_AN7581)
- int an7581_pcs_alloc_regmap_fields(struct airoha_pcs_priv *priv);
- int an7581_pcs_pcie_alloc_regmap_fields(struct airoha_pcs_priv *priv);
