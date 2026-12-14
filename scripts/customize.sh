@@ -75,6 +75,13 @@ if [ -f "./scripts/integrate-temperature.py" ]; then
     python3 ./scripts/integrate-temperature.py . || true
 fi
 
+# 4.1 确保 /sbin/tempinfo 与 /sbin/cpuusage 可执行权限，并将 LuCI getCPUUsage 指向分核采集脚本
+chmod 0755 ./files/sbin/tempinfo ./files/sbin/cpuusage 2>/dev/null || true
+if [ -f "./scripts/patch-luci-cpuusage.sh" ]; then
+    echo "--> Patching LuCI getCPUUsage to per-core /sbin/cpuusage..."
+    bash ./scripts/patch-luci-cpuusage.sh || true
+fi
+
 # 5. 集成 NNdroid 关键优化：EN7572 激光冷启动防抖 & LOID 补零方向与原始报文字节展示
 TOP_DIR="$(pwd)"
 if [ -d "./feeds/pon_drivers" ] && [ -f "$TOP_DIR/patches/01-pon-drivers-epon-laser-recovery.patch" ]; then

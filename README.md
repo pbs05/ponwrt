@@ -69,7 +69,8 @@
 
 ### 3. PPE 双栈硬件流卸载、网络调优与透明代理
 * **双栈 PPE 硬件加速修复**：通过 `931`、`932`、`991`、`996` 等内核补丁修复 WAN IPv6 PPPoE 与网桥从端口 PPE 硬件流卸载，默认开启 `flow_offloading=1`、`flow_offloading_hw=1`，保持 `fullcone=0` 与 `packet_steering=0` 确保稳定硬件直转。
-* **剔除 EIP-93 负优化**：关闭 `kmod-crypto-hw-eip93` 与 `cryptodev`，避免 DMA 刷脏和优先级倒挂，释放 4 核 ARMv8 NEON 用于加解密与代理。
+* **剔除 EIP-93 负优化 + 开启 ARM64 NEON 位切片 AES**：关闭 `kmod-crypto-hw-eip93` 与 `cryptodev` 避免 DMA 刷脏和优先级倒挂，同时在 `target/linux/airoha/an7581/config-6.18` 开启 `CONFIG_CRYPTO_AES_ARM64` / `CONFIG_CRYPTO_AES_ARM64_BS` / `CONFIG_CRYPTO_AES_ARM64_NEON_BLK` 等主线 ARM64 NEON AES 加速，充分释放 4 核 Cortex-A53 `asimd` 算力。
+* **多机型 USB 供电兜底**：内置 `kmod-regulator-userspace-consumer=y`，防止 Nokia XG-040G-MD 等使用 `regulator-output` 的机型在开机 ~34s 内核 regulator 清理阶段意外断电。
 * **Honk eBPF 与轻量 VPN**：内核开启 `DEBUG_INFO_BTF`、`KPROBES`、`BPF_EVENTS`、`nfnetlink_queue`、`veth`，原生集成 `honk`、`luci-app-honk` 与 `/usr/libexec/honk-ppe-gate.sh`（按 mark 门控防止劫持流被 PPE 误接管），并预装 `tailscale`、`ddns-scripts-cloudflare`、`zram-swap` (`lzo-rle`) 与 cgroup 内存护栏。
 * **内核网络栈调优**：16MB（`16777216`）核心缓冲区、`netdev_max_backlog=16384`、SSDP/WSD 全链路 `NOTRACK`、禁用 `br-lan` IGMP Snooping 保护 mDNS/HomeKit、通告 LAN IPv6 RA Path MTU=1492 匹配 PPPoE、局域网 NTP 重定向、SoC 满频 `performance` (1.2GHz) 调度与默认 `2.4G`/`5G` 稳定性参数收敛。
 
@@ -79,7 +80,7 @@
 
 ### 5. LuCI 主题与运维观测增强
 * **默认 MaoFan（猫点饭）仪表盘**：集成 `maofan-data`、`luci-theme-maofan`、`luci-app-maofan` 并设为默认主题（修复上游包 `/etc/init.d/maofan-collector` 权限为 `0755` 确保开机自启），保留 **Vantage** 与 **Footstrap** 主题可选。
-* **硬件状态与实用工具**：集成 `luci-app-airoha-npu`（修正 NPU 回送计数误报）、`luci-app-hqos`、`luci-app-cpufreq`、`luci-app-diskman`、`luci-app-ttyd`（`lws 5.1` 修复）、uHTTPd `443` HTTPS 监听、`kmod-mtd-rw`、`ethtool`/`iperf3`，以及 `rpcd` 异步扫描（`133`）与刷机断连等待修复（`patches/04`）。
+* **硬件状态与实用工具**：集成 `luci-app-airoha-npu`（修正 NPU 回送计数误报）、增强版 `/sbin/tempinfo`（聚合 CPU / Wi-Fi / PON 光模块三温）与 `/sbin/cpuusage`（LuCI 概览页展示 `USR/SYS` 及 4 核实时分核占用）、`luci-app-hqos`、`luci-app-cpufreq`、`luci-app-diskman`、`luci-app-ttyd`（`lws 5.1` 修复）、uHTTPd `443` HTTPS 监听、`kmod-mtd-rw`、`ethtool`/`iperf3`，以及 `rpcd` 异步扫描（`133`）与刷机断连等待修复（`patches/04`）。
 
 ### 6. CI/CD 构建增强
 * 工作流 [build-zn504.yml](.github/workflows/build-zn504.yml) 采用 Ubuntu 24.04 + `.ccache` + `staging_dir/host*` + `tool*` 三合一缓存及 `cache-rollover` 旧缓存轮转，单次自动输出并校验全部 12 款 AN7581 PON 机型镜像。
@@ -126,6 +127,7 @@ make -j$(nproc) || make -j1 V=s
 - **[excelwang](https://github.com/excelwang)**（[pbs05/ponwrt#60](https://github.com/pbs05/ponwrt/pull/60)、[#66](https://github.com/pbs05/ponwrt/pull/66)、[#76](https://github.com/pbs05/ponwrt/pull/76)）：UBI 升级卷非空校验、QDMA TX 环满重试头部保护与软件丢包计数修复、IPv4 组播 GSO 分段 MTU 校验。
 - **[LazuliKao / qwe-qaq](https://github.com/qwe-qaq)**（[pbs05/ponwrt#123](https://github.com/pbs05/ponwrt/pull/123)）：FiberHome AN4475-G2 `u-boot,env-redundant-bool-layout` 与 `spi_nand` ECC 引擎对齐修复。
 - **[huladabang/luci-theme-maofan](https://github.com/huladabang/luci-theme-maofan)**：MaoFan（猫点饭）LuCI 主题与统计仪表盘组件。
+- **[ztb666ai/Actions-OpenWrt-AN758X](https://github.com/ztb666ai/Actions-OpenWrt-AN758X)**：AN7581 内核 ARM64 NEON 位切片 AES 配置、聚合 PON 光模块温度的 `/sbin/tempinfo`、多核 CPU 使用率采集 `/sbin/cpuusage` 与 `patch-luci-cpuusage.sh`，以及 `kmod-regulator-userspace-consumer` 防 `regulator-output` USB 断电参考。
 - **[1018ji/build-ponwrt-daily](https://github.com/1018ji/build-ponwrt-daily)** & **[legna05](https://github.com/legna05)**：CI Ccache 与工具链缓存架构实践。
 - **[LeoooChen/PonWRT-TYFZA1](https://github.com/LeoooChen/PonWRT-TYFZA1)** & **[Kahen/PonWrt-CI-UBI](https://github.com/Kahen/PonWrt-CI-UBI)**：网络缓冲/流卸载参考、SoC 温度 RPC 与分区工具经验。
 - **[NNdroid](https://github.com/NNdroid)** & **[oenhu](https://github.com/oenhu)**：激光防抖/LOID 补丁及网口优化参考。
