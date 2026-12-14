@@ -283,4 +283,16 @@ if uci -q get dropbear.main.DirectInterface >/dev/null 2>&1; then
     uci -q commit dropbear
 fi
 
+# 16. 清理旧版配置遗留的过短 max_inactivity='60'，回落至 hostapd 官方内置默认 ap_max_inactivity=300 秒（不覆盖用户其他自定义值）
+if [ -f /etc/config/wireless ]; then
+    WIRELESS_CHANGED=0
+    for sec in $(uci -q show wireless | sed -n "s/^wireless\.\([^.=]*\)=wifi-iface$/\1/p"); do
+        if [ "$(uci -q get "wireless.${sec}.max_inactivity")" = "60" ]; then
+            uci -q delete "wireless.${sec}.max_inactivity"
+            WIRELESS_CHANGED=1
+        fi
+    done
+    [ "$WIRELESS_CHANGED" = "1" ] && uci -q commit wireless
+fi
+
 exit 0
