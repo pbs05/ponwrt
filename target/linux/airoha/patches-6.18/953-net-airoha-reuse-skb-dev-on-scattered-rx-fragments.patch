@@ -1,0 +1,50 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Nuri ilker Aslan <nuriilkeraslan@gmail.com>
+Date: Sun, 6 Dec 2026 14:15:00 +0300
+Subject: [PATCH] net: airoha: reuse skb->dev on scattered RX continuation descriptors
+
+In airoha_qdma_rx_process(), when hardware only populates the source-port
+metadata (msg1) on the head descriptor of a scattered frame and leaves
+continuation descriptors with msg1 == 0, airoha_qdma_get_gdm_dev() returns
+-ENODEV and jumps to free_frag, silently dropping the entire in-progress
+q->skb without incrementing any netdev error or drop counters.
+
+Keep calling airoha_qdma_get_gdm_dev() first so interleaved PON control
+frames (OMCI/OAM, handled by patch 922 while a data fragment is in
+progress) still resolve their true PON device and dispatch cleanly; when
+airoha_qdma_get_gdm_dev() returns an error and q->skb is already active,
+fall back to q->skb->dev (with pon_control = false) instead of dropping
+the scattered frame.
+
+Reference: OpenONU/AN758x (920-16-net-airoha-reuse-skb-dev-on-scattered-rx-fragments.patch)
+---
+--- a/drivers/net/ethernet/airoha/airoha_eth.c
++++ b/drivers/net/ethernet/airoha/airoha_eth.c
+@@ -1009,13 +1009,20 @@
+ 			goto free_frag;
+ 
+ 		dev = airoha_qdma_get_gdm_dev(eth, desc);
+-		if (IS_ERR(dev))
+-			goto free_frag;
+-
+-		msg0 = le32_to_cpu(READ_ONCE(desc->msg0));
+-		msg1 = le32_to_cpu(READ_ONCE(desc->msg1));
+-		netdev = netdev_from_priv(dev);
+-		pon_control = airoha_qdma_is_pon_control(dev, msg0);
++		if (IS_ERR(dev)) {
++			if (!q->skb)
++				goto free_frag;
++			netdev = q->skb->dev;
++			dev = netdev_priv(netdev);
++			msg0 = le32_to_cpu(READ_ONCE(desc->msg0));
++			msg1 = le32_to_cpu(READ_ONCE(desc->msg1));
++			pon_control = false;
++		} else {
++			msg0 = le32_to_cpu(READ_ONCE(desc->msg0));
++			msg1 = le32_to_cpu(READ_ONCE(desc->msg1));
++			netdev = netdev_from_priv(dev);
++			pon_control = airoha_qdma_is_pon_control(dev, msg0);
++		}
+ 		if (test_bit(AIROHA_DEV_F_PON, &dev->flags)) {
+ 			u8 channel = FIELD_GET(QDMA_ETH_RXMSG_CHANNEL_MASK, msg0);
+ 

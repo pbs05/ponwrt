@@ -71,7 +71,8 @@
 ### 3. 以太网零丢包、PPE 双栈硬件流卸载与透明代理
 * **`eth0` (`GDM1`) 丢包根治与 2.5G 链路加固**：
   * 补丁 `952` 打通 `airoha_eth` `NETIF_F_RXCSUM` 真开关（联动 `REG_GDM_FWD_CFG` 硬件校验掩码与软件回退），默认对挂接内置 MT7530 交换机的 `eth0` 执行 `ethtool -K eth0 rx off`，彻底消除 `GDM_TCP_CKSUM_MASK` 误杀合法 LAN TCP 帧（`pon0` 与 `lan1` 仍保持硬件校验卸载）；
-  * 合并上游精选补丁：`946-04`（PR #78 PSE 预留页显式写选择器）、`940-05`（PR #74 UDP GRO fraglist 保留 DSCP/ECN/TTL）、`998-05`/`998-06`（PR #68 PCS 错误传播与 2.5G HSGMII RX 失锁自动恢复），并默认开启 `pon0 gro off` 规避 PPPoE IPv6 聚合拖动卡顿。
+  * 补丁 `953` 修复 `airoha_qdma_rx_process()` 在分片 RX 续描述符 `msg1 == 0` 时静默丢包的问题（保留 `922` 穿插 PON 控制帧优先级，仅在续片解析失败时复用 `q->skb->dev`）；
+  * 合并上游精选补丁：`946-04`（PR #78 PSE 预留页显式写选择器）、`940-05`（PR #74 UDP GRO fraglist 保留 DSCP/ECN/TTL）、`998-05`/`998-06`（PR #68 PCS 错误传播与 2.5G HSGMII RX 失锁自动恢复），开启 `CONFIG_WATCHDOG_SYSFS=y` 配合 `procd` 看门狗补丁自动对齐 AN7581 28s 硬件上限，并默认开启 `pon0 gro off` 规避 PPPoE IPv6 聚合拖动卡顿。
 * **双栈 PPE 硬件加速修复**：通过 `931`、`932`、`991`、`996`、`998-01~03` 等内核补丁修复 WAN IPv6 PPPoE、网桥从端口、上行 `IB2_FAST_PATH`、缓存流重绑定与 QDMA0 硬件 WRED，默认开启 `flow_offloading=1`、`flow_offloading_hw=1`，保持 `fullcone=0` 与 `packet_steering=0` 确保稳定硬件直转。
 * **剔除 EIP-93 负优化 + 开启 ARM64 NEON 位切片 AES**：关闭 `kmod-crypto-hw-eip93` 与 `cryptodev` 避免 DMA 刷脏和优先级倒挂，同时在 `target/linux/airoha/an7581/config-6.18` 开启 `CONFIG_CRYPTO_AES_ARM64` / `CONFIG_CRYPTO_AES_ARM64_BS` / `CONFIG_CRYPTO_AES_ARM64_NEON_BLK` 等主线 ARM64 NEON AES 加速（`prio=250/225/200` 全面替代 `aes-generic`），充分释放 4 核 Cortex-A53 `asimd` 算力。
 * **多机型 USB 供电兜底**：内置 `kmod-regulator-userspace-consumer=y`，防止 Nokia XG-040G-MD 等使用 `regulator-output` 的机型在开机 ~34s 内核 regulator 清理阶段意外断电。
@@ -131,6 +132,7 @@ make -j$(nproc) || make -j1 V=s
 - **[excelwang](https://github.com/excelwang)**（[pbs05/ponwrt#60](https://github.com/pbs05/ponwrt/pull/60)、[#66](https://github.com/pbs05/ponwrt/pull/66)、[#68](https://github.com/pbs05/ponwrt/pull/68)、[#74](https://github.com/pbs05/ponwrt/pull/74)、[#76](https://github.com/pbs05/ponwrt/pull/76)、[#78](https://github.com/pbs05/ponwrt/pull/78)）：UBI 升级卷非空校验、QDMA TX 环满重试头部保护与软件丢包计数修复、Airoha PCS 错误传播与 2.5G HSGMII 失锁恢复、UDP GRO fraglist DSCP/TTL 传递、IPv4 组播 GSO 分段 MTU 校验及 PSE 预留页显式写修复。
 - **[LazuliKao / qwe-qaq](https://github.com/qwe-qaq)**（[pbs05/ponwrt#123](https://github.com/pbs05/ponwrt/pull/123)）：FiberHome AN4475-G2 `u-boot,env-redundant-bool-layout` 与 `spi_nand` ECC 引擎对齐修复。
 - **[huladabang/luci-theme-maofan](https://github.com/huladabang/luci-theme-maofan)**：MaoFan（猫点饭）LuCI 主题与统计仪表盘组件。
+- **[OpenONU/AN758x](https://github.com/OpenONU/AN758x)**：`airoha_eth` 分片 RX 续描述符复用 `q->skb->dev` 防静默丢包参考（`953`）及 `procd` 看门狗默认超时自动对齐 AN7581 28s 硬件上限补丁。
 - **[ztb666ai/Actions-OpenWrt-AN758X](https://github.com/ztb666ai/Actions-OpenWrt-AN758X)**：AN7581 内核 ARM64 NEON 位切片 AES 配置、聚合 PON 光模块温度的 `/sbin/tempinfo`、多核 CPU 使用率采集 `/sbin/cpuusage` 与 `patch-luci-cpuusage.sh`，以及 `kmod-regulator-userspace-consumer` 防 `regulator-output` USB 断电参考。
 - **[1018ji/build-ponwrt-daily](https://github.com/1018ji/build-ponwrt-daily)** & **[legna05](https://github.com/legna05)**：CI Ccache 与工具链缓存架构实践。
 - **[LeoooChen/PonWRT-TYFZA1](https://github.com/LeoooChen/PonWRT-TYFZA1)** & **[Kahen/PonWrt-CI-UBI](https://github.com/Kahen/PonWrt-CI-UBI)**：网络缓冲/流卸载参考、SoC 温度 RPC 与分区工具经验。
