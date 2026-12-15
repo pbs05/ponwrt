@@ -65,7 +65,7 @@
 
 ### 2. XG-PON / EPON 链路自愈、OLT 兼容与参数防丢
 * **XG-PON `O5` MBI Overrun 自愈（`patches/05`）**：针对上游 `openwrt-pon-drivers` Issue #17，在 `O5` 稳态下监控持续超过 5s 且累计 >= 10 次的 `RX MBI FIFO overrun` 自动执行 `restart_mac`（带 60s 冷却与 `xgpon_rx_overrun_recovery` 模块参数开关）。
-* **OLT 认证增强（`patches/01`, `02`）**：集成 EN7572 激光冷启动采样防抖保护；LuCI 支持切换 24 字节 LOID 补零方向并直显 16 进制 Wire Bytes 报文。
+* **OLT 认证与多厂商兼容增强（`patches/01`, `02`, `07`, `08`）**：集成 EN7572 激光冷启动采样防抖保护；LuCI 支持切换 24 字节 LOID 补零方向并直显 16 进制 Wire Bytes 报文；`patches/07` 保留 OLT 下发的全部 CTC OAM VLAN 实例（上限 32 条，解决多业务 VLAN 丢弃）；`patches/08` 补充华为 GPON/XG-PON OLT 私有 ME（`0xfff9`/`0xffb1`/`65330`/`65346`）与 `ANI-G` 实例 `1` 响应；同步补齐 Nokia XG-040G-MD `lan1` 默认 LED 规则与保配置升级迁移脚本。
 * **认证参数自动守护**：内置 `/usr/sbin/backup-fiberhome-pon.sh` 与 `/usr/sbin/restore-fiberhome-pon.sh`，自动将 `/etc/config/pon`、Honk 与 Tailscale 配置目录写入 `/etc/sysupgrade.conf` 白名单。
 
 ### 3. 以太网零丢包、PPE 双栈硬件流卸载与透明代理
@@ -129,7 +129,8 @@ make -j$(nproc) || make -j1 V=s
 
 - **[pbs05/ponwrt](https://github.com/pbs05/ponwrt)**：上游源码底座与 Airoha AN7581/AN7583 驱动基础。
 - **[Enceka/ponwrt](https://github.com/Enceka/ponwrt)**（[pbs05/ponwrt#140](https://github.com/pbs05/ponwrt/pull/140)）：AN7581 Wi-Fi 上行 PPE `IB2_FAST_PATH` 修复、缓存流重绑定状态重置、WED v1 `txfree_tbit` 中断掩码、QDMA0 硬件 WRED 与 98K NPU 双核 RX 交接访存排序（`pipeline_order`）修复。
-- **[excelwang](https://github.com/excelwang)**（[pbs05/ponwrt#60](https://github.com/pbs05/ponwrt/pull/60)、[#66](https://github.com/pbs05/ponwrt/pull/66)、[#68](https://github.com/pbs05/ponwrt/pull/68)、[#74](https://github.com/pbs05/ponwrt/pull/74)、[#76](https://github.com/pbs05/ponwrt/pull/76)、[#78](https://github.com/pbs05/ponwrt/pull/78)）：UBI 升级卷非空校验、QDMA TX 环满重试头部保护与软件丢包计数修复、Airoha PCS 错误传播与 2.5G HSGMII 失锁恢复、UDP GRO fraglist DSCP/TTL 传递、IPv4 组播 GSO 分段 MTU 校验及 PSE 预留页显式写修复。
+- **[excelwang](https://github.com/excelwang)**（[pbs05/ponwrt#60](https://github.com/pbs05/ponwrt/pull/60)、[#66](https://github.com/pbs05/ponwrt/pull/66)、[#68](https://github.com/pbs05/ponwrt/pull/68)、[#74](https://github.com/pbs05/ponwrt/pull/74)、[#76](https://github.com/pbs05/ponwrt/pull/76)、[#78](https://github.com/pbs05/ponwrt/pull/78)、[#93](https://github.com/pbs05/ponwrt/pull/93)）：UBI 升级卷非空校验、QDMA TX 环满重试头部保护与软件丢包计数修复、Airoha PCS 错误传播与 2.5G HSGMII 失锁恢复、UDP GRO fraglist DSCP/TTL 传递、IPv4 组播 GSO 分段 MTU 校验、PSE 预留页显式写修复及 Nokia XG-040G-MD `lan1` LED 规则。
+- **[shb110119](https://github.com/shb110119)**（[openwrt-pon-userspace#14](https://github.com/pbs05/openwrt-pon-userspace/pull/14)）& **[yomiel-s](https://github.com/yomiel-s)**（[openwrt-pon-userspace#17](https://github.com/pbs05/openwrt-pon-userspace/pull/17)）：CTC OAM 全量 VLAN 实例保留与华为 OLT 私有 OMCI ME / `ANI-G` 兼容修复。
 - **[LazuliKao / qwe-qaq](https://github.com/qwe-qaq)**（[pbs05/ponwrt#123](https://github.com/pbs05/ponwrt/pull/123)）：FiberHome AN4475-G2 `u-boot,env-redundant-bool-layout` 与 `spi_nand` ECC 引擎对齐修复。
 - **[huladabang/luci-theme-maofan](https://github.com/huladabang/luci-theme-maofan)**：MaoFan（猫点饭）LuCI 主题与统计仪表盘组件。
 - **[OpenONU/AN758x](https://github.com/OpenONU/AN758x)**：`airoha_eth` 分片 RX 续描述符复用 `q->skb->dev` 防静默丢包参考（`953`）及 `procd` 看门狗默认超时自动对齐 AN7581 28s 硬件上限补丁。
