@@ -1,0 +1,61 @@
+#!/bin/sh /etc/rc.common
+
+# Run right before packet_steering (START=25) so packet-steering.uc observes
+# balanced QDMA0/QDMA1 IRQs:
+# - On 2-core AN7583: disables redundant cross-core RPS (0 IPI storm).
+# - On 4-core AN7581: steers software RPS onto CPU2 + CPU3 (all 4 cores used).
+START=24
+
+count_online_cpus() {
+	set -- /sys/bus/cpu/devices/cpu[0-9]*
+	if [ -e "$1" ]; then
+		echo "$#"
+	else
+		echo 1
+	fi
+}
+
+apply_airoha_irq_affinity() {
+	[ -r /proc/interrupts ] || return 0
+	[ "$(count_online_cpus)" -ge 2 ] || return 0
+
+	irq_list="$(
+		awk '
+		$NF ~ /^airoha_eth\.[0-9]+$/ {
+			irq = $1
+			sub(/:$/, "", irq)
+			idx = $NF
+			sub(/^airoha_eth\./, "", idx)
+			print irq, idx
+		}
+		' /proc/interrupts
+	)"
+	[ -n "$irq_list" ] || return 0
+
+	# Yield if upstream kernel/hotplug/RSS already spread airoha_eth IRQs across >=2 CPUs.
+	distinct_cpus="$(
+		printf '%s\n' "$irq_list" | while read -r irq _idx; do
+			if [ -r "/proc/irq/$irq/effective_affinity_list" ]; then
+				cat "/proc/irq/$irq/effective_affinity_list"
+			fi
+		done | sort -u | wc -l
+	)"
+	if [ "${distinct_cpus:-0}" -ge 2 ]; then
+		return 0
+	fi
+
+	# Split QDMA0 (airoha_eth.0..3 -> CPU0) and QDMA1 (airoha_eth.4..7 -> CPU1).
+	printf '%s\n' "$irq_list" | while read -r irq idx; do
+		affinity="/proc/irq/$irq/smp_affinity"
+		[ -w "$affinity" ] || continue
+		if [ "$idx" -lt 4 ]; then
+			echo 1 > "$affinity" 2>/dev/null || true
+		else
+			echo 2 > "$affinity" 2>/dev/null || true
+		fi
+	done
+}
+
+start() {
+	apply_airoha_irq_affinity
+}
