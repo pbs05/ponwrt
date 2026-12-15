@@ -1,0 +1,39 @@
+#!/bin/sh /etc/rc.common
+
+# Apply RAM-tiered TCP buffer and netdev backlog ceilings right after sysctl (START=11).
+START=12
+
+apply_ram_tiered_sysctl() {
+	[ -r /proc/meminfo ] || return 0
+	mem_kb="$(awk '$1 == "MemTotal:" { print $2; exit }' /proc/meminfo)"
+	case "$mem_kb" in
+		''|*[!0-9]*) return 0 ;;
+	esac
+
+	if [ "$mem_kb" -lt 358400 ]; then
+		# <= 256 MB RAM class (~200-240 MiB usable)
+		tcp_max=4194304
+		sock_max=1048576
+		backlog=2048
+	elif [ "$mem_kb" -lt 786432 ]; then
+		# 512 MB RAM class (~420-460 MiB usable)
+		tcp_max=8388608
+		sock_max=2097152
+		backlog=4096
+	else
+		# >= 1 GB RAM class (>= 768 MiB usable)
+		tcp_max=12582912
+		sock_max=4194304
+		backlog=8192
+	fi
+
+	sysctl -w "net.core.netdev_max_backlog=$backlog" >/dev/null 2>&1 || true
+	sysctl -w "net.core.rmem_max=$sock_max" >/dev/null 2>&1 || true
+	sysctl -w "net.core.wmem_max=$sock_max" >/dev/null 2>&1 || true
+	sysctl -w "net.ipv4.tcp_rmem=4096 131072 $tcp_max" >/dev/null 2>&1 || true
+	sysctl -w "net.ipv4.tcp_wmem=4096 16384 $tcp_max" >/dev/null 2>&1 || true
+}
+
+start() {
+	apply_ram_tiered_sysctl
+}
