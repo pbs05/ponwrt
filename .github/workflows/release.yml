@@ -62,9 +62,9 @@ jobs:
         uses: actions/cache@v4
         with:
           path: dl
-          key: ponwrt-dl-${{ matrix.target }}-${{ hashFiles('feeds.conf.default', 'configs/*.config') }}
+          key: ponwrt-dl-airoha-${{ hashFiles('feeds.conf.default', 'configs/*.config') }}
           restore-keys: |
-            ponwrt-dl-${{ matrix.target }}-
+            ponwrt-dl-airoha-
 
       - name: Install feeds
         run: |
@@ -83,10 +83,19 @@ jobs:
 
       - name: Configure ${{ matrix.target }}
         run: |
-          ./scripts/kconfig.pl + \
+          printf 'CONFIG_DEVEL=y\nCONFIG_CCACHE=y\n' > .config.ci
+          ./scripts/kconfig.pl + + \
             "configs/${{ matrix.target }}.config" \
-            configs/release.config > .config
+            configs/release.config .config.ci > .config
           make defconfig
+
+      - name: Cache compiler output
+        uses: actions/cache@v4
+        with:
+          path: .ccache
+          key: ponwrt-ccache-${{ matrix.target }}-${{ github.sha }}
+          restore-keys: |
+            ponwrt-ccache-${{ matrix.target }}-
 
       - name: Download sources
         run: make download -j"$(nproc)"
