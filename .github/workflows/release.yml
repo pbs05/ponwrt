@@ -37,15 +37,18 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
-      - name: Free build space
-        run: |
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
-          sudo apt-get clean
-
-      - name: Install build dependencies
+      - name: Free build space and install build dependencies
         env:
           DEBIAN_FRONTEND: noninteractive
         run: |
+          set -euo pipefail
+          sudo rm -rf /usr/share/dotnet &
+          pid_dotnet=$!
+          sudo rm -rf /usr/local/lib/android &
+          pid_android=$!
+          sudo rm -rf /opt/ghc &
+          pid_ghc=$!
+
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             asciidoc autoconf automake autopoint binutils bison build-essential \
@@ -58,13 +61,17 @@ jobs:
             qemu-utils re2c rsync scons squashfs-tools subversion swig texinfo \
             uglifyjs unzip wget xmlto xxd zlib1g-dev zstd
 
+          wait "$pid_dotnet" "$pid_android" "$pid_ghc"
+          sudo apt-get clean
+
       - name: Cache downloads
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: dl
-          key: ponwrt-dl-${{ matrix.target }}-${{ hashFiles('feeds.conf.default', 'configs/*.config') }}
+          key: ponwrt-dl-airoha-${{ hashFiles('feeds.conf.default', 'configs/an7581.config', 'configs/an7583.config', 'configs/release.config') }}
           restore-keys: |
-            ponwrt-dl-${{ matrix.target }}-
+            ponwrt-dl-airoha-
+            ponwrt-dl-
 
       - name: Install feeds
         run: |
@@ -83,25 +90,85 @@ jobs:
 
       - name: Configure ${{ matrix.target }}
         run: |
+          set -euo pipefail
           ./scripts/kconfig.pl + \
             "configs/${{ matrix.target }}.config" \
             configs/release.config > .config
+          printf 'CONFIG_DEVEL=y\nCONFIG_CCACHE=y\n' > .config.ci
+          ./scripts/kconfig.pl + .config .config.ci > .config.next
+          mv .config.next .config
+          rm -f .config.ci
           make defconfig
+          grep -q '^CONFIG_DEVEL=y$' .config
+          grep -q '^CONFIG_CCACHE=y$' .config
 
       - name: Download sources
         run: make download -j"$(nproc)"
 
+      - name: Cache ccache
+        uses: actions/cache@v6
+        with:
+          path: .ccache
+          key: ponwrt-ccache-${{ matrix.target }}-${{ github.sha }}
+          restore-keys: |
+            ponwrt-ccache-${{ matrix.target }}-
+
+      - name: Cache host tools and toolchain
+        id: toolchain-cache
+        uses: actions/cache@v6
+        with:
+          path: |
+            staging_dir/host
+            staging_dir/toolchain-*
+          key: ponwrt-toolchain-${{ matrix.target }}-${{ hashFiles('tools/**', 'toolchain/**', 'target/linux/airoha/Makefile', format('configs/{0}.config', matrix.target), 'configs/release.config') }}
+
+      - name: Restore host tools and toolchain timestamps
+        if: steps.toolchain-cache.outputs.cache-hit == 'true'
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          host_stamps=(staging_dir/host/stamp/.tools_compile_*)
+          tc_stamps=(staging_dir/toolchain-*/stamp/.toolchain_compile)
+          gcc_stamps=(staging_dir/toolchain-*/stamp/.gcc_final_installed)
+          if [ "${#host_stamps[@]}" -gt 0 ] && [ "${#tc_stamps[@]}" -gt 0 ] && [ "${#gcc_stamps[@]}" -gt 0 ]; then
+            touch staging_dir/host/.prepared staging_dir/toolchain-*/info.mk "${gcc_stamps[@]}"
+            sleep 1
+            touch "${host_stamps[@]}" "${tc_stamps[@]}"
+            mkdir -p bin build_dir/host/stamp
+            target_dir_name="$(make --no-print-directory OPENWRT_BUILD=1 TOPDIR="$PWD" INCLUDE_DIR="$PWD/include" -f rules.mk --eval='__print_target_dir: ; @printf "%s\n" "$(TARGET_DIR_NAME)"' __print_target_dir)"
+            if [ -n "$target_dir_name" ]; then
+              mkdir -p "staging_dir/${target_dir_name}/bin" \
+                       "staging_dir/${target_dir_name}/lib" \
+                       "staging_dir/${target_dir_name}/stamp" \
+                       "staging_dir/${target_dir_name}/usr/include" \
+                       "staging_dir/${target_dir_name}/usr/lib" \
+                       "build_dir/${target_dir_name}/stamp"
+              touch "staging_dir/${target_dir_name}/.prepared"
+            fi
+            echo "Restored cached host tools and toolchain (${target_dir_name}); compile stamps refreshed."
+          else
+            echo "::warning::Cached toolchain archive is missing expected compile stamps; rebuilding tools and toolchain."
+          fi
+
       - name: Build ${{ matrix.target }}
-        run: make -j"$(nproc)"
+        env:
+          CCACHE_COMPILERCHECK: content
+          CCACHE_SLOPPINESS: time_macros,include_file_mtime,include_file_ctime
+          CCACHE_MAXSIZE: 2G
+        run: |
+          make -j"$(nproc)"
+          if [ -x staging_dir/host/bin/ccache ]; then
+            CCACHE_DIR="$PWD/.ccache" staging_dir/host/bin/ccache -s
+          fi
 
       - name: Pack ${{ matrix.target }}
         run: |
-          mkdir release
+          mkdir -p release
           tar --zstd -cf "release/ponwrt-${{ matrix.target }}.tar.zst" \
             -C bin/targets/airoha "${{ matrix.target }}"
 
       - name: Upload ${{ matrix.target }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ponwrt-${{ matrix.target }}
           path: release/*.tar.zst
@@ -112,12 +179,13 @@ jobs:
     name: Create release
     needs: build
     runs-on: ubuntu-24.04
+    timeout-minutes: 15
     permissions:
       contents: write
 
     steps:
       - name: Download firmware archives
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           pattern: ponwrt-*
           path: release
