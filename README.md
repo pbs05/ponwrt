@@ -79,7 +79,7 @@
 * **开箱即用代理网桥**：预置 `br-iptv`（`pon0.45` + `pon0.50`）与 `rtp2httpd`（监听 `4022` 端口，内置 `/www/iptv.m3u` 并由热插拔脚本随 LAN IP 自动同步）。
 
 ### 5. LuCI 主题与运维观测增强
-* **默认 MaoFan（猫点饭）仪表盘**：集成 `maofan-data`、`luci-theme-maofan`、`luci-app-maofan` 并设为默认主题（修复上游包 `/etc/init.d/maofan-collector` 权限为 `0755` 确保开机自启），保留 **Vantage** 与 **Footstrap** 主题可选。
+* **默认 MaoFan（猫点饭）`v1.3.0` 仪表盘**：集成 `maofan-data`、`maofan-stun`（RFC 5780 精准 NAT 探测）、`luci-theme-maofan`、`luci-app-maofan` 并设为默认主题（含零正则 conntrack 快路径补丁 `patches/06` 与 `/etc/init.d/maofan-collector` 自启权限加固），支持 SVG 实时连接流向图、3 秒级单设备速率与配置一键备份恢复，同时保留 **Vantage** 与 **Footstrap** 主题可选。
 * **硬件状态与实用工具**：集成 `luci-app-airoha-npu`（修正 NPU 回送计数误报）、增强版 `/sbin/tempinfo`（聚合 CPU / Wi-Fi / PON 光模块三温）与 `/sbin/cpuusage`（LuCI 概览页展示 `USR/SYS` 及 4 核实时分核占用）、`luci-app-hqos`、`luci-app-cpufreq`、`luci-app-diskman`、`luci-app-ttyd`（`lws 5.1` 修复）、uHTTPd `443` HTTPS 监听、`kmod-mtd-rw`、`ethtool`/`iperf3`，以及 `rpcd` 异步扫描（`133`）与刷机断连等待修复（`patches/04`）。
 
 ### 6. CI/CD 构建增强

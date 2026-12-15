@@ -54,7 +54,7 @@ Each CI run builds **12 AN7581 PON device profiles** (`CONFIG_TARGET_MULTI_PROFI
 4. **IPTV Error 1302 Fix & `rtp2httpd`**:
    - `patches/03` disables multicast bridge-port MAC learning (`learning=0`) and pins upstream BNG MAC statically; ships pre-configured `br-iptv` (`pon0.45` + `pon0.50`) and `rtp2httpd` on port `4022`.
 5. **LuCI Themes & Telemetry**:
-   - Bundles MaoFan (`maofan-data`, `luci-theme-maofan`, `luci-app-maofan`) as default theme with `0755` `maofan-collector` auto-start fix, plus Vantage and Footstrap themes, `luci-app-airoha-npu`, enhanced `/sbin/tempinfo` (CPU + Wi-Fi + PON optics temp) & per-core `/sbin/cpuusage` LuCI telemetry, `luci-app-hqos`, `luci-app-cpufreq`, `luci-app-diskman`, `luci-app-ttyd` (`lws 5.1` fix), HTTPS uHTTPd, `rpcd` async scan, and `patches/04` upgrade reconnect wait fix.
+   - Bundles MaoFan `v1.3.0` (`maofan-data`, `maofan-stun`, `luci-theme-maofan`, `luci-app-maofan`) as default theme with `patches/06` zero-regex conntrack accounting optimization and `0755` `maofan-collector` auto-start fix, plus Vantage and Footstrap themes, `luci-app-airoha-npu`, enhanced `/sbin/tempinfo` (CPU + Wi-Fi + PON optics temp) & per-core `/sbin/cpuusage` LuCI telemetry, `luci-app-hqos`, `luci-app-cpufreq`, `luci-app-diskman`, `luci-app-ttyd` (`lws 5.1` fix), HTTPS uHTTPd, `rpcd` async scan, and `patches/04` upgrade reconnect wait fix.
 6. **CI/CD**:
    - `.github/workflows/build-zn504.yml` combines `.ccache`, `staging_dir/host*`, and `tool*` caching with cache-generation rollover and collects all 12 AN7581 PON profiles per build.
 

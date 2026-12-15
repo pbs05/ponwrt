@@ -1,30 +1,31 @@
 --- a/usr/share/maofan/collector.uc
 +++ b/usr/share/maofan/collector.uc
-@@ -553,6 +553,15 @@
- 	lan_ip_to_mac = next_ip_map;
- 
- 	return changed;
-+}
-+
-+// Fast-path IP normalization for /proc/net/nf_conntrack (already emits canonical IPv4 or 39-char expanded lowercase IPv6)
-+function fast_canon_ct_ip(s) {
-+	if (index(s, ':') < 0)
-+		return s;
-+	if (length(s) == 39 && index(s, '::') < 0 && s == lc(s))
-+		return s;
-+	return canon_ip(s);
- }
- 
- function poll_conntrack_accounting(mono) {
-@@ -570,60 +579,82 @@
- 
+@@ -579,11 +579,14 @@
  	let has_any_bytes = false;
- 	for (let line in split(raw, '\n')) {
--		if (!length(line))
+ 	let step_deltas = {};
+ 	let ct_canon_cache = {};
+-	let ct_canon = (ip) => {
++	// Fast-path IP normalization for /proc/net/nf_conntrack (already emits canonical IPv4 or 39-char expanded lowercase IPv6)
++	let fast_canon_ct_ip = (ip) => {
+ 		if (!ip)
+ 			return '';
+ 		if (index(ip, ':') < 0)
+ 			return ip;
++		if (length(ip) == 39 && index(ip, '::') < 0 && ip == lc(ip))
++			return ip;
+ 		let v = ct_canon_cache[ip];
+ 		if (v == null) {
+ 			v = canon_ip(ip);
+@@ -593,61 +596,82 @@
+ 	};
+ 	let line;
+ 	while ((line = ct_file.read('line')) != null && length(line)) {
+-		let tline = trim(line);
+-		if (!length(tline))
 +		let p_s1 = index(line, 'src=');
 +		if (p_s1 < 0)
  			continue;
--		let parts = split(trim(line), /\s+/);
+-		let parts = split(tline, /\s+/);
 -		let plen = length(parts);
 -		if (plen < 12)
 +		let e_s1 = index(line, ' ', p_s1 + 4);
@@ -76,9 +77,9 @@
 +
  		has_any_bytes = true;
  
--		let s1k = canon_ip(s1);
--		let d1k = canon_ip(d1);
--		let s2k = s2 ? canon_ip(s2) : null;
+-		let s1k = ct_canon(s1);
+-		let d1k = ct_canon(d1);
+-		let s2k = s2 ? ct_canon(s2) : null;
 +		let s1k = fast_canon_ct_ip(substr(line, p_s1 + 4, e_s1 - p_s1 - 4));
 +		let d1k = fast_canon_ct_ip(substr(line, p_d1 + 4, e_d1 - p_d1 - 4));
 +		let s2k = fast_canon_ct_ip(substr(line, p_s2 + 4, e_s2 - p_s2 - 4));
@@ -100,14 +101,14 @@
 -			tx = b2;
  		} else {
  			continue;
- 		}
- 
++		}
++
 +		let e_b1 = index(line, ' ', p_b1 + 6);
 +		if (e_b1 < 0)
 +			continue;
 +		let b1 = +substr(line, p_b1 + 6, e_b1 - p_b1 - 6);
 +		let e_b2 = index(line, ' ', p_b2 + 6);
-+		let b2 = +(e_b2 > 0 ? substr(line, p_b2 + 6, e_b2 - p_b2 - 6) : substr(line, p_b2 + 6));
++		let b2 = +(e_b2 > 0 ? substr(line, p_b2 + 6, e_b2 - p_b2 - 6) : trim(substr(line, p_b2 + 6)));
 +		let rx = dir_out ? b2 : b1;
 +		let tx = dir_out ? b1 : b2;
 +
@@ -123,8 +124,8 @@
 +			let e_dp1 = index(line, ' ', p_dp1 + 6);
 +			if (e_dp1 > 0)
 +				dp1 = substr(line, p_dp1 + 6, e_dp1 - p_dp1 - 6);
-+		}
-+
+ 		}
+ 
 +		let i = index(line, ' ', 0);
 +		while (i >= 0 && substr(line, i, 1) == ' ') i++;
 +		i = index(line, ' ', i);
@@ -135,28 +136,5 @@
 +		let proto = substr(line, i, e_proto - i);
 +
  		let fkey = proto + '|' + s1k + '|' + sp1 + '|' + d1k + '|' + dp1;
- 		let delta = sample_conntrack_flow(ct_flow_baselines, fkey, rx, tx, mono);
- 
-@@ -910,10 +941,11 @@
- 		}
- 	}
- 
--	// In built-in conntrack fallback mode, sample /proc/net/nf_conntrack every 6s (or 15s under heavy load)
-+	// In built-in conntrack fallback mode, scale poll/report intervals together to stay integer-aligned
-+	let ct_gap = CT_POLL_INTERVAL;
- 	if (!nlbw_available && mono != null) {
- 		let ct_cnt = read_num('/proc/sys/net/netfilter/nf_conntrack_count') ?? 0;
--		let ct_gap = ct_cnt > 5000 ? 15 : CT_POLL_INTERVAL;
-+		ct_gap = ct_cnt > 4000 ? 24 : (ct_cnt > 1500 ? 12 : CT_POLL_INTERVAL);
- 		if ((mono - ct_last_poll_mono) >= ct_gap) {
- 			ct_last_poll_mono = mono;
- 			if (poll_conntrack_accounting(mono))
-@@ -921,7 +953,7 @@
- 		}
- 	}
- 
--	let eff_dev_interval = (accounting_source == 'conntrack') ? CT_DEVICE_INTERVAL : DEVICE_INTERVAL;
-+	let eff_dev_interval = (accounting_source == 'conntrack') ? (ct_gap > CT_DEVICE_INTERVAL ? ct_gap : CT_DEVICE_INTERVAL) : DEVICE_INTERVAL;
- 	if (mono != null && (mono - last_device_poll_mono) >= eff_dev_interval) {
- 		last_device_poll_mono = mono;
- 		let roster_changed = poll_known_clients(now);
+ 		let prior = ct_flow_baselines[fkey];
+ 		let drx = 0, dtx = 0;
