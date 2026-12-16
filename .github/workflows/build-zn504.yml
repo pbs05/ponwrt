@@ -70,11 +70,11 @@ jobs:
           sed -i '/^CONFIG_TARGET_DEVICE_/d' .config
           printf 'CONFIG_TARGET_DEVICE_airoha_an7581_DEVICE_h3c_hm2004-du=y\nCONFIG_TARGET_DEVICE_PACKAGES_airoha_an7581_DEVICE_h3c_hm2004-du=""\n' >> .config
 
-          # 关闭 eBPF/BTF 调试信息（已去除 Honk）
-          sed -i -E '/^CONFIG_KERNEL_(DEBUG_INFO|KPROBES|BPF_EVENTS|MODULE_ALLOW_BTF_MISMATCH)/d' .config
+          # 关闭内核调试/BTF/Coredump（保留 debugfs 用于查看 PON/PPE 状态）
+          sed -i -E 's/^(CONFIG_KERNEL_(DEBUG_INFO[^=]*|KPROBES|BPF_EVENTS|MODULE_ALLOW_BTF_MISMATCH|COREDUMP))=y/# \1 is not set/' .config
 
-          # 精简不需要的软件包
-          sed -i -E 's/^(CONFIG_PACKAGE_(honk|luci-app-honk|luci-i18n-honk-zh-cn|luci-lib-daeuniverse|luci-i18n-daeuniverse-zh-cn|v2ray-geoip|v2ray-geosite|bpftool-minimal|tailscale|luci-app-tailscale-community|luci-i18n-tailscale-community-zh-cn|kmod-wireguard|kmod-ovpn-backports|luci-app-passwall[^=]*|luci-app-rclone[^=]*|msd_lite|luci-app-msd_lite|luci-i18n-msd_lite-zh-cn|ddns-scripts[^=]*|luci-app-ddns|luci-i18n-ddns-zh-cn|luci-app-diskman|luci-i18n-diskman-zh-cn|e2fsprogs|f2fs-tools|usbutils|kmod-usb[^=]*|kmod-fs-(vfat|exfat|ext4|ntfs3)|luci-theme-(argon|bootstrap|footstrap)|knot-resolver[^=]*|coremark|yq|luci-app-hqos|kmod-(nfnetlink-queue|nft-queue|ipt-nfqueue)))=y/# \1 is not set/' .config
+          # 精简不需要的软件包与调试工具
+          sed -i -E 's/^(CONFIG_PACKAGE_(honk|luci-app-honk|luci-i18n-honk-zh-cn|luci-lib-daeuniverse|luci-i18n-daeuniverse-zh-cn|v2ray-geoip|v2ray-geosite|bpftool-minimal|tailscale|luci-app-tailscale-community|luci-i18n-tailscale-community-zh-cn|kmod-wireguard|kmod-ovpn-backports|luci-app-passwall[^=]*|luci-app-rclone[^=]*|msd_lite|luci-app-msd_lite|luci-i18n-msd_lite-zh-cn|ddns-scripts[^=]*|luci-app-ddns|luci-i18n-ddns-zh-cn|luci-app-diskman|luci-i18n-diskman-zh-cn|e2fsprogs|f2fs-tools|usbutils|kmod-usb[^=]*|kmod-fs-(vfat|exfat|ext4|ntfs3)|luci-theme-(argon|bootstrap|footstrap)|knot-resolver[^=]*|coremark|yq|luci-app-hqos|kmod-(nfnetlink-queue|nft-queue|ipt-nfqueue)|libudebug|tcpdump|airoha-pon-debug))=y/# \1 is not set/' .config
 
           make defconfig
           grep -q '^CONFIG_TARGET_DEVICE_airoha_an7581_DEVICE_h3c_hm2004-du=y$' .config
@@ -92,6 +92,7 @@ jobs:
             -exec cp {} output/ \;
           (cd output && sha256sum *.itb *.manifest 2>/dev/null > sha256sums.txt || true)
           ls -lh output/
+          test -n "$(ls -A output/*.itb 2>/dev/null)"
 
       - name: Upload Firmware Artifacts
         uses: actions/upload-artifact@v4
