@@ -1,4 +1,4 @@
-name: Build PonWrt (AN7581 All PON Models)
+name: Build PonWrt (H3C HM2004-DU Minimal)
 
 on:
   workflow_dispatch:
@@ -8,18 +8,8 @@ on:
         required: false
         default: true
         type: boolean
-      cache_mode:
-        description: '编译缓存模式 (使用缓存 / 重新编译 / 不使用缓存)'
-        required: false
-        default: '使用缓存'
-        type: choice
-        options:
-          - '使用缓存'
-          - '重新编译'
-          - '不使用缓存'
   push:
-    branches:
-      - master
+    branches: [master]
     paths:
       - 'configs/**'
       - 'files/**'
@@ -33,34 +23,16 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-env:
-  CCACHE_COMPILERCHECK: '%compiler% -dumpmachine; %compiler% -dumpversion'
-  CCACHE_MAXSIZE: 4G
-  CCACHE_DIR: ${{ github.workspace }}/.ccache
-  BUILD_CACHE_PREFIX: ponwrt-build-zn504
-
 jobs:
   build:
-    name: Build AN7581 All PON Models
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     permissions:
       contents: write
-      actions: write   # 供 cache-rollover 删除旧缓存
-
-    outputs:
-      cache_prefix: ${{ steps.cache-meta.outputs.prefix }}
-      cache_key: ${{ steps.cache-meta.outputs.key }}
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
-
-      - name: Compute build cache key
-        id: cache-meta
-        run: |
-          echo "prefix=${BUILD_CACHE_PREFIX}" >> "$GITHUB_OUTPUT"
-          echo "key=${BUILD_CACHE_PREFIX}-${{ github.sha }}-${{ hashFiles('configs/*.config', 'feeds.conf.default') }}" >> "$GITHUB_OUTPUT"
 
       - name: Free build space
         run: |
@@ -72,240 +44,69 @@ jobs:
         env:
           DEBIAN_FRONTEND: noninteractive
         run: |
-          for attempt in 1 2 3; do
-            sudo apt-get update -o Acquire::Retries=5 && \
-            sudo apt-get install -y --no-install-recommends --fix-missing -o Acquire::Retries=5 \
-              asciidoc autoconf automake autopoint binutils bison build-essential \
-              bzip2 ccache clang cmake cpio curl device-tree-compiler dwarves flex gawk \
-              gettext git g++-multilib gcc-multilib gperf help2man intltool \
-              libelf-dev libglib2.0-dev libgmp3-dev libltdl-dev libmpc-dev \
-              libmpfr-dev libncurses-dev libpython3-dev libreadline-dev libssl-dev \
-              libtool libyaml-dev lld llvm ninja-build p7zip-full pahole patch pkgconf \
-              python3 python3-docutils python3-pip python3-ply python3-pyelftools \
-              qemu-utils re2c rsync scons squashfs-tools subversion swig texinfo \
-              uglifyjs unzip wget xmlto xxd zlib1g-dev zstd && exit 0
-            echo "apt-get attempt $attempt failed, retrying..." >&2
-            sleep 5
-          done
-          exit 1
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            asciidoc autoconf automake autopoint binutils bison build-essential \
+            bzip2 clang cmake cpio curl device-tree-compiler dwarves flex gawk \
+            gettext git g++-multilib gcc-multilib gperf help2man intltool \
+            libelf-dev libglib2.0-dev libgmp3-dev libltdl-dev libmpc-dev \
+            libmpfr-dev libncurses-dev libpython3-dev libreadline-dev libssl-dev \
+            libtool libyaml-dev lld llvm ninja-build p7zip-full pahole patch pkgconf \
+            python3 python3-docutils python3-pip python3-ply python3-pyelftools \
+            qemu-utils re2c rsync scons squashfs-tools subversion swig texinfo \
+            uglifyjs unzip wget xmlto xxd zlib1g-dev zstd
 
-      - name: Update and install feeds
+      - name: Update feeds and prepare custom packages
         run: |
           ./scripts/feeds update -a
           ./scripts/feeds install -a
-
-      - name: Prepare custom packages
-        run: |
           bash ./scripts/customize.sh
 
-      - name: Restore Build Cache
-        id: cache-restore
-        if: (github.event.inputs.cache_mode || '使用缓存') != '不使用缓存'
-        uses: actions/cache/restore@v4
-        with:
-          path: |
-            .ccache
-            staging_dir/host*
-            staging_dir/tool*
-          key: ${{ steps.cache-meta.outputs.key }}
-          restore-keys: |
-            ${{ env.BUILD_CACHE_PREFIX }}-
-
-      - name: Prepare Restored Build Cache
-        if: (github.event.inputs.cache_mode || '使用缓存') != '不使用缓存' && steps.cache-restore.outputs.cache-matched-key != ''
+      - name: Configure minimal H3C HM2004-DU target
         run: |
-          # 刷新 host/tool 工具链 stamp 时间戳，避免 make 把已编译工具判定为过期
-          find ./staging_dir -type d -name "stamp" -not -path "*target*" | while read -r DIR; do
-            find "$DIR" -type f -exec touch {} +
-          done
-          # tmp/.build 告知 OpenWrt 构建系统已完成过一轮构建
-          mkdir -p ./tmp
-          echo "1" > ./tmp/.build
-          echo "restored build cache: ${{ steps.cache-restore.outputs.cache-matched-key }}"
+          ./scripts/kconfig.pl + configs/an7581.config configs/release.config > .config
 
-      - name: Configure AN7581 targets
-        run: |
-          ./scripts/kconfig.pl + \
-            configs/an7581.config \
-            configs/release.config > .config
-          sed -i '/^CONFIG_KERNEL_DEBUG_INFO_REDUCED=/d' .config
-          printf 'CONFIG_KERNEL_DEBUG_INFO=y\n# CONFIG_KERNEL_DEBUG_INFO_REDUCED is not set\nCONFIG_KERNEL_DEBUG_INFO_BTF=y\nCONFIG_KERNEL_DEBUG_INFO_BTF_MODULES=y\nCONFIG_KERNEL_MODULE_ALLOW_BTF_MISMATCH=y\nCONFIG_KERNEL_KPROBES=y\nCONFIG_KERNEL_BPF_EVENTS=y\n' >> .config
-          if [ "${{ github.event.inputs.cache_mode || '使用缓存' }}" != "不使用缓存" ]; then
-            sed -i '/^CONFIG_DEVEL=/d; /^CONFIG_CCACHE=/d' .config
-            printf 'CONFIG_DEVEL=y\nCONFIG_CCACHE=y\n' >> .config
-          fi
+          # 仅保留 h3c_hm2004-du 单机型
+          sed -i '/^CONFIG_TARGET_DEVICE_/d' .config
+          printf 'CONFIG_TARGET_DEVICE_airoha_an7581_DEVICE_h3c_hm2004-du=y\nCONFIG_TARGET_DEVICE_PACKAGES_airoha_an7581_DEVICE_h3c_hm2004-du=""\n' >> .config
+
+          # 关闭 eBPF/BTF 调试信息（已去除 Honk）
+          sed -i -E '/^CONFIG_KERNEL_(DEBUG_INFO|KPROBES|BPF_EVENTS|MODULE_ALLOW_BTF_MISMATCH)/d' .config
+
+          # 精简不需要的软件包
+          sed -i -E 's/^(CONFIG_PACKAGE_(honk|luci-app-honk|luci-i18n-honk-zh-cn|luci-lib-daeuniverse|luci-i18n-daeuniverse-zh-cn|v2ray-geoip|v2ray-geosite|bpftool-minimal|tailscale|luci-app-tailscale-community|luci-i18n-tailscale-community-zh-cn|kmod-wireguard|kmod-ovpn-backports|luci-app-passwall[^=]*|luci-app-rclone[^=]*|msd_lite|luci-app-msd_lite|luci-i18n-msd_lite-zh-cn|ddns-scripts[^=]*|luci-app-ddns|luci-i18n-ddns-zh-cn|luci-app-diskman|luci-i18n-diskman-zh-cn|e2fsprogs|f2fs-tools|usbutils|kmod-usb[^=]*|kmod-fs-(vfat|exfat|ext4|ntfs3)|luci-theme-(argon|bootstrap|footstrap)|knot-resolver[^=]*|coremark|yq|luci-app-hqos|kmod-(nfnetlink-queue|nft-queue|ipt-nfqueue)))=y/# \1 is not set/' .config
+
           make defconfig
+          grep -q '^CONFIG_TARGET_DEVICE_airoha_an7581_DEVICE_h3c_hm2004-du=y$' .config
 
-      - name: Download package sources
-        run: make download -j"$(nproc)"
-
-      - name: Clear ccache for full recompile
-        if: github.event.inputs.cache_mode == '重新编译'
+      - name: Download and compile firmware
         run: |
-          # 保留已恢复的 host/tool 工具链，仅清空 .ccache 强制重编所有 .o
-          [ -x staging_dir/host/bin/ccache ] && staging_dir/host/bin/ccache -C || true
-          echo "ccache cleared: toolchain cache kept, object cache dropped"
-
-      - name: Compile firmware
-        run: |
-          [ -x staging_dir/host/bin/ccache ] && staging_dir/host/bin/ccache -z || true
+          make download -j"$(nproc)"
           make -j"$(nproc)" || make -j1 V=s
 
-      - name: Save Build Cache
-        if: success() && (github.event.inputs.cache_mode || '使用缓存') != '不使用缓存' && steps.cache-restore.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
-        with:
-          path: |
-            .ccache
-            staging_dir/host*
-            staging_dir/tool*
-          key: ${{ steps.cache-meta.outputs.key }}
-
-      - name: Show compiler cache statistics
-        if: always() && (github.event.inputs.cache_mode || '使用缓存') != '不使用缓存'
-        run: |
-          [ -x staging_dir/host/bin/ccache ] && staging_dir/host/bin/ccache -s || true
-
-      - name: Organize output files
+      - name: Collect output files
         run: |
           mkdir -p output
           find bin/targets/airoha/an7581/ -maxdepth 1 -type f \
-            \( -name "*-sysupgrade.itb" -o -name "*-recovery.itb" -o -name "*.manifest" \) \
+            \( -name "*hm2004-du*-sysupgrade.itb" -o -name "*hm2004-du*-recovery.itb" -o -name "*.manifest" \) \
             -exec cp {} output/ \;
-          cd output
-          for file in *; do
-            [ -f "$file" ] && sha256sum "$file" > "${file}.sha256"
-          done
-          sha256sum *.itb *.manifest 2>/dev/null > sha256sums.txt || true
-          echo "=== Generated Firmware Artifacts ==="
-          ls -lh
-          echo "FIRMWARE_DIR=$PWD" >> $GITHUB_ENV
+          (cd output && sha256sum *.itb *.manifest 2>/dev/null > sha256sums.txt || true)
+          ls -lh output/
 
       - name: Upload Firmware Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: PonWrt-AN7581-PON-enhanced-firmware
+          name: PonWrt-HM2004-DU-minimal
           path: output/*
           retention-days: 14
 
-      - name: Generate release tag
-        id: tag
-        if: github.ref == 'refs/heads/master' && github.event.inputs.upload_release != 'false'
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GH_REPO: ${{ github.repository }}
-          CUR_SHA: ${{ github.sha }}
-        run: |
-          TS=$(date +'%Y.%m.%d-%H%M')
-          TAG="v${TS}"
-          echo "release_tag=${TAG}" >> "$GITHUB_OUTPUT"
-          echo "release_name=PonWrt AN7581 全型号 PON 聚合增强固件 [Wi-Fi WED/NPU] (${TAG})" >> "$GITHUB_OUTPUT"
-
-          PREV_TAG=$(gh api "repos/${GH_REPO}/releases/latest" --jq '.tag_name' 2>/dev/null || true)
-          if [ -n "$PREV_TAG" ]; then
-            CMP_JSON=$(mktemp)
-            if gh api "repos/${GH_REPO}/compare/${PREV_TAG}...${CUR_SHA}" > "$CMP_JSON" 2>/dev/null; then
-              python3 - "$PREV_TAG" "$CUR_SHA" "$GH_REPO" "$TAG" "$CMP_JSON" > release_notes.md << 'PYEOF'
-          import json, sys
-
-          prev_tag, cur_sha, repo, new_tag, path = sys.argv[1:6]
-          with open(path, "r", encoding="utf-8") as f:
-              data = json.load(f)
-
-          commits = data.get("commits") or []
-          head_short = cur_sha[:7]
-          base_short = (data.get("base_commit") or {}).get("sha", "")[:7]
-          lines = [
-              f"## 相比上一版（`{prev_tag}`）的更新说明",
-              "",
-              f"本版本基于 `{base_short}..{head_short}` 自动生成，**仅包含相对上一版 `{prev_tag}` 的变更**：",
-              "",
-          ]
-          visible = []
-          for c in commits:
-              msg = (c.get("commit") or {}).get("message") or ""
-              lines_msg = msg.splitlines()
-              title = lines_msg[0].strip() if lines_msg else ""
-              body = "\n".join(lines_msg[1:]).strip() if len(lines_msg) > 1 else ""
-              sha = (c.get("sha") or "")[:7]
-              if not title or "[skip ci]" in title:
-                  continue
-              visible.append(f"- `{sha}` {title}")
-              if body:
-                  visible.extend(["", body, ""])
-
-          if visible:
-              lines.extend(visible)
-          else:
-              lines.append(f"- 当前相对 `{prev_tag}` 无新增代码提交（手动触发或流程更新重建）。")
-
-          lines.extend([
-              "",
-              f"**完整对比**：[`{prev_tag}...{new_tag}`](https://github.com/{repo}/compare/{prev_tag}...{cur_sha})",
-          ])
-          print("\n".join(lines))
-          PYEOF
-            fi
-            rm -f "$CMP_JSON"
-          fi
-
-          if [ ! -s release_notes.md ]; then
-            HEAD_TITLE=$(git log -1 --pretty=%s 2>/dev/null || echo "自动化编译发布")
-            printf "## 更新说明（\`%s\`）\n\n- \`%s\` %s\n" "$TAG" "${CUR_SHA:0:7}" "$HEAD_TITLE" > release_notes.md
-          fi
-
       - name: Upload firmware to GitHub Release
+        if: github.ref == 'refs/heads/master' && inputs.upload_release != false
         uses: softprops/action-gh-release@v2
-        if: github.ref == 'refs/heads/master' && github.event.inputs.upload_release != 'false'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          tag_name: ${{ steps.tag.outputs.release_tag }}
-          name: ${{ steps.tag.outputs.release_name }}
-          prerelease: false
-          body_path: release_notes.md
+          tag_name: v${{ github.run_number }}
+          name: PonWrt HM2004-DU Minimal (Build #${{ github.run_number }})
+          generate_release_notes: true
           files: output/*
-
-  cache-rollover:
-    name: Roll build cache generations
-    needs: build
-    if: always() && needs.build.result == 'success' && (github.event.inputs.cache_mode || '使用缓存') != '不使用缓存'
-    runs-on: ubuntu-24.04
-    permissions:
-      actions: write
-    concurrency:
-      group: ponwrt-cache-rollover-${{ github.ref }}-${{ needs.build.outputs.cache_prefix }}
-      cancel-in-progress: false
-    env:
-      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      GH_REPO: ${{ github.repository }}
-
-    steps:
-      - name: Roll build cache
-        env:
-          BUILD_CACHE_PREFIX: ${{ needs.build.outputs.cache_prefix }}
-          BUILD_CACHE_KEY: ${{ needs.build.outputs.cache_key }}
-        run: |
-          set -euo pipefail
-
-          # 仅当本次缓存已成功写入时才轮转，避免旧缓存已删而新缓存未存
-          CURRENT=$(gh cache list --repo "$GH_REPO" --key "$BUILD_CACHE_KEY" \
-            --ref "$GITHUB_REF" --limit 100 --json key --jq '.[].key')
-
-          if ! grep -qxF "$BUILD_CACHE_KEY" <<< "$CURRENT"; then
-            echo "skip cache rollover: current cache is not available yet"
-            exit 0
-          fi
-
-          # 删除同前缀下的旧世代缓存，只保留当前 key
-          gh cache list --repo "$GH_REPO" --key "$BUILD_CACHE_PREFIX-" \
-            --ref "$GITHUB_REF" --limit 100 --json id,key \
-            --jq '.[] | [.id, .key] | @tsv' |
-            while IFS=$'\t' read -r CACHE_ID CACHE_KEY; do
-              [ -n "$CACHE_ID" ] || continue
-              [ "$CACHE_KEY" = "$BUILD_CACHE_KEY" ] && continue
-              gh cache delete "$CACHE_ID" --repo "$GH_REPO" ||
-                echo "warning: failed to delete cache $CACHE_ID ($CACHE_KEY)"
-            done
-
-          echo "cache rollover done, kept: $BUILD_CACHE_KEY"
