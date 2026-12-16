@@ -160,8 +160,8 @@ if [ -d /sys/fs/cgroup/services/tailscale ]; then
     fi
 fi
 if [ -d /sys/fs/cgroup/services/honk ]; then
-    echo 134217728 > /sys/fs/cgroup/services/honk/memory.high 2>/dev/null || true
-    echo 167772160 > /sys/fs/cgroup/services/honk/memory.max 2>/dev/null || true
+    echo 201326592 > /sys/fs/cgroup/services/honk/memory.high 2>/dev/null || true
+    echo 268435456 > /sys/fs/cgroup/services/honk/memory.max 2>/dev/null || true
 fi
 tailscale set --accept-routes=false 2>/dev/null || true
 exit 0

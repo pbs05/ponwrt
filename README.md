@@ -77,7 +77,7 @@
 * **剔除 EIP-93 负优化 + 开启 ARM64 NEON 位切片 AES**：关闭 `kmod-crypto-hw-eip93` 与 `cryptodev` 避免 DMA 刷脏和优先级倒挂，同时在 `target/linux/airoha/an7581/config-6.18` 开启 `CONFIG_CRYPTO_AES_ARM64` / `CONFIG_CRYPTO_AES_ARM64_BS` / `CONFIG_CRYPTO_AES_ARM64_NEON_BLK` 等主线 ARM64 NEON AES 加速（`prio=250/225/200` 全面替代 `aes-generic`），充分释放 4 核 Cortex-A53 `asimd` 算力。
 * **多机型 USB 供电兜底**：内置 `kmod-regulator-userspace-consumer=y`，防止 Nokia XG-040G-MD 等使用 `regulator-output` 的机型在开机 ~34s 内核 regulator 清理阶段意外断电。
 * **Honk eBPF 与轻量 VPN**：内核开启 `DEBUG_INFO_BTF`、`KPROBES`、`BPF_EVENTS`、`nfnetlink_queue`、`veth`，原生集成 `honk`、`luci-app-honk` 与 `/usr/libexec/honk-ppe-gate.sh`（按 mark 门控防止劫持流被 PPE 误接管），并预装 `tailscale`、`ddns-scripts-cloudflare`、`zram-swap` (`lzo-rle`) 与 cgroup 内存护栏。
-* **内核网络栈调优**：8MB（`8388608`）Socket 缓冲区上限（完整放行 `rtp2httpd` 4MB UDP 缓冲并兼顾 453MB 内存安全）、`bbr + fq_codel`、`netdev_max_backlog=4096`、`nf_conntrack_max=32768` + `nf_conntrack_tcp_be_liberal=1`、SSDP/WSD 组播幂等 `NOTRACK`、禁用 `br-lan` IGMP Snooping 保护 mDNS/HomeKit、局域网 NTP 重定向与 SoC 满频 `performance` (1.2GHz) 调度。
+* **内核网络栈调优**：4MB（`4194304`）Socket 缓冲区上限（完整放行 `rtp2httpd` 4MB UDP 缓冲并防止 4K 代理突发膨胀）、`vm.swappiness=10` 抑制 ZRAM 无谓换页抖动、`bbr + fq_codel`、`netdev_max_backlog=4096`、`nf_conntrack_max=32768` + `nf_conntrack_tcp_be_liberal=1`、SSDP/WSD 组播幂等 `NOTRACK`、禁用 `br-lan` IGMP Snooping 保护 mDNS/HomeKit、局域网 NTP 重定向与 SoC 满频 `performance` (1.2GHz) 调度。
 
 ### 4. IPTV 1302 根治与 `rtp2httpd` 代理
 * **FDB 翻转黑洞根治（`patches/03`）**：强制组播端口关闭 MAC 学习（`learning=0` + `isolate=1`），并在业务口探测锁定上游 BNG MAC 写入静态 FDB 条目，消除单线复用下组播覆写业务 FDB 导致的 Error 1302。
