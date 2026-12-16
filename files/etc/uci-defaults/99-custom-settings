@@ -156,7 +156,7 @@ rm -f /etc/hotplug.d/iface/90-ipv6-fix /etc/hotplug.d/net/99-wifi-affinity /usr/
 if [ -f /etc/crontabs/root ] && grep -q "npu-p7-watchdog.sh" /etc/crontabs/root 2>/dev/null; then
     sed -i '/npu-p7-watchdog\.sh/d' /etc/crontabs/root 2>/dev/null || true
 fi
-chmod +x /usr/libexec/mt7916-cpu-affinity.sh /etc/hotplug.d/net/99-mt7916-cpu-affinity /etc/hotplug.d/net/50-fw4-bridge-reload /usr/libexec/ponwrt-net-tuning.sh /usr/libexec/honk-ppe-gate.sh /etc/hotplug.d/net/98-ponwrt-net /etc/hotplug.d/iface/98-ponwrt-tuning 2>/dev/null || true
+chmod +x /usr/libexec/mt7916-cpu-affinity.sh /etc/hotplug.d/net/99-mt7916-cpu-affinity /etc/hotplug.d/net/50-fw4-bridge-reload /etc/hotplug.d/net/55-fw4-pppoe-reload /etc/hotplug.d/iface/55-fw4-offload-check /usr/libexec/fw4-offload-check.sh /usr/libexec/ponwrt-net-tuning.sh /usr/libexec/honk-ppe-gate.sh /etc/hotplug.d/net/98-ponwrt-net /etc/hotplug.d/iface/98-ponwrt-tuning 2>/dev/null || true
 chmod +x /etc/hotplug.d/iface/95-iptv-m3u-ip 2>/dev/null || true
 
 LAN_IP=$(uci -q get network.lan.ipaddr | cut -d/ -f1)

@@ -1,0 +1,8 @@
+#!/bin/sh
+[ "$ACTION" = "add" ] || exit 0
+case "${DEVICENAME}" in
+	pppoe-*)
+		[ -x /usr/libexec/fw4-offload-check.sh ] && /usr/libexec/fw4-offload-check.sh "${DEVICENAME}"
+		;;
+esac
+exit 0

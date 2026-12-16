@@ -1,0 +1,8 @@
+#!/bin/sh
+[ "$ACTION" = "ifup" -o "$ACTION" = "ifupdate" ] || exit 0
+case "${DEVICE}" in
+	pppoe-*)
+		[ -x /usr/libexec/fw4-offload-check.sh ] && /usr/libexec/fw4-offload-check.sh "${DEVICE}" "${INTERFACE}"
+		;;
+esac
+exit 0

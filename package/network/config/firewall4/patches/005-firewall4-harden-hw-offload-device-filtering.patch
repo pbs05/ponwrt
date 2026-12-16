@@ -1,0 +1,109 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: PonWrt Maintainer <noreply@ponwrt.local>
+Date: Wed, 16 Dec 2026 15:00:00 +0800
+Subject: [PATCH] firewall4: harden hw flowtable device resolution and fallback filtering
+
+1. Fallback to sysfs (/sys/class/net/<dev>/bridge and uevent DEVTYPE) in
+   resolve_lower_devices() when ubus devstatus lacks devtype during link
+   transitions, ensuring VLAN and bridge interfaces always resolve down
+   to their physical lower devices.
+2. Restrict hardware flowtable devices to Ethernet (ARPHRD_ETHER=1) and
+   PPP (ARPHRD_PPP=512) while excluding virtual interfaces (dae*, veth*,
+   dummy*, ifb*, docker*, vxlan*) and non-Ethernet/PPP tunnels (6in4,
+   ds-lite, sit, gre, loopback, L3 TUN, transient vanished devices).
+3. If the aggregate nft_try_hw_offload(devices) probe fails, test devices
+   individually and drop only offending devices instead of silently
+   downgrading the entire flowtable to software offloading.
+
+---
+--- a/root/usr/share/ucode/fw4.uc
++++ b/root/usr/share/ucode/fw4.uc
+@@ -439,12 +439,31 @@
+ 	return fields;
+ }
+ 
++function sysfs_devtype(devname) {
++	if (fs.access(`/sys/class/net/${devname}/bridge`))
++		return 'bridge';
++
++	let fd = fs.open(`/sys/class/net/${devname}/uevent`, "r");
++	if (!fd)
++		return null;
++
++	for (let line = fd.read("line"); length(line); line = fd.read("line")) {
++		if (index(line, "DEVTYPE=") === 0) {
++			fd.close();
++			return trim(substr(line, 8));
++		}
++	}
++
++	fd.close();
++	return null;
++}
++
+ function resolve_lower_devices(devstatus, devname) {
+ 	let dir = fs.opendir(`/sys/class/net/${devname}`);
+ 	let devs = [];
+ 
+ 	if (dir) {
+-		switch (devstatus[devname]?.devtype) {
++		switch (devstatus[devname]?.devtype || sysfs_devtype(devname)) {
+ 		case 'vlan':
+ 		case 'bridge':
+ 			let e;
+@@ -535,6 +554,20 @@
+ 	return (dev_type == "65534");
+ }
+ 
++function is_hw_offload_unsupported_device(dev) {
++	if (match(dev, /^(dae|veth|dummy|ifb|docker|vxlan)/))
++		return true;
++
++	let fd = fs.open(`/sys/class/net/${dev}/type`, "r");
++	if (!fd)
++		return true;
++
++	let dev_type = trim(fd.read("all"));
++	fd.close();
++
++	return (dev_type != "1" && dev_type != "512");
++}
++
+ function nft_try_masq_fullcone() {
+ 	let nft_test =
+ 		'add table inet fw4-masq-fullcone-test; ' +
+@@ -586,16 +619,29 @@
+ 		if (!devices)
+ 			return null;
+ 
+-		devices = filter(sort(uniq(devices)), dev => !is_l3_tun_device(dev));
++		devices = filter(sort(uniq(devices)), dev => !is_hw_offload_unsupported_device(dev));
+ 
+ 		if (!length(devices))
+ 			return null;
+ 
+ 		if (!nft_try_hw_offload(devices)) {
+-			this.warn('Hardware flow offloading unavailable, falling back to software offloading');
+-			this.state.defaults.flow_offloading_hw = false;
+-
+-			return null;
++			let kept = [];
++
++			for (let dev in devices) {
++				if (nft_try_hw_offload([ dev ]))
++					push(kept, dev);
++				else
++					this.warn(`Excluding unsupported device '${dev}' from hardware flowtable`);
++			}
++
++			if (!length(kept) || !nft_try_hw_offload(kept)) {
++				this.warn('Hardware flow offloading unavailable, falling back to software offloading');
++				this.state.defaults.flow_offloading_hw = false;
++
++				return null;
++			}
++
++			devices = kept;
+ 		}
+ 
+ 		return devices;
