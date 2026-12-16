@@ -49,7 +49,7 @@
 | :--- | :--- | :--- |
 | **Wi-Fi 硬件卸载与稳定性** | 无 WED v1 TX + MT7916 98K NPU 双核快路径及自愈闭环，Rekey 易断流、SER 后 NPU 退役或 WED 卡死 | **WED v1 TX + 98K NPU 双核快路径 + 三防微补丁 + `138/139` Rekey/SER/L2 自愈 + `hostapd` OOM 保护 + 四核零撞核调度** |
 | **XG-PON / OLT 兼容与参数防丢** | `O5` 稳态偶发 `RX MBI FIFO overrun` 断流（Issue #17）；升级易丢 `/etc/config/pon`；缺冷机激光防抖 | **`patches/05` 自动 `restart_mac` 自愈 + EN7572 冷机防抖 + Web LOID 补零/Wire Bytes + 升级自动防丢** |
-| **以太网、PPE 双栈卸载与加解密** | `eth0` 存在 RXCSUM 误杀丢包；缺 2.5G HSGMII 失锁恢复；内核仅走纯 C `aes-generic`；未集成 Honk eBPF 与 BTF | **`952`+`eth0 rx off` 零丢包 + PR `#68/#74/#78/#140` + ARM64 NEON AES（剔除 EIP-93）+ `Honk` eBPF / `Tailscale` / ZRAM** |
+| **以太网、PPE 双栈卸载与加解密** | `eth0` 存在 RXCSUM 误杀丢包；缺 2.5G HSGMII 失锁恢复；内核仅走纯 C `aes-generic`；未集成 Honk eBPF 与 BTF | **`952`+`eth0 rx off` 零丢包 + PR `#68/#74/#78/#140` + ARM64 NEON AES（剔除 EIP-93）+ `Honk` eBPF / ZRAM（保留 Tailscale 依赖）** |
 | **IPTV 1302 与组播代理** | 无单线复用网桥 FDB 防翻转与 `br-iptv` 代理开箱支持 | **`patches/03` 关闭组播口学习 + BNG MAC 静态固化 + 预置 `br-iptv` & `rtp2httpd`（4MB UDP 缓冲）** |
 | **LuCI 主题与运维观测** | 默认 Bootstrap 主题，缺 AN7581 NPU / HQoS / 三温与多核 CPU 遥测 | **默认 MaoFan `v1.3.0`（含 `maofan-stun` 与 `patches/06`）+ `Vantage`/`Footstrap` + NPU / 三温 / 4 核 CPU 看板** |
 | **CI 构建流水线** | 独立 Release 构建，未聚合三合一构建缓存，受上游 Rust `ci-llvm` 404 影响 | **`.ccache` + `staging_dir/host*` + `tool*` 三合一缓存 + 缓存轮转 + Rust `download-ci-llvm=false` 修复 + 全 12 款镜像自动归档** |
@@ -66,7 +66,7 @@
 ### 2. XG-PON / EPON 链路自愈、OLT 兼容与参数防丢
 * **XG-PON `O5` MBI Overrun 自愈（`patches/05`）**：针对上游 `openwrt-pon-drivers` Issue #17，在 `O5` 稳态下监控持续超过 5s 且累计 >= 10 次的 `RX MBI FIFO overrun` 自动执行 `restart_mac`（带 60s 冷却与 `xgpon_rx_overrun_recovery` 模块参数开关）。
 * **OLT 认证与多厂商兼容增强（`patches/01`, `02`, `07`, `08`）**：集成 EN7572 激光冷启动采样防抖保护；LuCI 支持切换 24 字节 LOID 补零方向并直显 16 进制 Wire Bytes 报文；`patches/07` 保留 OLT 下发的全部 CTC OAM VLAN 实例（上限 32 条，解决多业务 VLAN 丢弃）；`patches/08` 补充华为 GPON/XG-PON OLT 私有 ME（`0xfff9`/`0xffb1`/`65330`/`65346`）与 `ANI-G` 实例 `1` 响应；同步补齐 Nokia XG-040G-MD `lan1` 默认 LED 规则与保配置升级迁移脚本。
-* **认证参数自动守护**：内置 `/usr/sbin/backup-fiberhome-pon.sh` 与 `/usr/sbin/restore-fiberhome-pon.sh`，自动将 `/etc/config/pon`、Honk 与 Tailscale 配置目录写入 `/etc/sysupgrade.conf` 白名单。
+* **认证参数自动守护**：内置 `/usr/sbin/backup-fiberhome-pon.sh` 与 `/usr/sbin/restore-fiberhome-pon.sh`，自动将 `/etc/config/pon`、Honk 及按需安装的 Tailscale 配置目录写入 `/etc/sysupgrade.conf` 白名单。
 
 ### 3. 以太网零丢包、PPE 双栈硬件流卸载与透明代理
 * **`eth0` (`GDM1`) 丢包根治与 2.5G 链路加固**：
@@ -76,7 +76,7 @@
 * **双栈 PPE 硬件加速修复与重拨自愈**：通过 `931`、`932`、`991`、`996`、`998-01~03` 等内核补丁修复 WAN IPv6 PPPoE、网桥从端口、上行 `IB2_FAST_PATH`、缓存流重绑定与 QDMA0 硬件 WRED，默认开启 `flow_offloading=1`、`flow_offloading_hw=1`，保持 `fullcone=0` 与 `packet_steering=0` 确保稳定硬件直转；新增 `firewall4` `005` 补丁（sysfs `devtype` 回退、白名单以太网/PPP 并逐设备隔离坏接口防止整表静默降级为软件卸载）与 `fw4-offload-check.sh` 热插拔校准脚本，确保 PPPoE 重拨后 `flowtable ft` 与 `flags offload` 持续生效。
 * **剔除 EIP-93 负优化 + 开启 ARM64 NEON 位切片 AES**：关闭 `kmod-crypto-hw-eip93` 与 `cryptodev` 避免 DMA 刷脏和优先级倒挂，同时在 `target/linux/airoha/an7581/config-6.18` 开启 `CONFIG_CRYPTO_AES_ARM64` / `CONFIG_CRYPTO_AES_ARM64_BS` / `CONFIG_CRYPTO_AES_ARM64_NEON_BLK` 等主线 ARM64 NEON AES 加速（`prio=250/225/200` 全面替代 `aes-generic`），充分释放 4 核 Cortex-A53 `asimd` 算力。
 * **多机型 USB 供电兜底**：内置 `kmod-regulator-userspace-consumer=y`，防止 Nokia XG-040G-MD 等使用 `regulator-output` 的机型在开机 ~34s 内核 regulator 清理阶段意外断电。
-* **Honk eBPF 与轻量 VPN**：内核开启 `DEBUG_INFO_BTF`、`KPROBES`、`BPF_EVENTS`、`nfnetlink_queue`、`veth`，原生集成 `honk`、`luci-app-honk` 与 `/usr/libexec/honk-ppe-gate.sh`（按 mark 门控防止劫持流被 PPE 误接管），并预装 `tailscale`、`ddns-scripts-cloudflare`、`zram-swap` (`lzo-rle`) 与 cgroup 内存护栏。
+* **Honk eBPF 与轻量 VPN 依赖**：内核开启 `DEBUG_INFO_BTF`、`KPROBES`、`BPF_EVENTS`、`nfnetlink_queue`、`veth`，原生集成 `honk`、`luci-app-honk` 与 `/usr/libexec/honk-ppe-gate.sh`（按 mark 门控防止劫持流被 PPE 误接管），并预装 `ddns-scripts-cloudflare`、`zram-swap` (`lzo-rle`) 与 cgroup 内存护栏；已移除预装的 `tailscale` 核心与 LuCI 以节省闪存和内存，同时完整保留 `kmod-tun`/`ca-bundle`/`ip-full`/`nftables-json`、`firewall4` TUN 流表排除补丁与 `tailscale0` 调优护栏（按需 `apk add tailscale` 即装即用）。
 * **内核网络栈调优**：4MB（`4194304`）Socket 缓冲区上限（完整放行 `rtp2httpd` 4MB UDP 缓冲并防止 4K 代理突发膨胀）、`vm.swappiness=10` 抑制 ZRAM 无谓换页抖动、`bbr + fq_codel`、`netdev_max_backlog=4096`、`nf_conntrack_max=32768` + `nf_conntrack_tcp_be_liberal=1`、SSDP/WSD 组播幂等 `NOTRACK`、禁用 `br-lan` IGMP Snooping 保护 mDNS/HomeKit、局域网 NTP 重定向与 SoC 满频 `performance` (1.2GHz) 调度。
 
 ### 4. IPTV 1302 根治与 `rtp2httpd` 代理
