@@ -1,5 +1,6 @@
 #!/bin/sh
 # PPPoE 重拨后自动校准 firewall4 flowtable ft，防止竞态导致 pppoe-* 丢失或硬件卸载静默回退
+# 依赖 /var/lock/fw4-offload-check.lock 合并并发事件，延迟 3s 避让 20-firewall，健康时零重载
 DEV="$1"
 IFACE="$2"
 
