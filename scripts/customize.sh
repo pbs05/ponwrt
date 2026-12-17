@@ -7,7 +7,7 @@ set -euo pipefail
 # - QWRT Optional: Samba4, GecoosAC, WOL Ultra
 # - Kahen Essence: Temperature RPC (/sbin/tempinfo), Footstrap Theme, Clean Feeds
 # - LeoooChen Essence: Line-rate PPPoE / XG-PON offload & High Throughput Buffers
-# - Honk eBPF & Tailscale: Zero-copy transparent proxy & secure mesh VPN
+# - Honk eBPF: Zero-copy transparent proxy (Tailscale core removed; runtime dependencies retained)
 
 echo "=== [PonWrt-ZN504] Preparing build dependencies and custom packages ==="
 
@@ -21,7 +21,7 @@ fi
 
 # 2. 清理历史遗留 Momo 组件
 rm -rf ./package/luci-app-momo 2>/dev/null || true
-echo "[OK] Momo package removed, Honk & Tailscale ready"
+echo "[OK] Momo package removed, Honk ready"
 
 # 3. 集成 Kahen 精华：luci-theme-footstrap (轻量响应式主题)
 if [ ! -d "./package/luci-theme-footstrap" ]; then
@@ -129,18 +129,7 @@ if [ -d "./feeds/pon_userspace" ] && [ -f "$TOP_DIR/patches/08-pon-userspace-hua
     ./scripts/feeds install -p pon_userspace -f
 fi
 
-# 6. 升级 tailscale 核心至最新稳定版 1.104.7 (安全网状互联)
-TAILSCALE_MK="./feeds/packages/net/tailscale/Makefile"
-if [ -f "$TAILSCALE_MK" ] && ! grep -q "PKG_VERSION:=1.104.7" "$TAILSCALE_MK"; then
-    echo "--> Updating tailscale to 1.104.7..."
-    sed -i -E \
-        -e 's/^PKG_VERSION:=.*$/PKG_VERSION:=1.104.7/' \
-        -e 's/^PKG_HASH:=.*$/PKG_HASH:=fa1c922b33d0f6db6b073800d7a62fa84081323d247b21547c63a98ed7ecac14/' \
-        "$TAILSCALE_MK"
-    rm -f ./tmp/.packageinfo ./tmp/.config-package.in 2>/dev/null || true
-fi
-
-# 7.1 修复 LuCI Web 刷写系统在大配置保留压缩超过 5 秒时过早重连刷新页面问题
+# 6.1 修复 LuCI Web 刷写系统在大配置保留压缩超过 5 秒时过早重连刷新页面问题
 if [ -d "./feeds/luci" ] && [ -f "$TOP_DIR/patches/04-luci-flash-wait-offline-before-reconnect.patch" ]; then
     if ! grep -q "waitOfflineThenReconnect" "./feeds/luci/modules/luci-mod-system/htdocs/luci-static/resources/view/system/flash.js" 2>/dev/null; then
         echo "--> Applying LuCI flash wait-offline-before-reconnect patch..."
@@ -149,7 +138,7 @@ if [ -d "./feeds/luci" ] && [ -f "$TOP_DIR/patches/04-luci-flash-wait-offline-be
     ./scripts/feeds install -p luci -f luci-mod-system
 fi
 
-# 7.2 修复 rtp2httpd init 脚本在未设置可选布尔字段时触发 BusyBox ash "out of range" 警告
+# 6.2 修复 rtp2httpd init 脚本在未设置可选布尔字段时触发 BusyBox ash "out of range" 警告
 RTP2HTTPD_INIT="./feeds/packages/net/rtp2httpd/files/rtp2httpd.init"
 if [ -f "$RTP2HTTPD_INIT" ] && grep -q '\[ "\$val" -eq "1" \]' "$RTP2HTTPD_INIT"; then
     echo "--> Patching rtp2httpd init boolean comparisons..."
@@ -160,14 +149,14 @@ if [ -f "$RTP2HTTPD_INIT" ] && grep -q '\[ "\$val" -eq "1" \]' "$RTP2HTTPD_INIT"
     ./scripts/feeds install -p packages -f rtp2httpd || true
 fi
 
-# 7.3 禁用 Rust host 编译期 download-ci-llvm，规避 ci-artifacts.rust-lang.org 预编译包 404
+# 6.3 禁用 Rust host 编译期 download-ci-llvm，规避 ci-artifacts.rust-lang.org 预编译包 404
 RUST_MAKEFILE="./feeds/packages/lang/rust/Makefile"
 if [ -f "$RUST_MAKEFILE" ] && grep -q 'llvm\.download-ci-llvm=true' "$RUST_MAKEFILE"; then
     echo "--> Disabling rust download-ci-llvm to avoid upstream CI artifact 404..."
     sed -i 's/llvm\.download-ci-llvm=true/llvm.download-ci-llvm=false/g' "$RUST_MAKEFILE"
 fi
 
-# 8. 规避 Airoha 架构下非必要 feed 循环依赖 (如无用的 squeezelite 音频)
+# 7. 规避 Airoha 架构下非必要 feed 循环依赖 (如无用的 squeezelite 音频)
 if [ -L "./package/feeds/packages/squeezelite" ]; then
     rm -f "./package/feeds/packages/squeezelite"
 fi

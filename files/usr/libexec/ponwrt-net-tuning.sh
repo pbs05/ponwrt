@@ -145,23 +145,33 @@ for p in $(pgrep hostapd 2>/dev/null); do
 done
 # 先确保 cgroup v2 memory 控制器已沿 services 层级逐级激活（避免 S95done 早于 S99honk 执行时写 memory.* 报错）
 if grep -qsw memory /sys/fs/cgroup/cgroup.controllers 2>/dev/null; then
-    mkdir -p /sys/fs/cgroup/services/tailscale
-    for cg in /sys/fs/cgroup /sys/fs/cgroup/services /sys/fs/cgroup/services/tailscale; do
+    mkdir -p /sys/fs/cgroup/services
+    for cg in /sys/fs/cgroup /sys/fs/cgroup/services; do
         echo +memory > "$cg/cgroup.subtree_control" 2>/dev/null || true
     done
-fi
-# 对 tailscale 仅施加软内存高水位 (40MiB) 并取消激进硬杀限制，兼顾低占用与远程接入稳定性
-if [ -d /sys/fs/cgroup/services/tailscale ]; then
-    echo 41943040 > /sys/fs/cgroup/services/tailscale/memory.high 2>/dev/null || true
-    echo max > /sys/fs/cgroup/services/tailscale/memory.max 2>/dev/null || true
-    if [ -d /sys/fs/cgroup/services/tailscale/instance1 ]; then
-        echo 41943040 > /sys/fs/cgroup/services/tailscale/instance1/memory.high 2>/dev/null || true
-        echo max > /sys/fs/cgroup/services/tailscale/instance1/memory.max 2>/dev/null || true
+    if command -v tailscale >/dev/null 2>&1; then
+        mkdir -p /sys/fs/cgroup/services/tailscale
+        echo +memory > /sys/fs/cgroup/services/tailscale/cgroup.subtree_control 2>/dev/null || true
     fi
+fi
+# 若用户按需安装了 tailscale，仅施加软内存高水位 (40MiB) 并取消激进硬杀限制，兼顾低占用与远程接入稳定性
+if command -v tailscale >/dev/null 2>&1; then
+    if [ -d /sys/fs/cgroup/services/tailscale ]; then
+        echo 41943040 > /sys/fs/cgroup/services/tailscale/memory.high 2>/dev/null || true
+        echo max > /sys/fs/cgroup/services/tailscale/memory.max 2>/dev/null || true
+        if [ -d /sys/fs/cgroup/services/tailscale/instance1 ]; then
+            echo 41943040 > /sys/fs/cgroup/services/tailscale/instance1/memory.high 2>/dev/null || true
+            echo max > /sys/fs/cgroup/services/tailscale/instance1/memory.max 2>/dev/null || true
+        fi
+    fi
+    tailscale set --accept-routes=false 2>/dev/null || true
 fi
 if [ -d /sys/fs/cgroup/services/honk ]; then
     echo 201326592 > /sys/fs/cgroup/services/honk/memory.high 2>/dev/null || true
     echo 268435456 > /sys/fs/cgroup/services/honk/memory.max 2>/dev/null || true
+    if [ -d /sys/fs/cgroup/services/honk/honk ]; then
+        echo 201326592 > /sys/fs/cgroup/services/honk/honk/memory.high 2>/dev/null || true
+        echo 268435456 > /sys/fs/cgroup/services/honk/honk/memory.max 2>/dev/null || true
+    fi
 fi
-tailscale set --accept-routes=false 2>/dev/null || true
 exit 0
