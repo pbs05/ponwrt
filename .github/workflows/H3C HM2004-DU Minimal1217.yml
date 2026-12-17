@@ -1,4 +1,4 @@
-name: Build PonWrt (H3C HM2004-DU Minimal)
+name: Build PonWrt (H3C HM2004-DU Minimal + Cache)
 
 on:
   workflow_dispatch:
@@ -22,6 +22,11 @@ on:
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
+
+env:
+  CCACHE_DIR: ${{ github.workspace }}/.ccache
+  CCACHE_MAXSIZE: 4G
+  CCACHE_COMPILERCHECK: '%compiler% -dumpmachine; %compiler% -dumpversion'
 
 jobs:
   build:
@@ -47,7 +52,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             asciidoc autoconf automake autopoint binutils bison build-essential \
-            bzip2 cmake cpio curl device-tree-compiler flex gawk gettext git \
+            bzip2 ccache cmake cpio curl device-tree-compiler flex gawk gettext git \
             g++-multilib gcc-multilib gperf help2man intltool libelf-dev \
             libglib2.0-dev libgmp3-dev libltdl-dev libmpc-dev libmpfr-dev \
             libncurses-dev libpython3-dev libreadline-dev libssl-dev libtool \
@@ -75,6 +80,10 @@ jobs:
 
           # 精简不需要的软件包与调试工具
           sed -i -E 's/^(CONFIG_PACKAGE_(honk|luci-app-honk|luci-i18n-honk-zh-cn|luci-lib-daeuniverse|luci-i18n-daeuniverse-zh-cn|v2ray-geoip|v2ray-geosite|bpftool-minimal|tailscale|luci-app-tailscale-community|luci-i18n-tailscale-community-zh-cn|kmod-wireguard|kmod-ovpn-backports|luci-app-passwall[^=]*|luci-app-rclone[^=]*|msd_lite|luci-app-msd_lite|luci-i18n-msd_lite-zh-cn|ddns-scripts[^=]*|luci-app-ddns|luci-i18n-ddns-zh-cn|luci-app-diskman|luci-i18n-diskman-zh-cn|e2fsprogs|f2fs-tools|usbutils|kmod-usb[^=]*|kmod-fs-(vfat|exfat|ext4|ntfs3)|luci-theme-(argon|bootstrap|footstrap)|knot-resolver[^=]*|coremark|yq|luci-app-hqos|kmod-(nfnetlink-queue|nft-queue|ipt-nfqueue)|libudebug|tcpdump|airoha-pon-debug|luci-app-ttyd|luci-i18n-ttyd-zh-cn|iperf3|libiperf3|pciutils|i2c-tools|luci-app-package-manager|luci-i18n-package-manager-zh-cn))=y/# \1 is not set/' .config
+
+          # 启用 ccache
+          sed -i '/^CONFIG_DEVEL=/d; /^CONFIG_CCACHE=/d' .config
+          printf 'CONFIG_DEVEL=y\nCONFIG_CCACHE=y\n' >> .config
 
           make defconfig
           grep -q '^CONFIG_TARGET_DEVICE_airoha_an7581_DEVICE_h3c_hm2004-du=y$' .config
@@ -121,10 +130,27 @@ jobs:
           EOF
           chmod +x files/etc/uci-defaults/99z-iptv-fix
 
+      - name: Cache dl sources
+        uses: actions/cache@v4
+        with:
+          path: dl
+          key: dl-hm2004-${{ hashFiles('.config') }}
+          restore-keys: |
+            dl-hm2004-
+
+      - name: Cache ccache
+        uses: actions/cache@v4
+        with:
+          path: .ccache
+          key: ccache-hm2004-${{ github.sha }}
+          restore-keys: |
+            ccache-hm2004-
+
       - name: Download and compile firmware
         run: |
           make download -j"$(nproc)"
           make -j"$(nproc)" || make -j1 V=s
+          [ -x staging_dir/host/bin/ccache ] && staging_dir/host/bin/ccache -s || true
 
       - name: Collect output files
         run: |
