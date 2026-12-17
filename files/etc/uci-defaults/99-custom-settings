@@ -150,6 +150,12 @@ if [ -f /etc/config/tailscale ]; then
     uci -q commit tailscale
 fi
 
+# 3.1 默认停用空转的 ttyd 开机自启（保留软件包与 LuCI 入口，按需启用即可，节省 ~4MiB 常驻内存）
+if [ -x /etc/init.d/ttyd ]; then
+    /etc/init.d/ttyd disable 2>/dev/null || true
+    /etc/init.d/ttyd stop 2>/dev/null || true
+fi
+
 # 4. 代理与网络配置目录预置、赋予统一调优与门控脚本权限并清理旧冲突脚本残留
 mkdir -p /etc/honk
 rm -f /etc/hotplug.d/iface/90-ipv6-fix /etc/hotplug.d/net/99-wifi-affinity /usr/sbin/pin-wifi-cpus.sh /etc/hotplug.d/net/98-pppoe-rps /etc/hotplug.d/net/99-multicast /etc/sysctl.d/98-bt-conntrack.conf /etc/sysctl.d/99-bt-ppe-tuning.conf /etc/sysctl.d/99-custom-net-optimization.conf /etc/sysctl.d/99-memory-optimized.conf /etc/sysctl.d/30-network-buffers.conf /etc/sysctl.d/20-airoha-memory.conf /etc/init.d/mt7916_affinity /etc/rc.d/S99mt7916_affinity 2>/dev/null || true
