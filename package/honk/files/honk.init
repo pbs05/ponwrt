@@ -107,8 +107,8 @@ start_service() {
 			echo +memory > "$cgroup/cgroup.subtree_control" ||
 				logger -t honk "cannot enable the memory controller in $cgroup"
 		done
-		echo 201326592 > "/sys/fs/cgroup/services/$CONF/memory.high" 2>/dev/null || true
-		echo 268435456 > "/sys/fs/cgroup/services/$CONF/memory.max" 2>/dev/null || true
+		echo max > "/sys/fs/cgroup/services/$CONF/memory.high" 2>/dev/null || true
+		echo 301989888 > "/sys/fs/cgroup/services/$CONF/memory.max" 2>/dev/null || true
 	fi
 
 	procd_open_instance "$CONF"
@@ -168,11 +168,11 @@ service_triggers() {
 }
 
 service_started() {
-	echo 201326592 > "/sys/fs/cgroup/services/$CONF/memory.high" 2>/dev/null || true
-	echo 268435456 > "/sys/fs/cgroup/services/$CONF/memory.max" 2>/dev/null || true
+	echo max > "/sys/fs/cgroup/services/$CONF/memory.high" 2>/dev/null || true
+	echo 301989888 > "/sys/fs/cgroup/services/$CONF/memory.max" 2>/dev/null || true
 	if [ -d "/sys/fs/cgroup/services/$CONF/$CONF" ]; then
-		echo 201326592 > "/sys/fs/cgroup/services/$CONF/$CONF/memory.high" 2>/dev/null || true
-		echo 268435456 > "/sys/fs/cgroup/services/$CONF/$CONF/memory.max" 2>/dev/null || true
+		echo max > "/sys/fs/cgroup/services/$CONF/$CONF/memory.high" 2>/dev/null || true
+		echo 301989888 > "/sys/fs/cgroup/services/$CONF/$CONF/memory.max" 2>/dev/null || true
 	fi
 	/usr/libexec/honk-ppe-gate.sh enable 2>/dev/null || true
 }
