@@ -1,0 +1,39 @@
+From: lyq1996 <lyq123233@163.com>
+Subject: [PATCH] firewall4: list the device below a macvlan in the flowtable
+
+A macvlan that reports its forward path makes the kernel bind a flow
+leaving through it to the device below, so that device has to be in the
+flowtable for the flow to be offloaded at all. List an ethernet/macvlan
+device that has lower devices together with those devices while keeping
+the device itself listed for the software transmit path.
+
+Adapted for PonWrt firewall4 patch stack (on top of 005).
+
+Signed-off-by: lyq1996 <lyq123233@163.com>
+---
+--- a/root/usr/share/ucode/fw4.uc
++++ b/root/usr/share/ucode/fw4.uc
+@@ -474,6 +474,23 @@ function resolve_lower_devices(devstatus
+ 
+ 			break;
+ 
++		case 'ethernet':
++		case 'macvlan':
++		case null:
++			/* A macvlan forwards through the device below it, which is
++			   what a flow leaving through the macvlan ends at, while the
++			   macvlan itself still carries the software path.  Unmanaged
++			   macvlans lack DEVTYPE in uevent, so devtype can be null. */
++			push(devs, devname);
++
++			let lower;
++
++			while ((lower = dir.read()) != null)
++				if (index(lower, "lower_") === 0)
++					push(devs, ...resolve_lower_devices(devstatus, substr(lower, 6)));
++
++			break;
++
+ 		default:
+ 			push(devs, devname);
+ 

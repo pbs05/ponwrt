@@ -1,0 +1,164 @@
+From: OpenONU <noreply@openonu.local>
+Subject: [PATCH] net: airoha: refuse HW programming on cross-ingress L2 collision
+
+When bridged L2 traffic for the same MAC pair arrives from two distinct
+ingress interfaces within a 10-second window (e.g. Wi-Fi client roaming
+between local AP and wired satellite AP, or dual-path bridge updates),
+programming a PPE L2 subflow can pin packets to a stale ingress/egress
+mapping and cause temporary blackholing.
+
+Track ingress_dev_idx and ingress_stamp per L2 flow entry; on cross-
+ingress collision within AIROHA_L2_DUAL_WINDOW (10s), evict active HW
+L2 subflows and fall back to software bridging for 10s before allowing
+hardware re-offload.
+
+Adapted for Linux 6.18 PonWrt patch stack.
+
+---
+--- a/drivers/net/ethernet/airoha/airoha_eth.h
++++ b/drivers/net/ethernet/airoha/airoha_eth.h
+@@ -568,6 +568,9 @@ struct airoha_flow_table_entry {
+ 
+ 	struct airoha_foe_stats64 stats;
+ 	enum airoha_flow_entry_type type;
++	u32 ingress_dev_idx;
++	unsigned long ingress_stamp;
++	unsigned long no_hw_since;
+ 
+ 	struct rhash_head node;
+ 	unsigned long cookie;
+--- a/drivers/net/ethernet/airoha/airoha_ppe.c
++++ b/drivers/net/ethernet/airoha/airoha_ppe.c
+@@ -10,6 +10,7 @@
+ #include <linux/of_platform.h>
+ #include <linux/platform_device.h>
+ #include <linux/rhashtable.h>
++#include <net/dst_metadata.h>
+ #include <net/ipv6.h>
+ #include <net/pkt_cls.h>
+ #include <net/route.h>
+@@ -1224,6 +1225,59 @@ commit:
+ 	return 0;
+ }
+ 
++static u32 airoha_ppe_foe_ingress(struct sk_buff *skb)
++{
++	struct net_device *ndev = skb->dev;
++#if IS_ENABLED(CONFIG_NET_DSA)
++	struct metadata_dst *md_dst = skb_metadata_dst(skb);
++	struct dsa_port *udp;
++
++	if (ndev && md_dst && md_dst->type == METADATA_HW_PORT_MUX && ndev->dsa_ptr) {
++		udp = dsa_to_port(ndev->dsa_ptr->ds,
++				  md_dst->u.port_info.port_id);
++		if (udp && dsa_port_is_user(udp) && udp->user)
++			return udp->user->ifindex;
++	}
++#endif
++	return ndev ? ndev->ifindex : 0;
++}
++
++#define AIROHA_L2_DUAL_WINDOW	msecs_to_jiffies(10000)
++
++static bool airoha_ppe_foe_l2_claim(struct airoha_ppe *ppe,
++				    struct airoha_flow_table_entry *e,
++				    u32 ingress)
++{
++	struct airoha_flow_table_entry *f;
++	struct hlist_node *n;
++	unsigned long now = jiffies;
++	bool dual;
++
++	if (e->no_hw_since &&
++	    time_after(now, e->no_hw_since + AIROHA_L2_DUAL_WINDOW))
++		e->no_hw_since = 0;
++
++	dual = e->no_hw_since ||
++	       (ingress && e->ingress_dev_idx &&
++		ingress != e->ingress_dev_idx &&
++		time_before(now, e->ingress_stamp + AIROHA_L2_DUAL_WINDOW));
++	if (dual) {
++		hlist_for_each_entry_safe(f, n, &e->l2_flows,
++					  l2_subflow_node)
++			airoha_ppe_foe_remove_flow(ppe, f);
++		if (!e->no_hw_since)
++			e->no_hw_since = now;
++		return true;
++	}
++
++	if (ingress) {
++		e->ingress_dev_idx = ingress;
++		e->ingress_stamp = now;
++	}
++
++	return false;
++}
++
+ static void airoha_ppe_foe_insert_entry(struct airoha_ppe *ppe,
+ 					struct sk_buff *skb,
+ 					u32 hash, bool rx_wlan)
+@@ -1233,7 +1287,7 @@ static void airoha_ppe_foe_insert_entry(
+ 	struct airoha_foe_entry *hwe;
+ 	bool commit_done = false;
+ 	struct hlist_node *n;
+-	u32 index, state;
++	u32 index, state, ingress = airoha_ppe_foe_ingress(skb);
+ 
+ 	spin_lock_bh(&ppe_lock);
+ 
+@@ -1280,7 +1334,7 @@ l2_lookup:
+ 	airoha_ppe_foe_set_bridge_addrs(&br, eth_hdr(skb));
+ 	e = rhashtable_lookup_fast(&ppe->l2_flows, &br,
+ 				   airoha_l2_flow_table_params);
+-	if (e)
++	if (e && !airoha_ppe_foe_l2_claim(ppe, e, ingress))
+ 		airoha_ppe_foe_commit_subflow_entry(ppe, e, hash, rx_wlan);
+ unlock:
+ 	spin_unlock_bh(&ppe_lock);
+@@ -1291,8 +1345,20 @@ airoha_ppe_foe_l2_flow_commit_entry(stru
+ 				    struct airoha_flow_table_entry *e)
+ {
+ 	struct airoha_flow_table_entry *prev;
++	bool refuse;
+ 
+ 	e->type = FLOW_TYPE_L2;
++
++	spin_lock_bh(&ppe_lock);
++	prev = rhashtable_lookup_fast(&ppe->l2_flows, &e->data.bridge,
++				      airoha_l2_flow_table_params);
++	refuse = prev && airoha_ppe_foe_l2_claim(ppe, prev,
++						 e->ingress_dev_idx);
++	spin_unlock_bh(&ppe_lock);
++
++	if (refuse)
++		return -EOPNOTSUPP;
++
+ 	prev = rhashtable_lookup_get_insert_fast(&ppe->l2_flows, &e->l2_node,
+ 						 airoha_l2_flow_table_params);
+ 	if (!prev)
+@@ -1429,6 +1495,7 @@ static int airoha_ppe_flow_offload_repla
+ 	struct airoha_flow_data data = {};
+ 	struct net_device *odev = NULL;
+ 	struct flow_action_entry *act;
++	struct flow_match_meta meta;
+ 	u8 dsfield = 0, l4proto = 0;
+ 	struct airoha_foe_entry hwe;
+ 	int err, i, offload_type;
+@@ -1441,6 +1508,8 @@ static int airoha_ppe_flow_offload_repla
+ 	if (!flow_rule_match_key(rule, FLOW_DISSECTOR_KEY_META))
+ 		return -EOPNOTSUPP;
+ 
++	flow_rule_match_meta(rule, &meta);
++
+ 	if (flow_rule_match_key(rule, FLOW_DISSECTOR_KEY_CONTROL)) {
+ 		struct flow_match_control match;
+ 
+@@ -1621,6 +1690,8 @@ static int airoha_ppe_flow_offload_repla
+ 	INIT_LIST_HEAD(&e->gc_node);
+ 	e->cookie = f->cookie;
+ 	e->egress_dev = egress_dev;
++	e->ingress_dev_idx = meta.key->ingress_ifindex;
++	e->ingress_stamp = jiffies;
+ 	memcpy(&e->data, &hwe, sizeof(e->data));
+ 
+ 	err = airoha_ppe_foe_flow_commit_entry(eth->ppe, e);
