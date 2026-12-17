@@ -149,11 +149,31 @@ if [ -f "$RTP2HTTPD_INIT" ] && grep -q '\[ "\$val" -eq "1" \]' "$RTP2HTTPD_INIT"
     ./scripts/feeds install -p packages -f rtp2httpd || true
 fi
 
-# 6.3 禁用 Rust host 编译期 download-ci-llvm，规避 ci-artifacts.rust-lang.org 预编译包 404
+# 6.3 禁用 Rust host 编译期 download-ci-llvm，并针对 aarch64 仅编 AArch64;X86 LLVM 后端（冷编译提速 ~75%）
 RUST_MAKEFILE="./feeds/packages/lang/rust/Makefile"
-if [ -f "$RUST_MAKEFILE" ] && grep -q 'llvm\.download-ci-llvm=true' "$RUST_MAKEFILE"; then
-    echo "--> Disabling rust download-ci-llvm to avoid upstream CI artifact 404..."
-    sed -i 's/llvm\.download-ci-llvm=true/llvm.download-ci-llvm=false/g' "$RUST_MAKEFILE"
+if [ -f "$RUST_MAKEFILE" ]; then
+    if grep -q 'llvm\.download-ci-llvm=true' "$RUST_MAKEFILE"; then
+        echo "--> Disabling rust download-ci-llvm to avoid upstream CI artifact 404..."
+        sed -i 's/llvm\.download-ci-llvm=true/llvm.download-ci-llvm=false/g' "$RUST_MAKEFILE"
+    fi
+    if ! grep -q 'llvm\.targets=AArch64;X86' "$RUST_MAKEFILE" && grep -q 'llvm\.download-ci-llvm=false' "$RUST_MAKEFILE"; then
+        echo "--> Restricting host Rust LLVM targets to AArch64;X86 on aarch64..."
+        python3 - "$RUST_MAKEFILE" <<'PY'
+import sys
+from pathlib import Path
+p = Path(sys.argv[1])
+txt = p.read_text(encoding="utf-8")
+old = "\t--set=llvm.download-ci-llvm=false \\\n"
+new = (
+    "\t--set=llvm.download-ci-llvm=false \\\n"
+    "\t$(if $(CONFIG_aarch64),'--set=llvm.targets=AArch64;X86' '--set=llvm.experimental-targets=') \\\n"
+)
+if txt.count(old) == 1:
+    p.write_text(txt.replace(old, new, 1), encoding="utf-8")
+else:
+    print(f"Warning: unexpected anchor count ({txt.count(old)}) in {p}", file=sys.stderr)
+PY
+    fi
 fi
 
 # 7. 规避 Airoha 架构下非必要 feed 循环依赖 (如无用的 squeezelite 音频)
