@@ -48,7 +48,7 @@ Adapted for Linux 6.18 PonWrt patch stack.
 +	struct metadata_dst *md_dst = skb_metadata_dst(skb);
 +	struct dsa_port *udp;
 +
-+	if (md_dst && md_dst->type == METADATA_HW_PORT_MUX && ndev->dsa_ptr) {
++	if (ndev && md_dst && md_dst->type == METADATA_HW_PORT_MUX && ndev->dsa_ptr) {
 +		udp = dsa_to_port(ndev->dsa_ptr->ds,
 +				  md_dst->u.port_info.port_id);
 +		if (udp && dsa_port_is_user(udp) && udp->user)
