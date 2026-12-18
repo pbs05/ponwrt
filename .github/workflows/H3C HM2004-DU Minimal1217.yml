@@ -1,4 +1,4 @@
-name: Build PonWrt (H3C HM2004-DU Minimal + Cache)
+name: Build PonWrt (H3C HM2004-DU Minimal)
 
 on:
   workflow_dispatch:
@@ -22,11 +22,6 @@ on:
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
-
-env:
-  CCACHE_DIR: ${{ github.workspace }}/.ccache
-  CCACHE_MAXSIZE: 4G
-  CCACHE_COMPILERCHECK: '%compiler% -dumpmachine; %compiler% -dumpversion'
 
 jobs:
   build:
@@ -52,14 +47,30 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             asciidoc autoconf automake autopoint binutils bison build-essential \
-            bzip2 ccache cmake cpio curl device-tree-compiler flex gawk gettext git \
-            g++-multilib gcc-multilib gperf help2man intltool libelf-dev \
-            libglib2.0-dev libgmp3-dev libltdl-dev libmpc-dev libmpfr-dev \
-            libncurses-dev libpython3-dev libreadline-dev libssl-dev libtool \
-            libyaml-dev ninja-build p7zip-full patch pkgconf python3 \
-            python3-docutils python3-pip python3-ply python3-pyelftools \
+            bzip2 clang cmake cpio curl device-tree-compiler dwarves flex gawk \
+            gettext git g++-multilib gcc-multilib gperf help2man intltool \
+            libelf-dev libglib2.0-dev libgmp3-dev libltdl-dev libmpc-dev \
+            libmpfr-dev libncurses-dev libpython3-dev libreadline-dev libssl-dev \
+            libtool libyaml-dev lld llvm ninja-build p7zip-full pahole patch pkgconf \
+            python3 python3-docutils python3-pip python3-ply python3-pyelftools \
             qemu-utils re2c rsync scons squashfs-tools subversion swig texinfo \
             uglifyjs unzip wget xmlto xxd zlib1g-dev zstd
+
+      - name: Cache OpenWrt dl directory
+        uses: actions/cache@v4
+        with:
+          path: dl
+          key: ${{ runner.os }}-ponwrt-dl-${{ hashFiles('configs/**', 'patches/**', 'scripts/**', 'feeds.conf.default') }}
+          restore-keys: |
+            ${{ runner.os }}-ponwrt-dl-
+
+      - name: Cache ccache
+        uses: actions/cache@v4
+        with:
+          path: .ccache
+          key: ${{ runner.os }}-ponwrt-ccache-hm2004-${{ github.sha }}
+          restore-keys: |
+            ${{ runner.os }}-ponwrt-ccache-hm2004-
 
       - name: Update feeds and prepare custom packages
         run: |
@@ -67,7 +78,15 @@ jobs:
           ./scripts/feeds install -a
           bash ./scripts/customize.sh
 
-      - name: Configure minimal H3C HM2004-DU & bake IPTV fixes
+          # 自动替换为上游最新版 Enceka/luci-app-airoha-npu (1.4.0+)
+          rm -rf ./package/luci-app-airoha-npu \
+                 ./package/feeds/*/luci-app-airoha-npu \
+                 ./feeds/*/luci-app-airoha-npu \
+                 ./feeds/base/package/*/luci-app-airoha-npu 2>/dev/null || true
+          git clone --depth 1 https://github.com/Enceka/luci-app-airoha-npu.git ./package/luci-app-airoha-npu
+          rm -f ./tmp/.packageinfo ./tmp/.config-package.in
+
+      - name: Configure minimal H3C HM2004-DU target
         run: |
           ./scripts/kconfig.pl + configs/an7581.config configs/release.config > .config
 
@@ -75,87 +94,31 @@ jobs:
           sed -i '/^CONFIG_TARGET_DEVICE_/d' .config
           printf 'CONFIG_TARGET_DEVICE_airoha_an7581_DEVICE_h3c_hm2004-du=y\nCONFIG_TARGET_DEVICE_PACKAGES_airoha_an7581_DEVICE_h3c_hm2004-du=""\n' >> .config
 
+          # 启用 ccache 与新版 luci-app-airoha-npu（含简体中文）
+          sed -i -E '/^(CONFIG_CCACHE|CONFIG_PACKAGE_luci-app-airoha-npu|CONFIG_PACKAGE_luci-i18n-airoha-npu-zh-cn)/d' .config
+          printf 'CONFIG_CCACHE=y\nCONFIG_PACKAGE_luci-app-airoha-npu=y\nCONFIG_PACKAGE_luci-i18n-airoha-npu-zh-cn=y\n' >> .config
+
           # 关闭内核调试/BTF/Coredump（保留 debugfs 用于查看 PON/PPE 状态）
           sed -i -E 's/^(CONFIG_KERNEL_(DEBUG_INFO[^=]*|KPROBES|BPF_EVENTS|MODULE_ALLOW_BTF_MISMATCH|COREDUMP))=y/# \1 is not set/' .config
 
-          # 精简不需要的软件包与调试工具
-          sed -i -E 's/^(CONFIG_PACKAGE_(honk|luci-app-honk|luci-i18n-honk-zh-cn|luci-lib-daeuniverse|luci-i18n-daeuniverse-zh-cn|v2ray-geoip|v2ray-geosite|bpftool-minimal|tailscale|luci-app-tailscale-community|luci-i18n-tailscale-community-zh-cn|kmod-wireguard|kmod-ovpn-backports|luci-app-passwall[^=]*|luci-app-rclone[^=]*|msd_lite|luci-app-msd_lite|luci-i18n-msd_lite-zh-cn|ddns-scripts[^=]*|luci-app-ddns|luci-i18n-ddns-zh-cn|luci-app-diskman|luci-i18n-diskman-zh-cn|e2fsprogs|f2fs-tools|usbutils|kmod-usb[^=]*|kmod-fs-(vfat|exfat|ext4|ntfs3)|luci-theme-(argon|bootstrap|footstrap)|knot-resolver[^=]*|coremark|yq|luci-app-hqos|kmod-(nfnetlink-queue|nft-queue|ipt-nfqueue)|libudebug|tcpdump|airoha-pon-debug|luci-app-ttyd|luci-i18n-ttyd-zh-cn|iperf3|libiperf3|pciutils|i2c-tools|luci-app-package-manager|luci-i18n-package-manager-zh-cn))=y/# \1 is not set/' .config
-
-          # 启用 ccache
-          sed -i '/^CONFIG_DEVEL=/d; /^CONFIG_CCACHE=/d' .config
-          printf 'CONFIG_DEVEL=y\nCONFIG_CCACHE=y\n' >> .config
+          # 精简不需要的软件包、调试工具与代理/VPN/USB/QoS 内核模块
+          sed -i -E 's/^(CONFIG_PACKAGE_(honk|luci-app-honk|luci-i18n-honk-zh-cn|luci-lib-daeuniverse|luci-i18n-daeuniverse-zh-cn|v2ray-geoip|v2ray-geosite|bpftool-minimal|libbpf|tailscale|luci-app-tailscale-community|luci-i18n-tailscale-community-zh-cn|kmod-wireguard|kmod-ovpn-backports|luci-app-passwall[^=]*|luci-app-rclone[^=]*|msd_lite|luci-app-msd_lite|luci-i18n-msd_lite-zh-cn|ddns-scripts[^=]*|luci-app-ddns|luci-i18n-ddns-zh-cn|luci-app-diskman|luci-i18n-diskman-zh-cn|e2fsprogs|f2fs-tools|mount-utils|usbutils|pciutils|kmod-usb[^=]*|kmod-fs-(vfat|exfat|ext4|ntfs3)|luci-theme-(argon|bootstrap|footstrap)|knot-resolver[^=]*|coremark|yq|luci-app-hqos|kmod-(nfnetlink-queue|nft-queue|ipt-nfqueue|nft-tproxy|nft-socket|tun|inet-diag|veth|dummy|udptunnel4|udptunnel6|sched-bpf|sched-cake)|libudebug|tcpdump|airoha-pon-debug))=y/# \1 is not set/' .config
 
           make defconfig
           grep -q '^CONFIG_TARGET_DEVICE_airoha_an7581_DEVICE_h3c_hm2004-du=y$' .config
-
-          # 内置 IPTV 防环回热插拔脚本与 rtp2httpd RTSP 回看修正
-          mkdir -p files/etc/hotplug.d/net files/etc/uci-defaults
-          cat << 'EOF' > files/etc/hotplug.d/net/96-iptv-isolate
-          #!/bin/sh
-          case "$DEVICENAME" in
-            pon0.45|pon0.50|br-iptv) ;;
-            *) exit 0 ;;
-          esac
-          bridge link set dev pon0.45 isolated on learning off 2>/dev/null
-          bridge link set dev pon0.50 isolated on learning off 2>/dev/null
-          sysctl -w net.ipv4.conf.br-iptv.force_igmp_version=2 >/dev/null 2>&1
-          sysctl -w net.ipv4.conf.br-iptv.rp_filter=0 >/dev/null 2>&1
-          sysctl -w net.ipv4.conf.pon0.rp_filter=0 >/dev/null 2>&1
-          sysctl -w net.ipv6.conf.br-iptv.disable_ipv6=1 >/dev/null 2>&1
-          sysctl -w net.ipv6.conf.pon0.45.disable_ipv6=1 >/dev/null 2>&1
-          sysctl -w net.ipv6.conf.pon0.50.disable_ipv6=1 >/dev/null 2>&1
-          ip route replace 224.0.0.0/4 dev br-iptv 2>/dev/null
-          nft -f - << 'NFTEOF' 2>/dev/null
-          table bridge pon50_drop {
-              chain output {
-                  type filter hook output priority filter; policy accept;
-                  oifname "pon0.50" drop
-              }
-              chain forward {
-                  type filter hook forward priority filter; policy accept;
-                  oifname "pon0.50" drop
-              }
-          }
-          NFTEOF
-          EOF
-          chmod +x files/etc/hotplug.d/net/96-iptv-isolate
-
-          cat << 'EOF' > files/etc/uci-defaults/99z-iptv-fix
-          #!/bin/sh
-          uci delete rtp2httpd.main.upstream_interface 2>/dev/null
-          uci set rtp2httpd.main.upstream_interface_multicast='br-iptv'
-          uci set rtp2httpd.main.workers='4'
-          uci commit rtp2httpd
-          exit 0
-          EOF
-          chmod +x files/etc/uci-defaults/99z-iptv-fix
-
-      - name: Cache dl sources
-        uses: actions/cache@v4
-        with:
-          path: dl
-          key: dl-hm2004-${{ hashFiles('.config') }}
-          restore-keys: |
-            dl-hm2004-
-
-      - name: Cache ccache
-        uses: actions/cache@v4
-        with:
-          path: .ccache
-          key: ccache-hm2004-${{ github.sha }}
-          restore-keys: |
-            ccache-hm2004-
 
       - name: Download and compile firmware
         run: |
           make download -j"$(nproc)"
           make -j"$(nproc)" || make -j1 V=s
-          [ -x staging_dir/host/bin/ccache ] && staging_dir/host/bin/ccache -s || true
 
       - name: Collect output files
         run: |
           mkdir -p output
-          find bin/targets/airoha/an7581/ -maxdepth 1 -type f -name "*hm2004-du*-sysupgrade.itb" -exec cp {} output/ \;
+          find bin/targets/airoha/an7581/ -maxdepth 1 -type f \
+            \( -name "*hm2004-du*-sysupgrade.itb" -o -name "*hm2004-du*-recovery.itb" -o -name "*.manifest" \) \
+            -exec cp {} output/ \;
+          (cd output && sha256sum *.itb *.manifest 2>/dev/null > sha256sums.txt || true)
           ls -lh output/
           test -n "$(ls -A output/*.itb 2>/dev/null)"
 
