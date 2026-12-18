@@ -50,7 +50,7 @@
 | **Wi-Fi 硬件卸载与稳定性** | 无 WED v1 TX + MT7916 98K NPU 双核快路径及自愈闭环，Rekey 易断流、SER 后 NPU 退役或 WED 卡死 | **WED v1 TX + 98K NPU 双核快路径 + 三防微补丁 + `138/139` Rekey/SER/L2 自愈 + `hostapd` OOM 保护 + 四核零撞核调度** |
 | **XG-PON / OLT 兼容与参数防丢** | `O5` 稳态偶发 `RX MBI FIFO overrun` 断流（Issue #17）；升级易丢 `/etc/config/pon`；缺冷机激光防抖 | **`patches/05` 自动 `restart_mac` 自愈 + EN7572 冷机防抖 + Web LOID 补零/Wire Bytes + 升级自动防丢** |
 | **以太网、PPE 双栈卸载与底层稳定** | `eth0` 存在 RXCSUM 误杀丢包；缺 E2 芯片校准与 2.5G HSGMII 失锁恢复；跨口 L2 漫游易撞表；PCI 关钟原子睡眠；仅走 `aes-generic` | **`952`+`eth0 rx off` 零丢包 + `609-03`/`745`/`746`/`998-07`/`998-08` + PR `#68/#74/#78/#140` + `fw4 005/006` + ARM64 NEON AES（剔除 EIP-93）** |
-| **512MB 内存工程与透明代理** | 未集成 Honk eBPF/BTF；无 cgroup/jemalloc 精细治理，高负载易触发 ZRAM 换页抖动或常驻冗余组件吃内存 | **原生 `Honk` eBPF + 父/子 cgroup `192/256M` & jemalloc `narenas:1,tcache_max:4096` + `4MB` Socket / `swappiness=10` + 停空转 `ttyd`/删 `ovpn`/精简 Tailscale 核心（保留依赖）** |
+| **512MB 内存工程与透明代理** | 未集成 Honk eBPF/BTF；无 cgroup/jemalloc 精细治理，高负载易触发 ZRAM 换页抖动或常驻冗余组件吃内存 | **原生 `Honk` eBPF + 父/子 cgroup `high=max / max=288M` & jemalloc `narenas:1,tcache_max:4096` + `4MB` Socket / `swappiness=10` + 停空转 `ttyd`/删 `ovpn`/精简 Tailscale 核心（保留依赖）** |
 | **IPTV 1302 与组播代理** | 无单线复用网桥 FDB 防翻转与 `br-iptv` 代理开箱支持 | **`patches/03` 关闭组播口学习 + BNG MAC 静态固化 + 预置 `br-iptv` & `rtp2httpd`（4MB UDP 缓冲）** |
 | **LuCI 主题与运维观测** | 默认 Bootstrap 主题，缺 AN7581 NPU / HQoS / 三温与多核 CPU 遥测 | **默认 MaoFan `v1.3.0`（含 `maofan-stun` 与 `patches/06`）+ `Vantage`/`Footstrap` + NPU / 三温 / 4 核 CPU 看板** |
 | **CI 构建流水线** | 独立 Release 构建，未聚合三合一构建缓存，全架构编译 host Rust 极慢且受 `ci-llvm` 404 影响 | **`.ccache` + `staging_dir/host*` + `tool*` 三合一缓存轮转 + Rust `download-ci-llvm=false` & `AArch64;X86` 裁剪（冷编提速 ~75%）+ 全 12 款镜像归档** |
@@ -80,7 +80,7 @@
 * **多机型 USB 供电兜底**：内置 `kmod-regulator-userspace-consumer=y`，防止 Nokia XG-040G-MD 等使用 `regulator-output` 的机型在开机 ~34s 内核 regulator 清理阶段意外断电。
 * **Honk eBPF、512MB 内存精细治理与轻量 VPN 依赖**：
   * 内核开启 `DEBUG_INFO_BTF`、`KPROBES`、`BPF_EVENTS`、`nfnetlink_queue`、`veth`，原生集成 `honk`、`luci-app-honk` 与 `/usr/libexec/honk-ppe-gate.sh`（按 mark 门控防止劫持流被 PPE 误接管）；
-  * **512MB 内存工程优化**：在 `honk.init` 与 `ponwrt-net-tuning.sh` 中将 `honk` 父+子 cgroup 统一放宽至 `192 MiB / 256 MiB`（消除旧版 `128 MiB` 子 cgroup 限流墙引发的 ZRAM 狂换页抖动），并将 `honk-core` jemalloc 参数收紧为 `narenas:1,tcache_max:4096`（抑制多线程内存碎片滞留与定时 reload 膨胀）；默认停用空转的 `ttyd` 开机自启（保留 LuCI 入口按需开启）、关闭闲置 `kmod-ovpn-backports`，并移除预装的 `tailscale` 核心与 LuCI（完整保留 `kmod-tun`/`ca-bundle`/`ip-full`/`nftables-json`、`firewall4` TUN 流表排除与 `tailscale0` 调优护栏，按需 `apk add tailscale` 即装即用）；
+  * **512MB 内存工程优化**：在 `honk.init` 与 `ponwrt-net-tuning.sh` 中将 `honk` 父+子 cgroup 统一设为 `memory.high=max`、`memory.max=288 MiB`（彻底取消软限流引起的 ZRAM 换页抖动，同时保留硬 OOM 保险丝防拖垮整机），并将 `honk-core` jemalloc 参数收紧为 `narenas:1,tcache_max:4096`（抑制多线程内存碎片滞留与定时 reload 膨胀）；默认停用空转的 `ttyd` 开机自启（保留 LuCI 入口按需开启）、关闭闲置 `kmod-ovpn-backports`，并移除预装的 `tailscale` 核心与 LuCI（完整保留 `kmod-tun`/`ca-bundle`/`ip-full`/`nftables-json`、`firewall4` TUN 流表排除与 `tailscale0` 调优护栏，按需 `apk add tailscale` 即装即用）；
   * 预装 `ddns-scripts-cloudflare`、`zram-swap` (`lzo-rle`)；网络栈采用 `4MB`（`4194304`）Socket 缓冲上限（放行 `rtp2httpd` 4MB UDP 缓冲并抑制 4K 代理突发膨胀）、`vm.swappiness=10`、`bbr + fq_codel`、`netdev_max_backlog=4096`、`nf_conntrack_max=32768` + `nf_conntrack_tcp_be_liberal=1`、SSDP/WSD 组播幂等 `NOTRACK`、禁用 `br-lan` IGMP Snooping 保护 mDNS/HomeKit、局域网 NTP 重定向与 SoC 满频 `performance` (1.2GHz) 调度。
 
 ### 4. IPTV 1302 根治与 `rtp2httpd` 代理
