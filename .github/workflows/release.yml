@@ -83,10 +83,10 @@ jobs:
 
       - name: Configure ${{ matrix.target }}
         run: |
-          ./scripts/kconfig.pl + \
+          printf 'CONFIG_DEVEL=y\nCONFIG_CCACHE=y\n' > .config.ci
+          ./scripts/kconfig.pl + + \
             "configs/${{ matrix.target }}.config" \
-            configs/release.config > .config
-          echo 'CONFIG_CCACHE=y' >> .config
+            configs/release.config .config.ci > .config
           make defconfig
 
       - name: Cache compiler output
