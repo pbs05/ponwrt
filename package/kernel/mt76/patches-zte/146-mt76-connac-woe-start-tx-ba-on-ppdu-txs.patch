@@ -1,0 +1,56 @@
+From: czghzh <czghzh@users.noreply.github.com>
+Subject: [PATCH] mt76: connac: start TX BA sessions for WOE-offloaded QoS TIDs
+
+With ZX279132/ZX279133 WOE hardware offload, downstream flows carrying
+non-zero DSCP (mapped to non-zero 802.11e TIDs) can bypass CPU software TX
+completely, leaving mt76_connac2_tx_check_aggr() never invoked for those TIDs
+and forcing MT7916 to send single-MPDU frames.
+
+Start TX BA negotiation proactively on all 8 QoS TIDs (0..7) in
+mt7915_net_fill_forward_path() for ZX_WOE paths, and on any missing TID
+reported via PPDU-based TXS in mt76_connac2_mac_fill_txs().
+
+Signed-off-by: czghzh <czghzh@users.noreply.github.com>
+---
+--- a/mt76_connac_mac.c
++++ b/mt76_connac_mac.c
+@@ -658,7 +658,16 @@ bool mt76_connac2_mac_fill_txs(struct mt
+ 			sta = container_of((void *)wcid, struct ieee80211_sta,
+ 					   drv_priv);
+ 			tid = FIELD_GET(MT_TXS0_TID, txs);
+ 
++			if (unlikely(!test_bit(tid, &wcid->ampdu_state)) &&
++			    sta->wme &&
++			    (sta->deflink.ht_cap.ht_supported ||
++			     sta->deflink.he_cap.has_he) &&
++			    !test_and_set_bit(tid, &wcid->ampdu_state)) {
++				if (ieee80211_start_tx_ba_session(sta, tid, 0))
++					clear_bit(tid, &wcid->ampdu_state);
++			}
++
+ 			ieee80211_refresh_tx_agg_session_timer(sta, tid);
+ 		}
+ 	}
+--- a/mt7915/main.c
++++ b/mt7915/main.c
+@@ -2055,6 +2055,20 @@ mt7915_net_fill_forward_path(struct ieee
+ 		if (msta->wcid.idx > MT7915_WTBL_STA)
+ 			return -EIO;
+ 
++		if (sta->wme &&
++		    (sta->deflink.ht_cap.ht_supported ||
++		     sta->deflink.he_cap.has_he)) {
++			u8 tid;
++
++			for (tid = 0; tid < IEEE80211_NUM_UPS; tid++) {
++				if (test_bit(tid, &msta->wcid.ampdu_state) ||
++				    test_and_set_bit(tid, &msta->wcid.ampdu_state))
++					continue;
++				if (ieee80211_start_tx_ba_session(sta, tid, 0))
++					clear_bit(tid, &msta->wcid.ampdu_state);
++			}
++		}
++
+ 		path->type = DEV_PATH_MTK_WDMA;
+ 		path->dev = ctx->dev;
+ 		path->mtk_wdma.wdma_idx = 0;
