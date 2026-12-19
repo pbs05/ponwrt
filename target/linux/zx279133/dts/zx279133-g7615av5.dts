@@ -1,0 +1,410 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+/dts-v1/;
+
+#include "zx279133.dtsi"
+#include <dt-bindings/gpio/gpio.h>
+#include <dt-bindings/input/input.h>
+#include <dt-bindings/leds/common.h>
+
+/ {
+	model = "ZTE ZXHN G7615AV5";
+	compatible = "zte,g7615av5", "zte,zx279133";
+
+	aliases {
+		serial0 = &uart0;
+		i2c0 = &i2c0;
+		i2c1 = &i2c1;
+		led-boot = &led_power;
+		led-failsafe = &led_power_r;
+		led-running = &led_power;
+		led-upgrade = &led_power_r;
+	};
+
+	chosen {
+		stdout-path = "serial0:115200n8";
+		bootargs = "console=ttyAMA0,115200n8 earlycon=zteuart,mmio32,0x10d0d000";
+	};
+
+	memory@80000000 {
+		device_type = "memory";
+		reg = <0x0 0x80000000 0x0 0x20000000>;
+	};
+
+	reserved-memory {
+		#address-cells = <2>;
+		#size-cells = <2>;
+		ranges;
+
+		woe_rsv: woe-ddr@9a000000 {
+			reg = <0x0 0x9a000000 0x0 0x02000000>;
+			no-map;
+		};
+
+		idm_rsv: idm-dma@9c000000 {
+			compatible = "shared-dma-pool";
+			reg = <0x0 0x9c000000 0x0 0x01000000>;
+			reusable;
+		};
+
+		patch_rsv: patch@9ff70000 {
+			reg = <0x0 0x9ff70000 0x0 0x00090000>;
+			no-map;
+		};
+	};
+
+	sr_gpio: gpio-expander {
+		compatible = "zte,zx-shift-gpio";
+		gpio-controller;
+		#gpio-cells = <2>;
+		data-gpios = <&gpio0 23 GPIO_ACTIVE_HIGH>;
+		clk-gpios = <&gpio0 26 GPIO_ACTIVE_HIGH>;
+		latch-gpios = <&gpio0 27 GPIO_ACTIVE_HIGH>;
+		reset-gpios = <&gpio0 28 GPIO_ACTIVE_HIGH>;
+	};
+
+	leds {
+		compatible = "gpio-leds";
+
+		led_power: led-power {
+			color = <LED_COLOR_ID_GREEN>;
+			function = LED_FUNCTION_POWER;
+			gpios = <&gpio0 49 GPIO_ACTIVE_LOW>;
+			default-state = "on";
+		};
+
+		led_power_r: led-power-red {
+			color = <LED_COLOR_ID_RED>;
+			function = LED_FUNCTION_POWER;
+			gpios = <&gpio0 50 GPIO_ACTIVE_LOW>;
+		};
+
+		led_usb: led-usb {
+			color = <LED_COLOR_ID_GREEN>;
+			function = LED_FUNCTION_USB;
+			gpios = <&sr_gpio 0 GPIO_ACTIVE_LOW>;
+		};
+
+		led_wps: led-wps {
+			color = <LED_COLOR_ID_GREEN>;
+			function = LED_FUNCTION_WPS;
+			gpios = <&sr_gpio 1 GPIO_ACTIVE_LOW>;
+		};
+
+		led_wlan: led-wlan {
+			color = <LED_COLOR_ID_WHITE>;
+			function = LED_FUNCTION_WLAN;
+			gpios = <&sr_gpio 2 GPIO_ACTIVE_LOW>;
+		};
+
+		led_lan4: led-lan4 {
+			color = <LED_COLOR_ID_GREEN>;
+			function = LED_FUNCTION_LAN;
+			function-enumerator = <4>;
+			gpios = <&sr_gpio 3 GPIO_ACTIVE_LOW>;
+		};
+
+		led_phone: led-phone {
+			color = <LED_COLOR_ID_GREEN>;
+			function = "phone";
+			gpios = <&sr_gpio 4 GPIO_ACTIVE_LOW>;
+		};
+
+		led_lan3: led-lan3 {
+			color = <LED_COLOR_ID_GREEN>;
+			function = LED_FUNCTION_LAN;
+			function-enumerator = <3>;
+			gpios = <&sr_gpio 5 GPIO_ACTIVE_LOW>;
+		};
+
+		led_pon: led-pon {
+			color = <LED_COLOR_ID_GREEN>;
+			function = "pon";
+			gpios = <&sr_gpio 8 GPIO_ACTIVE_LOW>;
+			linux,default-trigger = "pon0-registration";
+		};
+
+		led_los: led-los {
+			color = <LED_COLOR_ID_RED>;
+			function = "los";
+			gpios = <&sr_gpio 9 GPIO_ACTIVE_LOW>;
+			linux,default-trigger = "pon0-los";
+		};
+
+		led_wan: led-wan {
+			color = <LED_COLOR_ID_GREEN>;
+			function = LED_FUNCTION_WAN;
+			gpios = <&sr_gpio 10 GPIO_ACTIVE_LOW>;
+			linux,default-trigger = "pon0-online";
+		};
+
+		led_olt: led-olt {
+			color = <LED_COLOR_ID_GREEN>;
+			function = "olt";
+			gpios = <&sr_gpio 11 GPIO_ACTIVE_LOW>;
+		};
+
+		led_lan1: led-lan1 {
+			color = <LED_COLOR_ID_GREEN>;
+			function = LED_FUNCTION_LAN;
+			function-enumerator = <1>;
+			gpios = <&sr_gpio 12 GPIO_ACTIVE_LOW>;
+		};
+
+		led_lan2: led-lan2 {
+			color = <LED_COLOR_ID_GREEN>;
+			function = LED_FUNCTION_LAN;
+			function-enumerator = <2>;
+			gpios = <&sr_gpio 13 GPIO_ACTIVE_LOW>;
+		};
+	};
+
+	keys {
+		compatible = "gpio-keys-polled";
+		poll-interval = <20>;
+
+		reset {
+			label = "reset";
+			linux,code = <KEY_RESTART>;
+			gpios = <&gpio0 25 GPIO_ACTIVE_LOW>;
+			debounce-interval = <60>;
+		};
+
+		wps {
+			label = "wps";
+			linux,code = <KEY_WPS_BUTTON>;
+			gpios = <&gpio0 47 GPIO_ACTIVE_LOW>;
+			debounce-interval = <60>;
+		};
+
+		wlan {
+			label = "wlan";
+			linux,code = <KEY_RFKILL>;
+			gpios = <&gpio0 48 GPIO_ACTIVE_LOW>;
+			debounce-interval = <60>;
+		};
+	};
+};
+
+&uart0 {
+	status = "okay";
+};
+
+&gpio0 {
+	zte,pinmux-init = <0x2000c8e3 0x012db018 0x00fc17ea
+			   0x5569b6db 0x00000f05 0x000000fb>;
+};
+
+&i2c0 {
+	status = "okay";
+
+	pon_bosa: pon-frontend@51 {
+		compatible = "semtech,gn28l95";
+		reg = <0x51>;
+		bob-en-gpios = <&gpio0 36 GPIO_ACTIVE_HIGH>;
+		reset-gpios = <&chip201_gpio 6 GPIO_ACTIVE_LOW>;
+		tx-power-gpios = <&gpio0 34 GPIO_ACTIVE_LOW>;
+		rx-sd-gpios = <&gpio0 33 GPIO_ACTIVE_HIGH>;
+		rx-los-gpios = <&gpio0 68 GPIO_ACTIVE_HIGH>;
+		ben-gpios = <&gpio0 31 GPIO_ACTIVE_HIGH>;
+	};
+};
+
+&pon {
+	pon-frontend = <&pon_bosa>;
+	status = "okay";
+};
+
+&i2c1 {
+	status = "okay";
+};
+
+&usb0 {
+	status = "okay";
+};
+
+&usb1 {
+	status = "okay";
+};
+
+&eth {
+	status = "okay";
+	memory-region = <&idm_rsv>, <&woe_rsv>;
+	phy-reset-gpios = <&gpio0 16 GPIO_ACTIVE_LOW>;
+	chip201-reset-gpios = <&gpio0 35 GPIO_ACTIVE_LOW>;
+
+	chip201_gpio: gpio-controller {
+		gpio-controller;
+		#gpio-cells = <2>;
+	};
+
+	mdio {
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		phy_2p5g: ethernet-phy@1 {
+			compatible = "ethernet-phy-ieee802.3-c22";
+			reg = <1>;
+		};
+
+		gephy1: ethernet-phy@b {
+			compatible = "ethernet-phy-ieee802.3-c22";
+			reg = <11>;
+		};
+
+		gephy2: ethernet-phy@c {
+			compatible = "ethernet-phy-ieee802.3-c22";
+			reg = <12>;
+		};
+
+		gephy3: ethernet-phy@d {
+			compatible = "ethernet-phy-ieee802.3-c22";
+			reg = <13>;
+		};
+	};
+
+	ports {
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		port@0 {
+			reg = <0>;
+			label = "lan1";
+			phy-mode = "2500base-x";
+			phy-handle = <&phy_2p5g>;
+			zte,np-port = <5>;
+			zte,mac-id = <0>;
+			zte,is-xmac;
+			zte,miniolt-tpid = <0x0703>;
+		};
+
+		port@1 {
+			reg = <1>;
+			label = "lan2";
+			phy-mode = "gmii";
+			phy-handle = <&gephy1>;
+			zte,np-port = <2>;
+			zte,mac-id = <1>;
+		};
+
+		port@2 {
+			reg = <2>;
+			label = "lan3";
+			phy-mode = "gmii";
+			phy-handle = <&gephy2>;
+			zte,np-port = <3>;
+			zte,mac-id = <2>;
+		};
+
+		port@3 {
+			reg = <3>;
+			label = "lan4";
+			phy-mode = "gmii";
+			phy-handle = <&gephy3>;
+			zte,np-port = <4>;
+			zte,mac-id = <3>;
+		};
+	};
+};
+
+&pcie0 {
+	wifi-3v3-gpios = <&gpio0 21 GPIO_ACTIVE_HIGH>;
+	wifi-1v8-gpios = <&gpio0 20 GPIO_ACTIVE_HIGH>;
+	wifi-1v0-gpios = <&gpio0 37 GPIO_ACTIVE_HIGH>;
+	reset-gpios = <&gpio0 38 GPIO_ACTIVE_LOW>;
+	status = "okay";
+
+	pcie@0,0 {
+		device_type = "pci";
+		#address-cells = <3>;
+		#size-cells = <2>;
+		ranges;
+		reg = <0x0000 0 0 0 0>;
+
+		wifi@0,0 {
+			compatible = "mediatek,mt76";
+			reg = <0x0000 0 0 0 0>;
+		};
+	};
+};
+
+&pcie1 {
+	status = "okay";
+
+	pcie@0,0 {
+		device_type = "pci";
+		#address-cells = <3>;
+		#size-cells = <2>;
+		ranges;
+		reg = <0x0000 0 0 0 0>;
+
+		wifi@0,0 {
+			compatible = "mediatek,mt76";
+			reg = <0x0000 0 0 0 0>;
+		};
+	};
+};
+
+&spifc {
+	status = "okay";
+
+	flash@0 {
+		compatible = "spi-nand";
+		reg = <0>;
+		spi-max-frequency = <100000000>;
+		spi-rx-bus-width = <1>;
+		spi-tx-bus-width = <1>;
+
+		partitions {
+			compatible = "fixed-partitions";
+			#address-cells = <1>;
+			#size-cells = <1>;
+
+			partition@0 {
+				label = "u-boot";
+				reg = <0x00000000 0x00300000>;
+				read-only;
+			};
+
+			partition@300000 {
+				label = "others";
+				reg = <0x00300000 0x00200000>;
+				read-only;
+			};
+
+			partition@500000 {
+				label = "parameter tags";
+				reg = <0x00500000 0x00200000>;
+				read-only;
+			};
+
+			partition@700000 {
+				label = "wlan";
+				reg = <0x00700000 0x00200000>;
+				read-only;
+			};
+
+			partition@900000 {
+				label = "usercfg";
+				reg = <0x00900000 0x00800000>;
+				read-only;
+			};
+
+			partition@1100000 {
+				label = "middle";
+				reg = <0x01100000 0x00600000>;
+			};
+
+			partition@1700000 {
+				label = "kernel1";
+				reg = <0x01700000 0x03000000>;
+				read-only;
+			};
+
+			partition@4700000 {
+				label = "kernel2";
+				reg = <0x04700000 0x0b900000>;
+				compatible = "linux,ubi";
+			};
+		};
+	};
+};

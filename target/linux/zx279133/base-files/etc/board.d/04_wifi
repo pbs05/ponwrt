@@ -1,0 +1,20 @@
+#
+# Copyright (C) 2026 OpenWrt.org
+#
+
+. /lib/functions/uci-defaults.sh
+
+board_config_update
+
+case "$(board_name)" in
+zte,g7611v2|\
+zte,g7615av5)
+	ucidef_set_country CN
+	ucidef_set_wireless 2g 'PonWrt-2.4G' none
+	ucidef_set_wireless 5g 'PonWrt-5G' none
+	;;
+esac
+
+board_config_flush
+
+exit 0
