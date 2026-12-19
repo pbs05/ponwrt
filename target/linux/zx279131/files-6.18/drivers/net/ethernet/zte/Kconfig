@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: GPL-2.0-only
+config NET_VENDOR_ZTE
+	bool "ZTE devices"
+	default y
+	help
+	  If you have a network (Ethernet) card belonging to this class, say Y.
+
+if NET_VENDOR_ZTE
+
+config ZX279131_ETH
+	bool "ZTE ZX279131 PP/Switch/MDIO Ethernet support"
+	depends on ARM64 || COMPILE_TEST
+	select PHYLIB
+	default y
+	help
+	  Enables wired Ethernet support via the PP, Switch, SMAC, and MDIO
+	  blocks on the ZTE ZX279131 SoC.
+
+endif # NET_VENDOR_ZTE

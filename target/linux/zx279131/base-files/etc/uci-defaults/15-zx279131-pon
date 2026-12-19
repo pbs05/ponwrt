@@ -1,0 +1,27 @@
+#!/bin/sh
+
+. /lib/functions.sh
+
+uci -q get pon.line0 >/dev/null || exit 0
+
+mode=$(uci -q get pon.line0.mode)
+[ -n "$mode" ] || uci -q set pon.line0.mode='xgpon'
+
+case "$(board_name)" in
+zte,f7610m0)
+	def_equip='F7610M0'
+	;;
+*)
+	def_equip='F7610U'
+	;;
+esac
+
+equip=$(uci -q get pon.line0_omci.equipment_id)
+[ -n "$equip" ] || uci -q set pon.line0_omci.equipment_id="$def_equip"
+
+omcc=$(uci -q get pon.line0_omci.omcc_version)
+[ -n "$omcc" ] || uci -q set pon.line0_omci.omcc_version='0xb0'
+
+uci -q commit pon
+
+exit 0

@@ -1,0 +1,23 @@
+--- a/drivers/gpio/Kconfig
++++ b/drivers/gpio/Kconfig
+@@ -870,6 +870,13 @@ config GPIO_ZYNQ
+ 	help
+ 	  Say yes here to support Xilinx Zynq GPIO controller.
+ 
++config GPIO_ZX279131
++	bool "ZTE ZX279131 GPIO support"
++	depends on OF
++	select GPIOLIB_IRQCHIP
++	help
++	  Say yes here to support the ZTE ZX279131 SoC GPIO controller.
++
+ config GPIO_ZYNQMP_MODEPIN
+ 	tristate "ZynqMP ps-mode pin GPIO configuration driver"
+ 	depends on ZYNQMP_FIRMWARE || COMPILE_TEST
+--- a/drivers/gpio/Makefile
++++ b/drivers/gpio/Makefile
+@@ -218,3 +218,4 @@ obj-$(CONFIG_GPIO_XTENSA)		+= gpio-xtensa.o
+ obj-$(CONFIG_GPIO_ZEVIO)		+= gpio-zevio.o
+ obj-$(CONFIG_GPIO_ZYNQ)			+= gpio-zynq.o
+ obj-$(CONFIG_GPIO_ZYNQMP_MODEPIN)	+= gpio-zynqmp-modepin.o
++obj-$(CONFIG_GPIO_ZX279131)		+= gpio-zx279131.o

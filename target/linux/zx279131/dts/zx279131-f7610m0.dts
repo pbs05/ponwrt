@@ -1,0 +1,270 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+/dts-v1/;
+
+#include "zx279131.dtsi"
+#include <dt-bindings/gpio/gpio.h>
+#include <dt-bindings/input/input.h>
+#include <dt-bindings/leds/common.h>
+
+/ {
+	model = "ZTE F7610M0";
+	compatible = "zte,f7610m0", "zte,zx279131";
+
+	aliases {
+		serial0 = &uart0;
+		i2c0 = &i2c0;
+		led-boot = &led_power;
+		led-failsafe = &led_los;
+		led-running = &led_power;
+		led-upgrade = &led_power;
+	};
+
+	chosen {
+		stdout-path = "serial0:115200n8";
+		bootargs = "console=ttyAMA0,115200n8 earlycon=zteuart,mmio32,0x10d0d000";
+	};
+
+	memory@80000000 {
+		device_type = "memory";
+		reg = <0x0 0x80000000 0x0 0x20000000>;
+	};
+
+	reserved-memory {
+		#address-cells = <2>;
+		#size-cells = <2>;
+		ranges;
+
+		pp_pool: pp-pool@9cc00000 {
+			reg = <0x0 0x9cc00000 0x0 0x01900000>;
+		};
+
+		pp_rings: pp-rings@9e500000 {
+			reg = <0x0 0x9e500000 0x0 0x00300000>;
+			no-map;
+		};
+	};
+
+	leds {
+		compatible = "gpio-leds";
+
+		led_power: led-power {
+			color = <LED_COLOR_ID_GREEN>;
+			function = LED_FUNCTION_POWER;
+			gpios = <&gpio0 52 GPIO_ACTIVE_LOW>;
+			default-state = "on";
+		};
+
+		led_pon: led-pon {
+			color = <LED_COLOR_ID_GREEN>;
+			function = "pon";
+			gpios = <&gpio0 75 GPIO_ACTIVE_LOW>;
+			linux,default-trigger = "pon0-registration";
+		};
+
+		led_los: led-los {
+			color = <LED_COLOR_ID_RED>;
+			function = LED_FUNCTION_FAULT;
+			gpios = <&gpio0 21 GPIO_ACTIVE_LOW>;
+			linux,default-trigger = "pon0-los";
+		};
+
+		led_wan: led-wan {
+			color = <LED_COLOR_ID_GREEN>;
+			function = LED_FUNCTION_WAN;
+			gpios = <&gpio0 51 GPIO_ACTIVE_LOW>;
+			linux,default-trigger = "pon0-online";
+		};
+
+		led_wlan: led-wlan {
+			color = <LED_COLOR_ID_GREEN>;
+			function = LED_FUNCTION_WLAN;
+			gpios = <&gpio0 49 GPIO_ACTIVE_LOW>;
+		};
+
+		led_wps: led-wps {
+			color = <LED_COLOR_ID_GREEN>;
+			function = LED_FUNCTION_WPS;
+			gpios = <&gpio0 18 GPIO_ACTIVE_LOW>;
+		};
+
+		led_usb1: led-usb1 {
+			color = <LED_COLOR_ID_GREEN>;
+			function = LED_FUNCTION_USB;
+			function-enumerator = <1>;
+			gpios = <&gpio0 9 GPIO_ACTIVE_LOW>;
+			linux,default-trigger = "usbport";
+			trigger-sources = <&usb3_port1>;
+		};
+
+		led_usb2: led-usb2 {
+			color = <LED_COLOR_ID_GREEN>;
+			function = LED_FUNCTION_USB;
+			function-enumerator = <2>;
+			gpios = <&gpio0 6 GPIO_ACTIVE_LOW>;
+			linux,default-trigger = "usbport";
+			trigger-sources = <&usb2_port1>;
+		};
+	};
+
+	keys {
+		compatible = "gpio-keys-polled";
+		poll-interval = <20>;
+
+		reset {
+			label = "reset";
+			linux,code = <KEY_RESTART>;
+			gpios = <&gpio0 44 GPIO_ACTIVE_LOW>;
+			debounce-interval = <60>;
+		};
+
+		wlan {
+			label = "wlan";
+			linux,code = <KEY_RFKILL>;
+			gpios = <&gpio0 40 GPIO_ACTIVE_LOW>;
+			debounce-interval = <60>;
+		};
+
+		led {
+			label = "lights_toggle";
+			linux,code = <KEY_LIGHTS_TOGGLE>;
+			gpios = <&gpio0 42 GPIO_ACTIVE_LOW>;
+			debounce-interval = <60>;
+		};
+	};
+};
+
+&uart0 {
+	status = "okay";
+};
+
+&usb3 {
+	status = "okay";
+};
+
+&usb2 {
+	zte,phy-tx-tune = <5>;
+	status = "okay";
+};
+
+&i2c0 {
+	status = "okay";
+
+	pon_bosa: pon-frontend@51 {
+		compatible = "semtech,gn28l97", "semtech,gn28l96";
+		reg = <0x51>;
+		rx-los-gpios = <&gpio0 47 GPIO_ACTIVE_HIGH>;
+		tx-power-gpios = <&gpio0 48 GPIO_ACTIVE_LOW>;
+		ben-gpios = <&gpio0 45 GPIO_ACTIVE_HIGH>;
+	};
+};
+
+&pon {
+	pon-frontend = <&pon_bosa>;
+	status = "okay";
+};
+
+&eth0 {
+	memory-region = <&pp_pool>, <&pp_rings>;
+	status = "okay";
+};
+
+&pcie0 {
+	status = "okay";
+
+	pcie@0,0 {
+		device_type = "pci";
+		#address-cells = <3>;
+		#size-cells = <2>;
+		ranges;
+		reg = <0x0000 0 0 0 0>;
+
+		wifi@0,0 {
+			compatible = "mediatek,mt76";
+			reg = <0x0000 0 0 0 0>;
+		};
+	};
+};
+
+&pcie1 {
+	status = "okay";
+
+	pcie@0,0 {
+		device_type = "pci";
+		#address-cells = <3>;
+		#size-cells = <2>;
+		ranges;
+		reg = <0x0000 0 0 0 0>;
+
+		wifi@0,0 {
+			compatible = "mediatek,mt76";
+			reg = <0x0000 0 0 0 0>;
+		};
+	};
+};
+
+&spifc {
+	status = "okay";
+
+	flash@0 {
+		compatible = "spi-nand";
+		reg = <0>;
+		spi-max-frequency = <25000000>;
+		spi-rx-bus-width = <2>;
+		spi-tx-bus-width = <1>;
+
+		partitions {
+			compatible = "fixed-partitions";
+			#address-cells = <1>;
+			#size-cells = <1>;
+
+			partition@0 {
+				label = "bootrom";
+				reg = <0x00000000 0x00020000>;
+				read-only;
+			};
+
+			partition@20000 {
+				label = "u-boot";
+				reg = <0x00020000 0x000e0000>;
+				read-only;
+			};
+
+			partition@100000 {
+				label = "others";
+				reg = <0x00100000 0x00080000>;
+			};
+
+			partition@180000 {
+				label = "parameter_tags";
+				reg = <0x00180000 0x00100000>;
+			};
+
+			partition@280000 {
+				label = "wlan";
+				reg = <0x00280000 0x00100000>;
+			};
+
+			partition@380000 {
+				label = "usercfg";
+				reg = <0x00380000 0x00200000>;
+			};
+
+			partition@580000 {
+				label = "middle";
+				reg = <0x00580000 0x00100000>;
+			};
+
+			partition@680000 {
+				label = "kernel1";
+				reg = <0x00680000 0x02300000>;
+				read-only;
+			};
+
+			partition@3680000 {
+				label = "kernel2";
+				reg = <0x03680000 0x0c980000>;
+				compatible = "linux,ubi";
+			};
+		};
+	};
+};

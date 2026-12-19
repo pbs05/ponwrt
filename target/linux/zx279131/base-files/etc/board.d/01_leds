@@ -1,0 +1,16 @@
+#!/bin/sh
+
+. /lib/functions/uci-defaults.sh
+
+board_config_update
+
+case "$(board_name)" in
+zte,f7610m0|\
+zte,f7610u)
+	ucidef_set_led_netdev "wlan" "WLAN" "green:wlan" "phy1-ap0" "link tx rx"
+	;;
+esac
+
+board_config_flush
+
+exit 0
