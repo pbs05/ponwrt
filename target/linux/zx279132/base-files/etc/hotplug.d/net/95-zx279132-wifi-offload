@@ -1,0 +1,11 @@
+#!/bin/sh
+
+case "$ACTION" in
+	add)
+		case "$INTERFACE" in
+			phy*-ap*|wlan*)
+				( sleep 2; [ -x /sbin/fw4 ] && fw4 reload >/dev/null 2>&1 ) &
+				;;
+		esac
+		;;
+esac

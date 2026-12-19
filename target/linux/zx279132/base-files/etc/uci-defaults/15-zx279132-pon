@@ -1,0 +1,38 @@
+#!/bin/sh
+
+. /lib/functions.sh
+
+uci -q get pon.line0 >/dev/null || exit 0
+
+mode=$(uci -q get pon.line0.mode)
+if [ -z "$mode" ]; then
+	uci -q set pon.line0.mode='xgpon'
+	uci -q set pon.line0.reopen_on_boot='0'
+fi
+
+sn=$(uci -q get pon.line0.serial_number)
+if [ -z "$sn" ] && [ -s /tmp/sysinfo/gpon_sn ]; then
+	sn=$(tr -d '\r\n ' < /tmp/sysinfo/gpon_sn)
+	[ -n "$sn" ] && uci -q set pon.line0.serial_number="$sn"
+fi
+
+equip=$(uci -q get pon.line0_omci.equipment_id)
+if [ -z "$equip" ]; then
+	case "$(board_name)" in
+	zte,hx5-fm1pro)
+		uci -q set pon.line0_omci.equipment_id='HX5-FM1Pro'
+		;;
+	*)
+		uci -q set pon.line0_omci.equipment_id='G7615'
+		;;
+	esac
+fi
+
+omcc=$(uci -q get pon.line0_omci.omcc_version)
+if [ -z "$omcc" ] || [ "$omcc" = '0xb0' ]; then
+	uci -q set pon.line0_omci.omcc_version='0xa2'
+fi
+
+uci -q commit pon
+
+exit 0
