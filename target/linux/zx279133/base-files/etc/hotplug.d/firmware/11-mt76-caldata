@@ -1,0 +1,131 @@
+#!/bin/sh
+
+[ -e "/lib/firmware/$FIRMWARE" ] && exit 0
+
+. /lib/functions.sh
+. /lib/functions/caldata.sh
+. /lib/functions/system.sh
+
+zte_paramtag_parse_hex() {
+	awk '
+	function hbyte(s, p,   a, b) {
+		a = index("0123456789abcdef", substr(s, p, 1)) - 1
+		b = index("0123456789abcdef", substr(s, p + 1, 1)) - 1
+		return (a >= 0 && b >= 0) ? (a * 16 + b) : -1
+	}
+	function hu16le(s, p,   lo, hi) {
+		lo = hbyte(s, p); hi = hbyte(s, p + 2)
+		return (lo >= 0 && hi >= 0) ? (lo + hi * 256) : -1
+	}
+	{
+		s = tolower($0)
+		n = length(s)
+		best = ""
+		off = 1
+		while (1) {
+			idx = index(substr(s, off), "5441474830323031")
+			if (idx == 0) break
+			pos = off + idx - 1 + 40
+			while (pos + 11 <= n) {
+				tag = substr(s, pos, 4)
+				if (tag == "ffff" || tag == "8519") break
+				alen = hu16le(s, pos + 8)
+				if (alen < 0 || alen > 256) break
+				if (tag == "0001" && alen == 6 && pos + 23 <= n) {
+					best = substr(s, pos+12, 2) ":" substr(s, pos+14, 2) ":" \
+					       substr(s, pos+16, 2) ":" substr(s, pos+18, 2) ":" \
+					       substr(s, pos+20, 2) ":" substr(s, pos+22, 2)
+					break
+				}
+				step = int((6 + alen + 3) / 4) * 4
+				if (step <= 0) break
+				pos += step * 2
+			}
+			off = off + idx - 1 + 16
+		}
+		if (best != "") print best
+	}'
+}
+
+zte_paramtag_read_mac() {
+	local mtd_idx mnt mac
+
+	mtd_idx=$(find_mtd_index "parameter tags")
+	[ -n "$mtd_idx" ] || mtd_idx=$(find_mtd_index "parameter-tags")
+	[ -n "$mtd_idx" ] || mtd_idx=$(find_mtd_index "parameter_tags")
+	[ -n "$mtd_idx" ] || return 1
+
+	mnt=$(mktemp -d /tmp/ptag_fw.XXXXXX) || return 1
+	if [ -b "/dev/mtdblock${mtd_idx}" ] && mount -t jffs2 -o ro "/dev/mtdblock${mtd_idx}" "$mnt" 2>/dev/null; then
+		if [ -f "$mnt/paramtag" ]; then
+			mac=$(hexdump -v -e '1/1 "%02x"' "$mnt/paramtag" | zte_paramtag_parse_hex)
+		fi
+		umount "$mnt" 2>/dev/null
+	fi
+	rmdir "$mnt" 2>/dev/null
+
+	if [ -z "$mac" ] && [ -c "/dev/mtd${mtd_idx}" ]; then
+		mac=$(hexdump -v -e '1/1 "%02x"' "/dev/mtd${mtd_idx}" | zte_paramtag_parse_hex)
+	fi
+
+	mac=$(macaddr_canonicalize "$mac")
+	[ -n "$mac" ] && echo "$mac"
+}
+
+[ "$FIRMWARE" = "mediatek/mt7916_eeprom.bin" ] || exit 1
+
+case "$(board_name)" in
+zte,g7611v2|\
+zte,g7615av5)
+	mtd_idx=$(find_mtd_index "wlan")
+	[ -n "$mtd_idx" ] || caldata_die "no wlan mtd partition found"
+
+	mnt=$(mktemp -d /tmp/wlan_fw.XXXXXX) || exit 1
+	tmp_ee=$(mktemp /tmp/mt7916_ee.XXXXXX) || { rmdir "$mnt" 2>/dev/null; exit 1; }
+
+	if ! mount -t jffs2 -o ro "/dev/mtdblock${mtd_idx}" "$mnt" 2>/dev/null; then
+		rm -f "$tmp_ee"
+		rmdir "$mnt" 2>/dev/null
+		caldata_die "failed to mount wlan jffs2"
+	fi
+
+	if [ ! -f "$mnt/caldata" ]; then
+		umount "$mnt" 2>/dev/null
+		rmdir "$mnt" 2>/dev/null
+		rm -f "$tmp_ee"
+		caldata_die "missing /caldata in wlan partition"
+	fi
+
+	dd if="$mnt/caldata" of="$tmp_ee" bs=4096 count=1 2>/dev/null
+	wlan_ptag_mac=""
+	if [ -f "$mnt/paramtag" ]; then
+		wlan_ptag_mac=$(hexdump -v -e '1/1 "%02x"' "$mnt/paramtag" | zte_paramtag_parse_hex)
+	fi
+	umount "$mnt" 2>/dev/null
+	rmdir "$mnt" 2>/dev/null
+
+	if ! caldata_valid "1679" "$tmp_ee"; then
+		rm -f "$tmp_ee"
+		caldata_die "invalid MT7916 eeprom magic in caldata"
+	fi
+
+	lan_mac=$(get_mac_label_json 2>/dev/null)
+	[ -n "$lan_mac" ] || lan_mac=$(zte_paramtag_read_mac)
+	[ -n "$lan_mac" ] || lan_mac=$(macaddr_canonicalize "$wlan_ptag_mac")
+	if [ -n "$lan_mac" ]; then
+		wifi_mac=$(macaddr_add "$lan_mac" 2)
+		[ -n "$wifi_mac" ] && caldata_patch_data "${wifi_mac//:/}" 0x4 "" "$tmp_ee"
+		wifi_mac2=$(macaddr_add "$lan_mac" 3)
+		[ -n "$wifi_mac2" ] && caldata_patch_data "${wifi_mac2//:/}" 0xa "" "$tmp_ee"
+	fi
+
+	mkdir -p /lib/firmware/mediatek
+	mv -f "$tmp_ee" "/lib/firmware/$FIRMWARE"
+	chmod 0644 "/lib/firmware/$FIRMWARE"
+	;;
+*)
+	exit 1
+	;;
+esac
+
+exit 0

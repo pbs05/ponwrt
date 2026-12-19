@@ -1,0 +1,295 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: luci-app-zx279133-hw\n"
+"Last-Translator: czghzh <czghzh@users.noreply.github.com>\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: zh_Hans\n"
+"Language-Team: Chinese (Simplified)\n"
+"MIME-Version: 1.0\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Hardware Status"
+msgstr "硬件状态"
+
+msgid "ZX279133 Hardware Status"
+msgstr "ZX279133 硬件状态"
+
+msgid "Auto refresh: On (3s)"
+msgstr "自动刷新：开 (3s)"
+
+msgid "Auto refresh: Paused"
+msgstr "自动刷新：已暂停"
+
+msgid "Refresh now"
+msgstr "立即刷新"
+
+msgid "Not active"
+msgstr "未激活"
+
+msgid "Unavailable"
+msgstr "不可用"
+
+msgid "No optical signal"
+msgstr "无光信号"
+
+msgid "O5 Online"
+msgstr "O5 在线"
+
+msgid "Signal OK"
+msgstr "光信号正常"
+
+msgid "No CPU core data"
+msgstr "无 CPU 核心数据"
+
+msgid "SoC / CPU Load & Temp"
+msgstr "SoC / CPU 负载与温度"
+
+msgid "Total %d%%"
+msgstr "总 %d%%"
+
+msgid "Sampling..."
+msgstr "采样中..."
+
+msgid "RX Optical Power / Temp"
+msgstr "接收光功率 / 温度"
+
+msgid "SPA Active"
+msgstr "SPA 加速中"
+
+msgid "PPU Ready"
+msgstr "PPU 就绪"
+
+msgid "Disabled"
+msgstr "已禁用"
+
+msgid "Requires debugfs zx279133-np"
+msgstr "需要 debugfs zx279133-np"
+
+msgid "Total ↓ %s · ↑ %s · LAN %s"
+msgstr "累计 ↓ %s · ↑ %s · 内网 %s"
+
+msgid "No NPU core data"
+msgstr "无 NPU 核心数据"
+
+msgid "%d / %d flows"
+msgstr "%d / %d 条流"
+
+msgid "NPU Cores & Flow Offload"
+msgstr "NPU 核心负载与流卸载"
+
+msgid "8× PPU @ %dMHz + 2× WOE v2"
+msgstr "8× PPU @ %dMHz + 2× WOE v2"
+
+msgid "Not detected"
+msgstr "未检测到"
+
+msgid "Physical Memory (%d MB)"
+msgstr "物理内存（%d MB）"
+
+msgid "Physical Memory"
+msgstr "物理内存"
+
+msgid "Reserved %d MiB · Free %d MiB"
+msgstr "保留 %d MiB · 可用 %d MiB"
+
+msgid "Disconnected"
+msgstr "未连接"
+
+msgid "Chip_201 ready (2.5G)"
+msgstr "Chip_201 就绪 (2.5G)"
+
+msgid "No carrier"
+msgstr "无载波"
+
+msgid "Optical"
+msgstr "光口"
+
+msgid "Half"
+msgstr "半双工"
+
+msgid "Full"
+msgstr "全双工"
+
+msgid "Up"
+msgstr "已连接"
+
+msgid "Link Up"
+msgstr "已连接"
+
+msgid "RX"
+msgstr "接收"
+
+msgid "TX"
+msgstr "发送"
+
+msgid "Total RX"
+msgstr "累计 RX"
+
+msgid "Total TX"
+msgstr "累计 TX"
+
+msgid "No physical Ethernet/PON interfaces found."
+msgstr "未检测到物理以太网或 PON 接口。"
+
+msgid "NP Hardware Flow Offload (PPU Fast-L3 + SE_SMMU0 ERAM + SE_STAT + SPA)"
+msgstr "NP 硬件流卸载加速（PPU Fast-L3 + SE_SMMU0 ERAM + SE_STAT + SPA）"
+
+msgid "Cannot read /sys/kernel/debug/zx279133-np/offload. Make sure debugfs is mounted and zx279132_eth is loaded."
+msgstr "无法读取 /sys/kernel/debug/zx279133-np/offload，请确认 debugfs 已挂载且 zx279132_eth 驱动已加载。"
+
+msgid "Off"
+msgstr "关闭"
+
+msgid "Accelerating"
+msgstr "加速中"
+
+msgid "Standby"
+msgstr "待命"
+
+msgid "Total offloaded: %s"
+msgstr "累计硬加速 %s"
+
+msgid "%s · Hit %s"
+msgstr "%s · 命中 %s"
+
+msgid "%s · HW TX %s"
+msgstr "%s · 硬转发 %s"
+
+msgid "NPU Micro-Engine Cores (8× PPU @ %dMHz + 2× WOE v2)"
+msgstr "NPU 多核微引擎负载（8× PPU @ %dMHz 核心 + 2× WOE v2 无线引擎）"
+
+msgid "Dispatch %s · Offload hit %s"
+msgstr "分发 %s · 硬加速命中 %s"
+
+msgid "Chip_201 10G Trunk: %s"
+msgstr "Chip_201 10G 内联总线: %s"
+
+msgid "Chip_201 GPIO Expander: %s"
+msgstr "Chip_201 GPIO 扩展芯片: %s"
+
+msgid "Online"
+msgstr "在线"
+
+msgid "Down"
+msgstr "断开"
+
+msgid "Chip_201: Not detected"
+msgstr "Chip_201: 未检测到"
+
+msgid "SPA Engine"
+msgstr "SPA 引擎"
+
+msgid "PPU Microcode"
+msgstr "PPU 微码"
+
+msgid "%d insns"
+msgstr "%d 条指令"
+
+msgid "ERAM Capacity"
+msgstr "ERAM 容量"
+
+msgid "%d flows (256×8)"
+msgstr "%d 条 (256×8)"
+
+msgid "ERAM Hash Table (256 buckets × 8 ways)"
+msgstr "ERAM 哈希流表（256 桶 × 8 路）"
+
+msgid "%d / %d active"
+msgstr "%d / %d 条活跃"
+
+msgid "Added %s · Deleted %s · Hash full %s"
+msgstr "累计添加 %s · 删除 %s · 哈希满 %s"
+
+msgid "NP Hardware Forwarding (WAN & LAN/Wi-Fi)"
+msgstr "NP 硬件转发统计（WAN 与内网/无线）"
+
+msgid "WAN DN"
+msgstr "WAN 下行"
+
+msgid "WAN UP"
+msgstr "WAN 上行"
+
+msgid "LAN/Wi-Fi"
+msgstr "内网/无线"
+
+msgid "pkts"
+msgstr "包"
+
+msgid "PPU / SE_SMMU0 / Chip_201 Status"
+msgstr "PPU / SE_SMMU0 / Chip_201 状态"
+
+msgid "Lookup: %s · Stat valid: %d"
+msgstr "查表计数: %s · 有效统计槽: %d"
+
+msgid "PPU cnt %s · Drop %s · UOPC data %s"
+msgstr "PPU 计数 %s · 丢包 %s · UOPC 数据 %s"
+
+msgid "Active"
+msgstr "加速中"
+
+msgid "Attached"
+msgstr "已挂载"
+
+msgid "Offline"
+msgstr "未就绪"
+
+msgid "Not attached"
+msgstr "未挂载"
+
+msgid "HW TX %s · CPU %s"
+msgstr "硬转发 %s · 慢路径 %s"
+
+msgid "Tokens freed %s · Kicks %s"
+msgstr "Token 释放 %s · 触发 %s"
+
+msgid "WOE v2 Wi-Fi Hardware Offload (WOE0 2.4G + WOE1 5G + MT7916 WFDMA)"
+msgstr "WOE v2 无线硬件加速（WOE0 2.4G + WOE1 5G + MT7916 WFDMA）"
+
+msgid "Cannot read /sys/kernel/debug/zx279133-np/woe."
+msgstr "无法读取 /sys/kernel/debug/zx279133-np/woe。"
+
+msgid "WOE0 (2.4 GHz · Port 49 · QID 0x187)"
+msgstr "WOE0（2.4 GHz · 端口 49 · QID 0x187）"
+
+msgid "WOE1 (5 GHz · Port 50 · QID 0x189)"
+msgstr "WOE1（5 GHz · 端口 50 · QID 0x189）"
+
+msgid "WOE v2 DDR & TKPLA Token Pool"
+msgstr "WOE v2 DDR 环内存与 TKPLA 令牌池"
+
+msgid "Tokens: WOE0 %s · WOE1 %s"
+msgstr "Token 分配: WOE0 %s · WOE1 %s"
+
+msgid "TKPLA paired %s · Shared IRQ %s · Miss %s"
+msgstr "TKPLA 配对 %s · 共享中断 %s · 失配 %s"
+
+msgid "Physical Network Interfaces & NP Hardware Acceleration"
+msgstr "物理网络接口与 NP 硬件加速引擎"
+
+msgid "8× PPU @ %dMHz + IDM Zero-Copy Wi-Fi"
+msgstr "8× PPU @ %dMHz + IDM 零拷贝无线加速"
+
+msgid "NPU Micro-Engine Cores (8× PPU @ %dMHz + IDM Zero-Copy Wi-Fi)"
+msgstr "NPU 多核微引擎负载（8× PPU @ %dMHz + IDM 零拷贝无线）"
+
+msgid "IDM Zero-Copy Wi-Fi Hardware Offload (NP PPU → IDM PagePool → mac80211 AQL → MT7916)"
+msgstr "IDM 零拷贝无线硬件加速（NP PPU → IDM 页池 → mac80211 AQL → MT7916）"
+
+msgid "IDM0 (2.4 GHz · Zero-Copy PagePool)"
+msgstr "IDM0（2.4 GHz · 零拷贝页池）"
+
+msgid "IDM1 (5 GHz · Zero-Copy PagePool)"
+msgstr "IDM1（5 GHz · 零拷贝页池）"
+
+msgid "TX %s · %s"
+msgstr "已发送 %s · %s"
+
+msgid "IDM PagePool & Direct Fastpath"
+msgstr "IDM 页池与零拷贝直通路径"
+
+msgid "%d pages · %s"
+msgstr "%d 页 · %s"
+
+msgid "Total %s pkts · Drops %s"
+msgstr "累计 %s 包 · 丢包 %s"

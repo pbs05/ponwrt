@@ -1,0 +1,60 @@
+From: Enceka <enceka@yeah.net>
+Subject: [PATCH] bridge: offload hairpin forwarding between stations
+
+dev_fill_bridge_path() rejected every path whose egress port is the
+ingress port. Such paths are valid on a hairpin port: an AP interface
+with client isolation enabled leaves same-BSS unicast to the bridge,
+which forwards it back out of the same port. Bridge flowtables never
+offloaded this station-to-station traffic.
+
+Decide in br_fill_forward_path() instead: return the ingress port only
+when it is in hairpin mode and not isolated, the conditions under which
+the bridge forwards such a frame. Other ports, including the flooding
+case of patch 14, are still rejected.
+
+--- a/net/bridge/br_device.c
++++ b/net/bridge/br_device.c
+@@ -411,6 +411,14 @@
+ 
+ 	dst = READ_ONCE(f->dst);
+ 	if (!dst)
++		return -1;
++
++	/* A frame goes back out of its ingress port only in hairpin mode,
++	 * and never between isolated ports, e.g. between two stations of an
++	 * AP with client isolation, which leaves intra-BSS relay to the bridge.
++	 */
++	if (src && dst == src &&
++	    (!(src->flags & BR_HAIRPIN_MODE) || (src->flags & BR_ISOLATED)))
+ 		return -1;
+ 
+ 	if (br_vlan_fill_forward_path_mode(br, dst, path))
+--- a/net/core/dev.c
++++ b/net/core/dev.c
+@@ -787,7 +787,7 @@
+ int dev_fill_bridge_path(struct net_device_path_ctx *ctx,
+ 			 struct net_device_path_stack *stack)
+ {
+-	const struct net_device *last_dev, *br_dev;
++	const struct net_device *br_dev;
+ 	struct net_device_path *path;
+ 
+ 	stack->num_paths = 0;
+@@ -799,7 +799,6 @@
+ 	if (!br_dev || !br_dev->netdev_ops->ndo_fill_forward_path)
+ 		return -1;
+ 
+-	last_dev = ctx->dev;
+ 	path = dev_fwd_path(stack);
+ 	if (!path)
+ 		return -1;
+@@ -808,7 +807,8 @@
+ 	if (br_dev->netdev_ops->ndo_fill_forward_path(ctx, path) < 0)
+ 		return -1;
+ 
+-	if (!ctx->dev || last_dev == ctx->dev)
++	/* The bridge only returns the ingress port for hairpin forwarding. */
++	if (!ctx->dev)
+ 		return -1;
+ 
+ 	return dev_fill_forward_path_common(ctx, stack);

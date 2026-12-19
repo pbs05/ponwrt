@@ -1,0 +1,7 @@
+#!/bin/sh
+
+uci -q set network.globals.packet_steering='0'
+
+uci -q commit network
+
+exit 0

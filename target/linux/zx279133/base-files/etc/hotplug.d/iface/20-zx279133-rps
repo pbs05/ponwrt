@@ -1,0 +1,9 @@
+#!/bin/sh
+
+case "$ACTION" in
+	ifup|ifupdate)
+		[ -x /etc/init.d/zx279133-smp ] && /etc/init.d/zx279133-smp start >/dev/null 2>&1
+		;;
+esac
+
+exit 0

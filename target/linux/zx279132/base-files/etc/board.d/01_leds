@@ -1,0 +1,20 @@
+#!/bin/sh
+
+. /lib/functions/uci-defaults.sh
+
+board_config_update
+
+case "$(board_name)" in
+zte,g7615-cmcc|\
+zte,g7615-ct|\
+zte,hx5-fm1pro)
+	ucidef_set_led_default "power" "POWER" "green:power" "1"
+	ucidef_set_led_netdev "lan1" "LAN1" "green:lan-1" "lan1" "link tx rx"
+	ucidef_set_led_netdev "wlan" "WLAN" "green:wlan" "phy0-ap0" "link tx rx"
+	ucidef_set_led_usbport "usb" "USB" "green:usb" "usb1-port1" "usb2-port1" "usb3-port1" "usb4-port1"
+	;;
+esac
+
+board_config_flush
+
+exit 0

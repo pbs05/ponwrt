@@ -1,0 +1,215 @@
+msgid ""
+msgstr "Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Hardware Status"
+msgstr ""
+
+msgid "ZX279131 Hardware Status"
+msgstr ""
+
+msgid "Auto refresh: On (3s)"
+msgstr ""
+
+msgid "Auto refresh: Paused"
+msgstr ""
+
+msgid "Refresh now"
+msgstr ""
+
+msgid "Not active"
+msgstr ""
+
+msgid "Unavailable"
+msgstr ""
+
+msgid "No optical signal"
+msgstr ""
+
+msgid "O5 Online"
+msgstr ""
+
+msgid "Signal OK"
+msgstr ""
+
+msgid "No CPU core data"
+msgstr ""
+
+msgid "SoC / CPU Load"
+msgstr ""
+
+msgid "Total %d%%"
+msgstr ""
+
+msgid "Sampling..."
+msgstr ""
+
+msgid "RX Optical Power / Temp"
+msgstr ""
+
+msgid "CLA Active"
+msgstr ""
+
+msgid "Enabled"
+msgstr ""
+
+msgid "Disabled"
+msgstr ""
+
+msgid "PP Hardware Flow Offload"
+msgstr ""
+
+msgid "%d flows"
+msgstr ""
+
+msgid "Not detected"
+msgstr ""
+
+msgid "Total offloaded: %s"
+msgstr ""
+
+msgid "Total ↓ %s · ↑ %s"
+msgstr ""
+
+msgid "DN"
+msgstr ""
+
+msgid "UP"
+msgstr ""
+
+msgid "Requires debugfs zx279131-pp"
+msgstr ""
+
+msgid "Physical Memory (%d MB)"
+msgstr ""
+
+msgid "Physical Memory"
+msgstr ""
+
+msgid "Reserved %d MiB · Free %d MiB"
+msgstr ""
+
+msgid "Disconnected"
+msgstr ""
+
+msgid "No carrier"
+msgstr ""
+
+msgid "Optical"
+msgstr ""
+
+msgid "Half"
+msgstr ""
+
+msgid "Full"
+msgstr ""
+
+msgid "Up"
+msgstr ""
+
+msgid "Link Up"
+msgstr ""
+
+msgid "RX"
+msgstr ""
+
+msgid "TX"
+msgstr ""
+
+msgid "Total RX"
+msgstr ""
+
+msgid "Total TX"
+msgstr ""
+
+msgid "No physical Ethernet/PON interfaces found."
+msgstr ""
+
+msgid "PP Hardware Flow Offload (CLA + UOPC / DOPC + Wi-Fi IDM)"
+msgstr ""
+
+msgid "Cannot read /sys/kernel/debug/zx279131-pp/offload. Make sure debugfs is mounted and zx279131_eth is loaded."
+msgstr ""
+
+msgid "%d flows (SRAM %d + DDR %d / %d)"
+msgstr ""
+
+msgid "%d flows (SRAM %d)"
+msgstr ""
+
+msgid "Bound"
+msgstr ""
+
+msgid "Unbound"
+msgstr ""
+
+msgid "Registered"
+msgstr ""
+
+msgid "Inactive"
+msgstr ""
+
+msgid "No Wi-Fi IDM slots currently bound."
+msgstr ""
+
+msgid "Running"
+msgstr ""
+
+msgid "Idle"
+msgstr ""
+
+msgid "Ext DDR Table"
+msgstr ""
+
+msgid "On"
+msgstr ""
+
+msgid "Off"
+msgstr ""
+
+msgid "Ready"
+msgstr ""
+
+msgid "Active Flow Entries (SRAM / Ext DDR)"
+msgstr ""
+
+msgid "Added %s · Deleted %s · Failed %s"
+msgstr ""
+
+msgid "CLA Hardware Forwarding (UP / DN)"
+msgstr ""
+
+msgid "pkts"
+msgstr ""
+
+msgid "Drops: UP %s / DN %s"
+msgstr ""
+
+msgid "Wi-Fi IDM Offload & BMU Buffer"
+msgstr ""
+
+msgid "UP Wi-Fi flows: %d · BMU free: %s"
+msgstr ""
+
+msgid "IDM RX %s · TX %s pkts · Drops %s"
+msgstr ""
+
+msgid "Expand PP hardware slots & Wi-Fi IDM bindings"
+msgstr ""
+
+msgid "Wi-Fi Slot"
+msgstr ""
+
+msgid "Interface"
+msgstr ""
+
+msgid "PP Port / ESSID"
+msgstr ""
+
+msgid "Indr Binding"
+msgstr ""
+
+msgid "Ingress Hook"
+msgstr ""
+
+msgid "Physical Network Interfaces & PP Hardware Acceleration"
+msgstr ""

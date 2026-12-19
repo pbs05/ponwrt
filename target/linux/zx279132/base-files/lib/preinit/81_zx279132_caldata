@@ -1,0 +1,92 @@
+# SPDX-License-Identifier: GPL-2.0-only
+
+zx279132_parse_gpon_sn() {
+	awk '
+	function hbyte(s, p,   a, b) {
+		a = index("0123456789abcdef", substr(s, p, 1)) - 1
+		b = index("0123456789abcdef", substr(s, p + 1, 1)) - 1
+		return (a >= 0 && b >= 0) ? (a * 16 + b) : -1
+	}
+	function hu16le(s, p,   lo, hi) {
+		lo = hbyte(s, p); hi = hbyte(s, p + 2)
+		return (lo >= 0 && hi >= 0) ? (lo + hi * 256) : -1
+	}
+	function hex_ascii(s, p, count,   i, v, out) {
+		out = ""
+		for (i = 0; i < count; i++) {
+			v = hbyte(s, p + i * 2)
+			if (v == 0)
+				break
+			if (v < 32 || v > 126)
+				return ""
+			out = out sprintf("%c", v)
+		}
+		return out
+	}
+	{
+		s = tolower($0)
+		n = length(s)
+		vid = ""
+		sn = ""
+		off = 1
+		while (1) {
+			idx = index(substr(s, off), "5441474830323031")
+			if (idx == 0)
+				break
+			pos = off + idx - 1 + 40
+			while (pos + 11 <= n) {
+				tag = substr(s, pos, 4)
+				if (tag == "ffff" || tag == "8519")
+					break
+				alen = hu16le(s, pos + 8)
+				if (alen < 0 || alen > 256)
+					break
+				if (tag == "8008" && alen == 4 && pos + 19 <= n)
+					vid = hex_ascii(s, pos + 12, 4)
+				else if (tag == "8108" && alen == 8 && pos + 27 <= n)
+					sn = hex_ascii(s, pos + 12, 8)
+				step = int((6 + alen + 3) / 4) * 4
+				if (step <= 0)
+					break
+				pos += step * 2
+			}
+			off = off + idx - 1 + 16
+		}
+		if (vid == "")
+			vid = "ZTEG"
+		if (vid ~ /^[A-Za-z0-9]{4}$/ && sn ~ /^[0-9A-Fa-f]{8}$/)
+			print vid toupper(sn)
+	}'
+}
+
+zx279132_extract_caldata() {
+	local mtd_idx mnt sn
+
+	mtd_idx=$(awk -F: '/"parameter[ _-]tags"/{gsub("mtd","",$1); print $1; exit}' /proc/mtd 2>/dev/null)
+	[ -n "$mtd_idx" ] || return 0
+	[ -b "/dev/mtdblock${mtd_idx}" ] || return 0
+
+	mnt="/tmp/ptag_ro"
+	mkdir -p "$mnt"
+	if mount -t jffs2 -o ro "/dev/mtdblock${mtd_idx}" "$mnt" 2>/dev/null; then
+		for fw_file in bob_GN28L96_gpon.bin bob_GN28L95_gpon.bin bob_GN25L95_gpon.bin; do
+			if [ -f "$mnt/$fw_file" ] && [ ! -s "/lib/firmware/zte/$fw_file" ]; then
+				mkdir -p /lib/firmware/zte
+				cp -f "$mnt/$fw_file" "/lib/firmware/zte/$fw_file"
+				chmod 0644 "/lib/firmware/zte/$fw_file"
+			fi
+		done
+		if [ -f "$mnt/paramtag" ]; then
+			sn=$(hexdump -v -e '1/1 "%02x"' "$mnt/paramtag" | zx279132_parse_gpon_sn)
+			if [ -n "$sn" ]; then
+				mkdir -p /tmp/sysinfo
+				printf '%s\n' "$sn" > /tmp/sysinfo/gpon_sn
+			fi
+		fi
+		umount "$mnt" 2>/dev/null
+	fi
+	rmdir "$mnt" 2>/dev/null
+}
+
+boot_hook_add initramfs zx279132_extract_caldata
+boot_hook_add preinit_main zx279132_extract_caldata

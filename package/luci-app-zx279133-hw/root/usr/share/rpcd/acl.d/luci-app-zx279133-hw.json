@@ -1,0 +1,10 @@
+{
+	"luci-app-zx279133-hw": {
+		"description": "Grant ubus access to ZX279133 Hardware Status",
+		"read": {
+			"ubus": {
+				"luci.zx279133-hw": [ "status" ]
+			}
+		}
+	}
+}

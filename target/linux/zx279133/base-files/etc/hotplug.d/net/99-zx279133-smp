@@ -1,0 +1,11 @@
+#!/bin/sh
+
+case "$ACTION" in
+	add|move|register)
+		case "$INTERFACE" in
+			phy*|wlan*|ap*)
+				[ -x /etc/init.d/zx279133-smp ] && /etc/init.d/zx279133-smp start
+				;;
+		esac
+		;;
+esac

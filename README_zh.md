@@ -2,7 +2,7 @@
 
 [English](README.md) | 简体中文
 
-PonWrt 基于 [ImmortalWrt](https://github.com/immortalwrt/immortalwrt)，增加了对 Airoha AN7581 和 AN7583 PON 设备的支持。
+PonWrt 基于 [ImmortalWrt](https://github.com/immortalwrt/immortalwrt)，增加了对 Airoha AN7581/AN7583 以及 ZTE ZX279131/ZX279132/ZX279133 PON 设备的支持。
 
 ## ⚠️ 免责声明
 
@@ -32,6 +32,13 @@ PonWrt 是一个用于研究和开发的开源光猫固件项目。
 | AN7583 | FiberHome HG5380A UBI | `fiberhome_hg5380a-ubi` | `bosacal`、`identity` |
 | AN7583 | FiberHome HG5580A UBI | `fiberhome_hg5580a-ubi` | `bosacal`、`identity` |
 | AN7583 | Nokia XG-040G-MF | `nokia_xg-040g-mf`、`nokia_xg-040g-mf-ubi` | `bosa`、`ri` |
+| ZX279131 | ZTE F7610U / F4610U | `zte_f7610u` | `parameter_tags`、`wlan` |
+| ZX279131 | ZTE F7610M0 | `zte_f7610m0` | `parameter_tags`、`wlan` |
+| ZX279132 | ZTE ZXHN G7615 (CMCC) | `zte_g7615-cmcc` | `parameter_tags`、`wlan` |
+| ZX279132 | ZTE ZXHN G7615 (CT) | `zte_g7615-ct` | `parameter_tags`、`wlan` |
+| ZX279132 | ZTE HX5-FM1Pro | `zte_hx5-fm1pro` | `parameter_tags`、`wlan` |
+| ZX279133 | ZTE ZXHN G7611V2 | `zte_g7611v2` | `parameter_tags`、`wlan` |
+| ZX279133 | ZTE ZXHN G7615AV5 | `zte_g7615av5` | `parameter_tags`、`wlan` |
 
 ## 编译
 
@@ -63,6 +70,10 @@ cd ponwrt
 cp configs/an7581.config .config
 #  若目标是 AN7583，改用下面这行：
 cp configs/an7583.config .config
+#  若目标是 ZTE ZX279131 / ZX279132 / ZX279133，改用对应配置：
+# cp configs/zx279131.config .config
+# cp configs/zx279132.config .config
+# cp configs/zx279133.config .config
 
 
 #  开始编译
@@ -71,7 +82,7 @@ make defconfig
 make -j$(nproc)
 ```
 
-固件位于 `bin/targets/airoha/an7581/` 或 `bin/targets/airoha/an7583/`。
+固件位于 `bin/targets/airoha/an7581/`、`bin/targets/airoha/an7583/`、`bin/targets/zx279131/generic/`、`bin/targets/zx279132/generic/` 或 `bin/targets/zx279133/generic/`。
 
 ## 刷入
 

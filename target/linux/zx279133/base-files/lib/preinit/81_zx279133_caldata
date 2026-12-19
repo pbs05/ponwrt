@@ -1,0 +1,184 @@
+# SPDX-License-Identifier: GPL-2.0-only
+
+zx279132_parse_gpon_sn() {
+	awk '
+	function hbyte(s, p,   a, b) {
+		a = index("0123456789abcdef", substr(s, p, 1)) - 1
+		b = index("0123456789abcdef", substr(s, p + 1, 1)) - 1
+		return (a >= 0 && b >= 0) ? (a * 16 + b) : -1
+	}
+	function hu16le(s, p,   lo, hi) {
+		lo = hbyte(s, p); hi = hbyte(s, p + 2)
+		return (lo >= 0 && hi >= 0) ? (lo + hi * 256) : -1
+	}
+	function hex_ascii(s, p, count,   i, v, out) {
+		out = ""
+		for (i = 0; i < count; i++) {
+			v = hbyte(s, p + i * 2)
+			if (v == 0)
+				break
+			if (v < 32 || v > 126)
+				return ""
+			out = out sprintf("%c", v)
+		}
+		return out
+	}
+	{
+		s = tolower($0)
+		n = length(s)
+		vid = ""
+		sn = ""
+		off = 1
+		while (1) {
+			idx = index(substr(s, off), "5441474830323031")
+			if (idx == 0)
+				break
+			pos = off + idx - 1 + 40
+			while (pos + 11 <= n) {
+				tag = substr(s, pos, 4)
+				if (tag == "ffff" || tag == "8519")
+					break
+				alen = hu16le(s, pos + 8)
+				if (alen < 0 || alen > 256)
+					break
+				if (tag == "8008" && alen == 4 && pos + 19 <= n)
+					vid = hex_ascii(s, pos + 12, 4)
+				else if (tag == "8108" && alen == 8 && pos + 27 <= n)
+					sn = hex_ascii(s, pos + 12, 8)
+				step = int((6 + alen + 3) / 4) * 4
+				if (step <= 0)
+					break
+				pos += step * 2
+			}
+			off = off + idx - 1 + 16
+		}
+		if (vid == "")
+			vid = "ZTEG"
+		if (vid ~ /^[A-Za-z0-9]{4}$/ && sn ~ /^[0-9A-Fa-f]{8}$/)
+			print vid toupper(sn)
+	}'
+}
+
+zx279132_parse_lan_mac() {
+	awk '
+	function hbyte(s, p,   a, b) {
+		a = index("0123456789abcdef", substr(s, p, 1)) - 1
+		b = index("0123456789abcdef", substr(s, p + 1, 1)) - 1
+		return (a >= 0 && b >= 0) ? (a * 16 + b) : -1
+	}
+	function hu16le(s, p,   lo, hi) {
+		lo = hbyte(s, p); hi = hbyte(s, p + 2)
+		return (lo >= 0 && hi >= 0) ? (lo + hi * 256) : -1
+	}
+	{
+		s = tolower($0)
+		n = length(s)
+		best = ""
+		off = 1
+		while (1) {
+			idx = index(substr(s, off), "5441474830323031")
+			if (idx == 0)
+				break
+			pos = off + idx - 1 + 40
+			while (pos + 11 <= n) {
+				tag = substr(s, pos, 4)
+				if (tag == "ffff" || tag == "8519")
+					break
+				alen = hu16le(s, pos + 8)
+				if (alen < 0 || alen > 256)
+					break
+				if (tag == "0001" && alen == 6 && pos + 23 <= n) {
+					best = substr(s, pos+12, 2) ":" substr(s, pos+14, 2) ":" \
+					       substr(s, pos+16, 2) ":" substr(s, pos+18, 2) ":" \
+					       substr(s, pos+20, 2) ":" substr(s, pos+22, 2)
+					break
+				}
+				step = int((6 + alen + 3) / 4) * 4
+				if (step <= 0)
+					break
+				pos += step * 2
+			}
+			off = off + idx - 1 + 16
+		}
+		if (best != "")
+			print best
+	}'
+}
+
+zx279132_extract_caldata() {
+	local mtd_idx mnt sn lan_mac wlan_idx wlan_mnt tmp_ee wifi_mac wifi_mac2 b0 b1 b2 b3 b4 b5
+
+	mtd_idx=$(awk -F: '/"parameter[ _-]tags"/{gsub("mtd","",$1); print $1; exit}' /proc/mtd 2>/dev/null)
+	if [ -n "$mtd_idx" ] && [ -b "/dev/mtdblock${mtd_idx}" ]; then
+		mnt="/tmp/ptag_ro"
+		mkdir -p "$mnt"
+		if mount -t jffs2 -o ro "/dev/mtdblock${mtd_idx}" "$mnt" 2>/dev/null; then
+			for fw_file in bob_GN28L96_gpon.bin bob_GN28L95_gpon.bin bob_GN25L95_gpon.bin; do
+				if [ -f "$mnt/$fw_file" ] && [ ! -s "/lib/firmware/zte/$fw_file" ]; then
+					mkdir -p /lib/firmware/zte
+					cp -f "$mnt/$fw_file" "/lib/firmware/zte/$fw_file"
+					chmod 0644 "/lib/firmware/zte/$fw_file"
+				fi
+			done
+			if [ -f "$mnt/paramtag" ]; then
+				sn=$(hexdump -v -e '1/1 "%02x"' "$mnt/paramtag" | zx279132_parse_gpon_sn)
+				if [ -n "$sn" ]; then
+					mkdir -p /tmp/sysinfo
+					printf '%s\n' "$sn" > /tmp/sysinfo/gpon_sn
+				fi
+				lan_mac=$(hexdump -v -e '1/1 "%02x"' "$mnt/paramtag" | zx279132_parse_lan_mac)
+			fi
+			umount "$mnt" 2>/dev/null
+		fi
+		rmdir "$mnt" 2>/dev/null
+	fi
+
+	[ -s /lib/firmware/mediatek/mt7916_eeprom.bin ] && return 0
+
+	wlan_idx=$(awk -F: '/"wlan"/{gsub("mtd","",$1); print $1; exit}' /proc/mtd 2>/dev/null)
+	[ -n "$wlan_idx" ] || return 0
+	[ -b "/dev/mtdblock${wlan_idx}" ] || return 0
+
+	wlan_mnt="/tmp/wlan_ro"
+	mkdir -p "$wlan_mnt"
+	if mount -t jffs2 -o ro "/dev/mtdblock${wlan_idx}" "$wlan_mnt" 2>/dev/null; then
+		if [ -f "$wlan_mnt/caldata" ]; then
+			tmp_ee="/tmp/mt7916_ee.tmp"
+			dd if="$wlan_mnt/caldata" of="$tmp_ee" bs=4096 count=1 2>/dev/null
+			if [ "$(hexdump -v -n 2 -e '1/1 "%02x"' "$tmp_ee" 2>/dev/null)" = "1679" ]; then
+				if [ -z "$lan_mac" ] && [ -f "$wlan_mnt/paramtag" ]; then
+					lan_mac=$(hexdump -v -e '1/1 "%02x"' "$wlan_mnt/paramtag" | zx279132_parse_lan_mac)
+				fi
+				if [ -n "$lan_mac" ] && [ -f /lib/functions/system.sh ]; then
+					. /lib/functions/system.sh
+					wifi_mac=$(macaddr_add "$lan_mac" 2)
+					if [ -n "$wifi_mac" ]; then
+						IFS=: read -r b0 b1 b2 b3 b4 b5 <<EOF
+$wifi_mac
+EOF
+						printf "\\x$b0\\x$b1\\x$b2\\x$b3\\x$b4\\x$b5" | \
+							dd of="$tmp_ee" bs=1 seek=4 conv=notrunc 2>/dev/null
+					fi
+					wifi_mac2=$(macaddr_add "$lan_mac" 3)
+					if [ -n "$wifi_mac2" ]; then
+						IFS=: read -r b0 b1 b2 b3 b4 b5 <<EOF
+$wifi_mac2
+EOF
+						printf "\\x$b0\\x$b1\\x$b2\\x$b3\\x$b4\\x$b5" | \
+							dd of="$tmp_ee" bs=1 seek=10 conv=notrunc 2>/dev/null
+					fi
+				fi
+				mkdir -p /lib/firmware/mediatek
+				mv -f "$tmp_ee" /lib/firmware/mediatek/mt7916_eeprom.bin
+				chmod 0644 /lib/firmware/mediatek/mt7916_eeprom.bin
+			else
+				rm -f "$tmp_ee"
+			fi
+		fi
+		umount "$wlan_mnt" 2>/dev/null
+	fi
+	rmdir "$wlan_mnt" 2>/dev/null
+}
+
+boot_hook_add initramfs zx279132_extract_caldata
+boot_hook_add preinit_main zx279132_extract_caldata

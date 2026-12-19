@@ -1,0 +1,13 @@
+{
+	"admin/status/zx279133-hw": {
+		"title": "Hardware Status",
+		"order": 15,
+		"action": {
+			"type": "view",
+			"path": "zx279133-hw/status"
+		},
+		"depends": {
+			"acl": [ "luci-app-zx279133-hw" ]
+		}
+	}
+}

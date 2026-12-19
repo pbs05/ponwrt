@@ -1,0 +1,224 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: luci-app-zx279131-hw\n"
+"PO-Revision-Date: 2026-12-09 20:00+0800\n"
+"Last-Translator: czghzh <czghzh@users.noreply.github.com>\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: zh_Hans\n"
+"Language-Team: Chinese (Simplified)\n"
+"MIME-Version: 1.0\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+msgid "Hardware Status"
+msgstr "硬件状态"
+
+msgid "ZX279131 Hardware Status"
+msgstr "ZX279131 硬件状态"
+
+msgid "Auto refresh: On (3s)"
+msgstr "自动刷新：开 (3s)"
+
+msgid "Auto refresh: Paused"
+msgstr "自动刷新：已暂停"
+
+msgid "Refresh now"
+msgstr "立即刷新"
+
+msgid "Not active"
+msgstr "未激活"
+
+msgid "Unavailable"
+msgstr "不可用"
+
+msgid "No optical signal"
+msgstr "无光信号"
+
+msgid "O5 Online"
+msgstr "O5 在线"
+
+msgid "Signal OK"
+msgstr "光信号正常"
+
+msgid "No CPU core data"
+msgstr "无 CPU 核心数据"
+
+msgid "SoC / CPU Load"
+msgstr "SoC / CPU 负载"
+
+msgid "Total %d%%"
+msgstr "总 %d%%"
+
+msgid "Sampling..."
+msgstr "采样中..."
+
+msgid "RX Optical Power / Temp"
+msgstr "接收光功率 / 温度"
+
+msgid "CLA Active"
+msgstr "CLA 已启用"
+
+msgid "Enabled"
+msgstr "已启用"
+
+msgid "Disabled"
+msgstr "已禁用"
+
+msgid "PP Hardware Flow Offload"
+msgstr "PP 硬件流卸载"
+
+msgid "%d flows"
+msgstr "%d 条流"
+
+msgid "Not detected"
+msgstr "未检测到"
+
+msgid "Total offloaded: %s"
+msgstr "累计硬加速 %s"
+
+msgid "Total ↓ %s · ↑ %s"
+msgstr "累计 ↓ %s · ↑ %s"
+
+msgid "DN"
+msgstr "下行"
+
+msgid "UP"
+msgstr "上行"
+
+msgid "Requires debugfs zx279131-pp"
+msgstr "需要 debugfs zx279131-pp"
+
+msgid "Physical Memory (%d MB)"
+msgstr "物理内存（%d MB）"
+
+msgid "Physical Memory"
+msgstr "物理内存"
+
+msgid "Reserved %d MiB · Free %d MiB"
+msgstr "保留 %d MiB · 可用 %d MiB"
+
+msgid "Disconnected"
+msgstr "未连接"
+
+msgid "No carrier"
+msgstr "无载波"
+
+msgid "Optical"
+msgstr "光口"
+
+msgid "Half"
+msgstr "半双工"
+
+msgid "Full"
+msgstr "全双工"
+
+msgid "Up"
+msgstr "已连接"
+
+msgid "Link Up"
+msgstr "已连接"
+
+msgid "RX"
+msgstr "接收"
+
+msgid "TX"
+msgstr "发送"
+
+msgid "Total RX"
+msgstr "累计 RX"
+
+msgid "Total TX"
+msgstr "累计 TX"
+
+msgid "No physical Ethernet/PON interfaces found."
+msgstr "未检测到物理以太网或 PON 接口。"
+
+msgid "PP Hardware Flow Offload (CLA + UOPC / DOPC + Wi-Fi IDM)"
+msgstr "PP 硬件流卸载加速（CLA + UOPC / DOPC + Wi-Fi IDM）"
+
+msgid "Cannot read /sys/kernel/debug/zx279131-pp/offload. Make sure debugfs is mounted and zx279131_eth is loaded."
+msgstr "无法读取 /sys/kernel/debug/zx279131-pp/offload，请确认 debugfs 已挂载且 zx279131_eth 驱动已加载。"
+
+msgid "%d flows (SRAM %d + DDR %d / %d)"
+msgstr "%d 条（SRAM %d + DDR %d / %d）"
+
+msgid "%d flows (SRAM %d)"
+msgstr "%d 条（SRAM %d）"
+
+msgid "Bound"
+msgstr "已绑定"
+
+msgid "Unbound"
+msgstr "未绑定"
+
+msgid "Registered"
+msgstr "已注册"
+
+msgid "Inactive"
+msgstr "未启用"
+
+msgid "No Wi-Fi IDM slots currently bound."
+msgstr "当前没有已绑定的 Wi-Fi IDM 槽位。"
+
+msgid "Running"
+msgstr "运行中"
+
+msgid "Idle"
+msgstr "空闲"
+
+msgid "Ext DDR Table"
+msgstr "Ext DDR 流表"
+
+msgid "On"
+msgstr "开启"
+
+msgid "Off"
+msgstr "关闭"
+
+msgid "Ready"
+msgstr "就绪"
+
+msgid "Active Flow Entries (SRAM / Ext DDR)"
+msgstr "流表活跃条目（SRAM / Ext DDR）"
+
+msgid "Added %s · Deleted %s · Failed %s"
+msgstr "累计添加 %s · 删除 %s · 失败 %s"
+
+msgid "CLA Hardware Forwarding (UP / DN)"
+msgstr "CLA 硬件转发统计（上行 / 下行）"
+
+msgid "pkts"
+msgstr "包"
+
+msgid "Drops: UP %s / DN %s"
+msgstr "丢包: 上行 %s / 下行 %s"
+
+msgid "Wi-Fi IDM Offload & BMU Buffer"
+msgstr "Wi-Fi IDM 硬件直通 & BMU 缓冲"
+
+msgid "UP Wi-Fi flows: %d · BMU free: %s"
+msgstr "上行 Wi-Fi 流: %d · BMU 空闲: %s"
+
+msgid "IDM RX %s · TX %s pkts · Drops %s"
+msgstr "IDM RX %s · TX %s 包 · 丢包 %s"
+
+msgid "Expand PP hardware slots & Wi-Fi IDM bindings"
+msgstr "展开 PP 硬件槽位与 Wi-Fi IDM 绑定详情"
+
+msgid "Wi-Fi Slot"
+msgstr "Wi-Fi 槽位"
+
+msgid "Interface"
+msgstr "接口名"
+
+msgid "PP Port / ESSID"
+msgstr "PP 端口 / ESSID"
+
+msgid "Indr Binding"
+msgstr "Indr 绑定"
+
+msgid "Ingress Hook"
+msgstr "Ingress Hook"
+
+msgid "Physical Network Interfaces & PP Hardware Acceleration"
+msgstr "物理网络接口与 PP 硬件加速引擎"

@@ -1,0 +1,6 @@
+#!/bin/sh
+
+[ "$ACTION" = "add" ] || exit 0
+[ -x /etc/init.d/zx279132-smp ] && /etc/init.d/zx279132-smp start
+
+exit 0

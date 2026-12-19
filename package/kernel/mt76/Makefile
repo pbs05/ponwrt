@@ -540,6 +540,13 @@ ifdef CONFIG_PACKAGE_kmod-mt7925e
   PKG_MAKE_FLAGS += CONFIG_MT7925E=m
 endif
 
+ifneq ($(CONFIG_TARGET_zx279131)$(CONFIG_TARGET_zx279132)$(CONFIG_TARGET_zx279133),)
+define Build/Patch
+	$(call Build/Patch/Default)
+	$(call PatchDir,$(PKG_BUILD_DIR),./patches-zte,)
+endef
+endif
+
 define Build/Compile
 	+$(KERNEL_MAKE) $(PKG_JOBS) \
 		$(PKG_MAKE_FLAGS) \

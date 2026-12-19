@@ -1,0 +1,28 @@
+From: czghzh <czghzh@users.noreply.github.com>
+Subject: [PATCH] net: dev_fill_forward_path: fallback to DEV_PATH_ETHERNET for Wi-Fi AP devices
+
+When ndo_fill_forward_path returns -EOPNOTSUPP or -ENODEV on an IEEE 802.11
+Ethernet netdevice without WED support, fall back to a leaf DEV_PATH_ETHERNET
+entry so bridged Wi-Fi devices resolve to the AP netdev for flow offload.
+
+--- a/net/core/dev.c
++++ b/net/core/dev.c
+@@ -759,8 +759,17 @@
+ 
+ 		memset(path, 0, sizeof(struct net_device_path));
+ 		ret = ctx->dev->netdev_ops->ndo_fill_forward_path(ctx, path);
+-		if (ret < 0)
++		if (ret < 0) {
++			if ((ret == -EOPNOTSUPP || ret == -ENODEV) &&
++			    ctx->dev == last_dev && ctx->dev->ieee80211_ptr &&
++			    ctx->dev->type == ARPHRD_ETHER &&
++			    !is_multicast_ether_addr(ctx->daddr)) {
++				path->type = DEV_PATH_ETHERNET;
++				path->dev = ctx->dev;
++				return 0;
++			}
+ 			return -1;
++		}
+ 
+ 		if (WARN_ON_ONCE(last_dev == ctx->dev))
+ 			return -1;
