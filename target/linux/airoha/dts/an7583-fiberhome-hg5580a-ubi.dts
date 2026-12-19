@@ -1,0 +1,136 @@
+// SPDX-License-Identifier: GPL-2.0-only OR MIT
+/*
+ * FiberHome HG5580A (UBI)
+ *
+ * Matches the Li-tian-suo U-Boot (2026.07) actually flashed on the units:
+ *
+ *   0x00000000  0x00020000  bl2       read-only
+ *   0x00020000  0x0e6e0000  ubi       linux,ubi - the only managed region
+ *   0x0e700000  0x00500000  factory   read-only (vendor blob, not UBI on this unit)
+ *   0x0ec00000  0x00020000  bosacal   read-only
+ *   0x0ec20000  0x00020000  identity  read-only
+ *
+ * Confirmed on the device with "mtd list" and "ubi info l".  The UBI region
+ * holds fip / ubootenv / ubootenv2 / bosa / ri / fit / kernel / rootfs_data.
+ *
+ * Boot path: U-Boot loads the FIT from the "fit" volume.  OpenWrt's UBI patch
+ * (ubiblock_create_auto_rootfs) automatically creates a ubiblock device for a
+ * volume named "fit"; the kernel-site fitblk driver then locates that block
+ * device through the "rootdisk" phandle below, parses the FIT it contains and
+ * exposes its rootfs subimage as the root filesystem.  Therefore bootargs must
+ * NOT name a root device here - the stock DTS's root=/dev/mtdblock5 would make
+ * the kernel wait for a partition that does not exist in this layout.
+ */
+#include "an7583-fiberhome-hg5580a.dts"
+
+/ {
+	model = "FiberHome HG5580A (UBI)";
+	compatible = "fiberhome,hg5580a-ubi", "airoha,an7583";
+
+	chosen {
+		/* fitblk resolves this volume's ubiblock and takes rootfs from it */
+		rootdisk = <&ubi_fit>;
+		bootargs = "console=ttyS0,115200 earlycon swiotlb=noforce rootwait";
+	};
+};
+
+&partitions {
+	/delete-node/ partition@0;
+	/delete-node/ partition@280000;
+	/delete-node/ partition@300000;
+	/delete-node/ partition@900000;
+	/delete-node/ partition@3100000;
+	/delete-node/ partition@3700000;
+	/delete-node/ partition@5f00000;
+	/delete-node/ partition@7f00000;
+	/delete-node/ partition@c700000;
+	/delete-node/ partition@d700000;
+	/delete-node/ partition@e700000;
+	/delete-node/ partition@ec00000;
+	/delete-node/ partition@ec20000;
+
+	partition@0 {
+		label = "bl2";
+		reg = <0x0 0x20000>;
+		read-only;
+	};
+
+	partition@20000 {
+		label = "ubi";
+		reg = <0x20000 0xe6e0000>;
+		compatible = "linux,ubi";
+
+		volumes {
+			/* optical calibration, FiberHome BDBOB container */
+			ubi-volume-bosa {
+				volname = "bosa";
+
+				nvmem-layout {
+					compatible = "fixed-layout";
+					#address-cells = <1>;
+					#size-cells = <1>;
+
+					bosa_calibration: calibration@0 {
+						reg = <0x0 0x800>;
+					};
+				};
+			};
+
+			/* identity: base MAC, LAN MAC, PON SN, PON MAC */
+			ubi-volume-ri {
+				volname = "ri";
+
+				nvmem-layout {
+					compatible = "fixed-layout";
+					#address-cells = <1>;
+					#size-cells = <1>;
+
+					fh_base_mac: mac-address@0 {
+						reg = <0x0 0x6>;
+					};
+
+					fh_lan_mac: mac-address@6 {
+						reg = <0x6 0x6>;
+					};
+
+					fh_pon_serial: pon-serial@c {
+						reg = <0xc 0x8>;
+					};
+
+					fh_pon_mac: mac-address@14 {
+						reg = <0x14 0x6>;
+					};
+				};
+			};
+
+			/* production FIT: kernel + fdt + rootfs; fitblk reads it */
+			ubi_fit: ubi-volume-fit {
+				volname = "fit";
+			};
+		};
+	};
+
+	/*
+	 * The vendor "factory" window is read-only and is NOT a UBI container on
+	 * this unit (it reads back as erased), so it must not carry
+	 * compatible = "linux,ubi": attaching it fails with -EROFS/-ENOSPC and
+	 * floods the log with ubi_io_sync_erase errors on every boot.
+	 */
+	partition@e700000 {
+		label = "factory";
+		reg = <0xe700000 0x500000>;
+		read-only;
+	};
+
+	partition@ec00000 {
+		label = "bosacal";
+		reg = <0xec00000 0x20000>;
+		read-only;
+	};
+
+	partition@ec20000 {
+		label = "identity";
+		reg = <0xec20000 0x20000>;
+		read-only;
+	};
+};

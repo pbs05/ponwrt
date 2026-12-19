@@ -1,0 +1,20 @@
+--- a/drivers/net/phy/mediatek/mtk-ge-soc.c	2026-11-30 23:19:24.204922056 +0800
++++ b/drivers/net/phy/mediatek/mtk-ge-soc.c	2026-11-30 23:19:24.247184555 +0800
+@@ -1423,10 +1423,15 @@
+ 	struct mtk_socphy_priv *priv;
+ 	struct pinctrl *pinctrl;
+ 
+-	/* Toggle pinctrl to enable PHY LED */
++	/*
++	 * The "gbe-led" state is optional.  Boards that expose no per-port LEDs
++	 * (for example the FiberHome HG5580A, which has only four front-panel
++	 * indicators) legitimately do not describe it, so do not turn that into
++	 * an error-level message on every PHY probe.
++	 */
+ 	pinctrl = devm_pinctrl_get_select(&phydev->mdio.dev, "gbe-led");
+ 	if (IS_ERR(pinctrl))
+-		dev_err(&phydev->mdio.bus->dev,
++		dev_dbg(&phydev->mdio.bus->dev,
+ 			"Failed to setup PHY LED pinctrl\n");
+ 
+ 	priv = devm_kzalloc(&phydev->mdio.dev, sizeof(*priv), GFP_KERNEL);

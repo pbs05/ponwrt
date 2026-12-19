@@ -1,0 +1,27 @@
+The HG5580A carries a FORESEE SPI-NAND reporting raw ID cd 52 52 (device
+0x52,0x52).  Geometry confirmed on the actual device via the vendor U-Boot
+`mtd list` output (block 0x20000, OOB 64, ECC 1bit/512B, total 0x10000000
+= 2Gbit), matching the F35SQA002G memorg; only the ID differs, so the
+SQA002G ooblayout/ecc helpers are reused.
+
+Signed-off-by: local build
+
+--- a/drivers/mtd/nand/spi/foresee.c	2026-11-30 19:31:47.038604223 +0800
++++ b/drivers/mtd/nand/spi/foresee.c	2026-11-30 19:31:47.068491323 +0800
+@@ -81,6 +81,16 @@
+ 		     SPINAND_HAS_QE_BIT,
+ 		     SPINAND_ECCINFO(&f35sqa002g_ooblayout,
+ 				     f35sqa002g_ecc_get_status)),
++	SPINAND_INFO("F35SQB002G",
++		     SPINAND_ID(SPINAND_READID_METHOD_OPCODE_DUMMY, 0x52, 0x52),
++		     NAND_MEMORG(1, 2048, 64, 64, 2048, 40, 1, 1, 1),
++		     NAND_ECCREQ(1, 512),
++		     SPINAND_INFO_OP_VARIANTS(&read_cache_variants,
++					      &write_cache_variants,
++					      &update_cache_variants),
++		     SPINAND_HAS_QE_BIT,
++		     SPINAND_ECCINFO(&f35sqa002g_ooblayout,
++				     f35sqa002g_ecc_get_status)),
+ 	SPINAND_INFO("F35SQA001G",
+ 		     SPINAND_ID(SPINAND_READID_METHOD_OPCODE_DUMMY, 0x71, 0x71),
+ 		     NAND_MEMORG(1, 2048, 64, 64, 1024, 20, 1, 1, 1),

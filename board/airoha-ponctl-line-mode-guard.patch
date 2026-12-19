@@ -1,0 +1,98 @@
+diff -ruN a/airoha-ponctl/files/pon.init b/airoha-ponctl/files/pon.init
+--- a/airoha-ponctl/files/pon.init	2026-12-01 17:15:21.283006264 +0800
++++ b/airoha-ponctl/files/pon.init	2026-12-01 17:15:21.290078064 +0800
+@@ -4,8 +4,24 @@
+ START=18
+ USE_PROCD=1
+ 
++PON_MODE_GUARD=/tmp/.pon-mode-live
++
++line_mode_valid() {
++	case "$1" in
++	gpon|xgpon|xgspon|epon-1g|epon-10g-1g|epon-10g-10g)
++		return 0
++		;;
++	esac
++	return 1
++}
++
++active_line_mode() {
++	/usr/sbin/ponctl --device "$1" mode show 2>/dev/null | sed -n 's/^active=//p'
++}
++
+ apply_line() {
+ 	local section="$1"
++	local phase="${2:-start}"
+ 	local device mode serial registration
+ 
+ 	config_get device "$section" device
+@@ -21,24 +37,62 @@
+ 	[ -n "$registration" ] || registration=default
+ 
+ 	if [ -n "$mode" ]; then
+-		/usr/sbin/ponctl --device "$device" mode set "$mode" || return 1
++		if line_mode_valid "$mode"; then
++			active=$(active_line_mode "$device")
++			# Reconfiguring a running line wedges this hardware: EPON -> XG-PON
++			# stalls the PCS register window, readl_poll_timeout() never returns
++			# and the watchdog resets the SoC, losing the pending uci change.
++			# Apply it through a reboot instead.  The guard file keeps the first
++			# start after boot on the plain path, so this cannot reboot-loop.
++			if [ -e "$PON_MODE_GUARD" ] && [ -n "$active" ] &&
++			   [ "$active" != "none" ] && [ "$active" != "$mode" ]; then
++				logger -t pon "line mode $active -> $mode needs a reboot; restarting to apply"
++				sync
++				# procd unmounts the overlay on the way down; busybox reboot
++				# would skip that and risk losing the commit we just made.
++				( sleep 3; ubus call system reboot >/dev/null 2>&1 || reboot ) &
++				return 0
++			fi
++			/usr/sbin/ponctl --device "$device" mode set "$mode" || return 1
++		else
++			echo "xpon section '$section': unknown line mode '$mode'" >&2
++			echo "  valid modes: gpon xgpon xgspon epon-1g epon-10g-1g epon-10g-10g" >&2
++			echo "  leaving the driver default in place" >&2
++		fi
++	fi
++	# Programming the identity reprograms the MAC.  Done on a live line it
++	# drops pon0 carrier and the link does not come back on its own, so only
++	# do it on the way up; a changed identity is picked up on the next boot.
++	if [ "$phase" = start ]; then
++		/usr/sbin/ponctl --device "$device" identity set \
++			--serial "$serial" \
++			--registration-id "$registration"
+ 	fi
+-	/usr/sbin/ponctl --device "$device" identity set \
+-		--serial "$serial" \
+-		--registration-id "$registration"
+ }
+ 
+ apply_all_lines() {
++	local phase="${1:-start}"
++
+ 	config_load pon
+-	config_foreach apply_line xpon
++	config_foreach apply_line xpon "$phase"
++	# From here on a live mode change has to go through a reboot.
++	touch "$PON_MODE_GUARD"
+ }
+ 
+ start_service() {
+-	apply_all_lines
++	apply_all_lines start
++}
++
++# The line is owned by the pon0 netdev: netifd and airoha-pond tear it down when
++# the interface goes away, so there is no process of ours to reap.  Defining
++# this keeps "service pon stop" and "service pon restart" well defined instead
++# of leaving the stop phase silently empty.
++stop_service() {
++	return 0
+ }
+ 
+ reload_service() {
+-	apply_all_lines
++	apply_all_lines reload
+ }
+ 
+ service_triggers() {

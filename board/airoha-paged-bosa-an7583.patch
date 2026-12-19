@@ -1,0 +1,23 @@
+The two sibling packages in this file (airoha-pon-frontend, airoha-en7572)
+already allow an7583; airoha-paged-bosa was left restricted to an7581, so on
+an7583 boards kmod-airoha-paged-bosa could not be selected and the optical
+frontend never registered (airoha-xpon then defers forever and the PON MAC
+interface stays down).  Widen the dependency to match the siblings.
+
+Signed-off-by: local build
+
+--- a/airoha-pon-frontends/Makefile	2026-11-30 22:15:59.938195042 +0800
++++ b/airoha-pon-frontends/Makefile	2026-11-30 22:15:59.938234342 +0800
+@@ -45,7 +45,11 @@
+ define KernelPackage/airoha-paged-bosa
+   SUBMENU:=Network Devices
+   TITLE:=GN28L95 and UX3363 PON frontends
+-  DEPENDS:=@TARGET_airoha_an7581 +kmod-airoha-pon-frontend
++  # an7583 uses the very same frontend silicon as an7581.  Upstream already
++  # relaxed the sibling packages (airoha-pon-frontend, airoha-en7572) to
++  # an7581||an7583; this one was simply missed, which made
++  # kmod-airoha-paged-bosa unselectable on an7583 boards.
++  DEPENDS:=@(TARGET_airoha_an7581||TARGET_airoha_an7583) +kmod-airoha-pon-frontend
+   FILES:=$(PKG_BUILD_DIR)/airoha-paged-bosa.ko
+   AUTOLOAD:=$(call AutoProbe,airoha-paged-bosa)
+ endef

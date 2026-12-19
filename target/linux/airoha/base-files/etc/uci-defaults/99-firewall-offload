@@ -1,0 +1,20 @@
+#!/bin/sh
+# The an7583 PPE (the hardware forwarding engine that nft offloads flows to) is
+# not initialised by this tree.  The ethernet driver cannot find its NPU node
+# ("cannot find device node npu") and the PON side never registers one, so
+# nft_flow_offload's add/stats work still calls airoha_ppe_setup_tc_block_cb()
+# and blocks there for good.  Every new flow then parks another kworker in D
+# state: 63 of them after a few minutes of ordinary traffic, the load average
+# climbs past 100 and both Cortex-A53 cores spend their time on those stuck
+# workers instead of forwarding.  Measured on a HG5580A: D-state 63 -> 0 and the
+# load average decays to single digits once the hardware path is left alone,
+# while software flow offload (flow_offloading=1) keeps working.
+#
+# Re-enable flow_offloading_hw once the PPE is actually brought up.
+[ -f /etc/config/firewall ] || exit 0
+uci -q get firewall.@defaults[0] >/dev/null || exit 0
+
+uci -q set firewall.@defaults[0].flow_offloading='1'
+uci -q set firewall.@defaults[0].flow_offloading_hw='0'
+uci -q commit firewall
+exit 0
