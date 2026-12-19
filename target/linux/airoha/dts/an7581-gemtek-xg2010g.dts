@@ -247,6 +247,7 @@
 };
 
 &eth {
+	airoha,qdma-hfwd-desc = <4096>;
 	status = "okay";
 
 	/* GDM3 NBQ4 and NBQ5 connect the PCIe0 and PCIe1 SerDes paths. */

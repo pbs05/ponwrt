@@ -1,0 +1,480 @@
+From: Enceka <enceka@yeah.net>
+Subject: [PATCH] net: airoha: allocate QDMA forwarding pools from CMA
+
+Support descriptor profiles selected at probe and through sysfs while all
+GDM interfaces are down. Quiesce both QDMAs before replacing either pool,
+measure the LMGR idle free count, and restore both engines to the previous
+size (or the minimum 2048-descriptor pool) on allocation failure.
+
+Expose the active backing mode and restrict static pools to read-only
+sysfs access. Release the sysfs group before hardware teardown.
+
+---
+--- a/drivers/net/ethernet/airoha/airoha_regs.h
++++ b/drivers/net/ethernet/airoha/airoha_regs.h
+@@ -837,6 +837,8 @@
+ #define HW_FWD_PKTSIZE_OVERHEAD_MASK	GENMASK(27, 20)
+ #define HW_FWD_DESC_NUM_MASK		GENMASK(16, 0)
+ 
++#define REG_LMGR_FREE_DSCP	0x10f0
++
+ #define REG_FWD_DSCP_LOW_THR		0x1004
+ #define FWD_DSCP_LOW_THR_MASK		GENMASK(17, 0)
+ 
+--- a/drivers/net/ethernet/airoha/airoha_eth.h
++++ b/drivers/net/ethernet/airoha/airoha_eth.h
+@@ -612,6 +612,16 @@
+ 
+ struct airoha_qdma {
+ 	struct airoha_eth *eth;
++
++	void *hfwd_buf;
++	dma_addr_t hfwd_buf_dma;
++	size_t hfwd_buf_size;
++	void *hfwd_desc;
++	dma_addr_t hfwd_desc_dma;
++	size_t hfwd_desc_size;
++	u32 hfwd_num_desc;
++	u32 hfwd_idle_free;
++	bool hfwd_static;
+ 	void __iomem *regs;
+ 
+ 	int users;
+@@ -810,6 +820,8 @@
+ 	struct net_device *napi_dev;
+ 
+ 	struct airoha_qdma qdma[AIROHA_MAX_NUM_QDMA];
++	struct mutex qdma_reconfig_lock;
++	bool has_cma;
+ 	struct airoha_gdm_port *ports[AIROHA_MAX_NUM_GDM_PORTS];
+ };
+ 
+--- a/drivers/net/ethernet/airoha/airoha_eth.c
++++ b/drivers/net/ethernet/airoha/airoha_eth.c
+@@ -1660,74 +1660,144 @@
+ 	}
+ }
+ 
+-static int airoha_qdma_init_hfwd_queues(struct airoha_qdma *qdma)
+-{
+-	int size, index, num_desc = HW_DSCP_NUM;
++static unsigned int qdma_hfwd_desc;
++module_param(qdma_hfwd_desc, uint, 0644);
++MODULE_PARM_DESC(qdma_hfwd_desc, "QDMA hardware forwarding descriptors");
++
++static bool airoha_qdma_valid_desc(unsigned int num_desc)
++{
++	return num_desc == 2048 || num_desc == 4096 ||
++	       num_desc == 8192 || num_desc == 16384;
++}
++
++static void airoha_qdma_free_hfwd_queues(struct airoha_qdma *qdma)
++{
++	struct device *dev;
++
++	if (!qdma->eth)
++		return;
++	dev = qdma->eth->dev;
++
++	if (qdma->hfwd_desc)
++		dma_free_coherent(dev, qdma->hfwd_desc_size,
++				  qdma->hfwd_desc, qdma->hfwd_desc_dma);
++	if (qdma->hfwd_buf && !qdma->hfwd_static)
++		dma_free_coherent(dev, qdma->hfwd_buf_size,
++				  qdma->hfwd_buf, qdma->hfwd_buf_dma);
++	qdma->hfwd_desc = NULL;
++	qdma->hfwd_buf = NULL;
++	qdma->hfwd_num_desc = 0;
++	qdma->hfwd_idle_free = 0;
++	qdma->hfwd_static = false;
++}
++
++static int airoha_qdma_alloc_hfwd_queues(struct airoha_qdma *qdma,
++					 u32 req_desc, int id)
++{
+ 	struct airoha_eth *eth = qdma->eth;
+-	int id = qdma - &eth->qdma[0];
+-	u32 status, buf_size;
+-	dma_addr_t dma_addr;
+-	const char *name;
+-
+-	name = devm_kasprintf(eth->dev, GFP_KERNEL, "qdma%d-buf", id);
+-	if (!name)
+-		return -ENOMEM;
+-
+-	buf_size = id ? AIROHA_MAX_PACKET_SIZE / 2 : AIROHA_MAX_PACKET_SIZE;
++	u32 buf_size = id ? AIROHA_MAX_PACKET_SIZE / 2 : AIROHA_MAX_PACKET_SIZE;
++	bool allow_fallback = !req_desc;
++	u32 num_desc = HW_DSCP_NUM;
++	char name[sizeof("qdma0-buf")];
++	int index;
++
++	snprintf(name, sizeof(name), "qdma%d-buf", id);
+ 	index = of_property_match_string(eth->dev->of_node,
+ 					 "memory-region-names", name);
+ 	if (index >= 0) {
+ 		struct reserved_mem *rmem;
+ 		struct device_node *np;
+ 
+-		/* Consume reserved memory for hw forwarding buffers queue if
+-		 * available in the DTS
+-		 */
+-		np = of_parse_phandle(eth->dev->of_node, "memory-region",
+-				      index);
++		np = of_parse_phandle(eth->dev->of_node, "memory-region", index);
+ 		if (!np)
+ 			return -ENODEV;
+-
+ 		rmem = of_reserved_mem_lookup(np);
+ 		of_node_put(np);
+ 		if (!rmem)
+ 			return -ENODEV;
+-
+-		dma_addr = rmem->base;
+-		/* Compute the number of hw descriptors according to the
+-		 * reserved memory size and the payload buffer size
+-		 */
++		qdma->hfwd_static = true;
++		qdma->hfwd_buf_dma = rmem->base;
++		qdma->hfwd_buf_size = rmem->size;
+ 		num_desc = div_u64(rmem->size, buf_size);
+ 	} else {
+-		size = buf_size * num_desc;
+-		if (!dmam_alloc_coherent(eth->dev, size, &dma_addr,
+-					 GFP_KERNEL))
++		u32 dt_desc = 0;
++
++		if (req_desc)
++			num_desc = req_desc;
++		else if (airoha_qdma_valid_desc(qdma_hfwd_desc))
++			num_desc = qdma_hfwd_desc;
++		else if (!of_property_read_u32(eth->dev->of_node,
++					       "airoha,qdma-hfwd-desc", &dt_desc) &&
++			 airoha_qdma_valid_desc(dt_desc))
++			num_desc = dt_desc;
++		qdma->hfwd_buf_size = (size_t)buf_size * num_desc;
++		qdma->hfwd_buf = dma_alloc_coherent(eth->dev, qdma->hfwd_buf_size,
++						    &qdma->hfwd_buf_dma,
++						    GFP_KERNEL | __GFP_NOWARN);
++		if (!qdma->hfwd_buf && allow_fallback && num_desc != HW_DSCP_NUM) {
++			dev_warn(eth->dev,
++				 "QDMA%d hfwd %u descriptors unavailable, using %u\n",
++				 id, num_desc, HW_DSCP_NUM);
++			num_desc = HW_DSCP_NUM;
++			qdma->hfwd_buf_size = (size_t)buf_size * num_desc;
++			qdma->hfwd_buf = dma_alloc_coherent(eth->dev, qdma->hfwd_buf_size,
++							    &qdma->hfwd_buf_dma,
++							    GFP_KERNEL | __GFP_NOWARN);
++		}
++		if (!qdma->hfwd_buf)
+ 			return -ENOMEM;
+ 	}
+-
+-	airoha_qdma_wr(qdma, REG_FWD_BUF_BASE, dma_addr);
+-
+-	size = num_desc * sizeof(struct airoha_qdma_fwd_desc);
+-	if (!dmam_alloc_coherent(eth->dev, size, &dma_addr, GFP_KERNEL))
++	qdma->hfwd_num_desc = num_desc;
++	qdma->hfwd_desc_size = num_desc * sizeof(struct airoha_qdma_fwd_desc);
++	qdma->hfwd_desc = dma_alloc_coherent(eth->dev, qdma->hfwd_desc_size,
++					     &qdma->hfwd_desc_dma, GFP_KERNEL);
++	if (!qdma->hfwd_desc) {
++		airoha_qdma_free_hfwd_queues(qdma);
+ 		return -ENOMEM;
+-
+-	airoha_qdma_wr(qdma, REG_FWD_DSCP_BASE, dma_addr);
+-	/* QDMA0: 2KB. QDMA1: 1KB */
++	}
++
++	return 0;
++}
++
++static int airoha_qdma_program_hfwd_queues(struct airoha_qdma *qdma)
++{
++	u32 status;
++	int ret;
++
++	airoha_qdma_wr(qdma, REG_FWD_BUF_BASE, qdma->hfwd_buf_dma);
++	airoha_qdma_wr(qdma, REG_FWD_DSCP_BASE, qdma->hfwd_desc_dma);
+ 	airoha_qdma_rmw(qdma, REG_HW_FWD_DSCP_CFG,
+ 			HW_FWD_DSCP_PAYLOAD_SIZE_MASK,
+-			FIELD_PREP(HW_FWD_DSCP_PAYLOAD_SIZE_MASK, !!id));
++			FIELD_PREP(HW_FWD_DSCP_PAYLOAD_SIZE_MASK,
++				   qdma == &qdma->eth->qdma[1]));
+ 	airoha_qdma_rmw(qdma, REG_FWD_DSCP_LOW_THR, FWD_DSCP_LOW_THR_MASK,
+ 			FIELD_PREP(FWD_DSCP_LOW_THR_MASK, 128));
+ 	airoha_qdma_rmw(qdma, REG_LMGR_INIT_CFG,
+-			LMGR_INIT_START | LMGR_SRAM_MODE_MASK |
+-			HW_FWD_DESC_NUM_MASK,
+-			FIELD_PREP(HW_FWD_DESC_NUM_MASK, num_desc) |
++			LMGR_INIT_START | LMGR_SRAM_MODE_MASK | HW_FWD_DESC_NUM_MASK,
++			FIELD_PREP(HW_FWD_DESC_NUM_MASK, qdma->hfwd_num_desc) |
+ 			LMGR_INIT_START | LMGR_SRAM_MODE_MASK);
+-
+-	return read_poll_timeout(airoha_qdma_rr, status,
+-				 !(status & LMGR_INIT_START), USEC_PER_MSEC,
+-				 30 * USEC_PER_MSEC, true, qdma,
+-				 REG_LMGR_INIT_CFG);
++	ret = read_poll_timeout(airoha_qdma_rr, status,
++				!(status & LMGR_INIT_START), USEC_PER_MSEC,
++				30 * USEC_PER_MSEC, true, qdma, REG_LMGR_INIT_CFG);
++	if (!ret)
++		qdma->hfwd_idle_free = FIELD_GET(HW_FWD_DESC_NUM_MASK,
++						 airoha_qdma_rr(qdma, REG_LMGR_FREE_DSCP));
++	return ret;
++}
++
++static int airoha_qdma_setup_hfwd_queues(struct airoha_qdma *qdma, u32 req_desc)
++{
++	int ret;
++
++	ret = airoha_qdma_alloc_hfwd_queues(qdma, req_desc,
++					    qdma - &qdma->eth->qdma[0]);
++	if (ret)
++		return ret;
++
++	ret = airoha_qdma_program_hfwd_queues(qdma);
++	if (ret)
++		airoha_qdma_free_hfwd_queues(qdma);
++	return ret;
+ }
+ 
+ static void airoha_qdma_init_lan_sram_congestion(struct airoha_qdma *qdma)
+@@ -2104,7 +2172,7 @@
+ 	if (err)
+ 		return err;
+ 
+-	err = airoha_qdma_init_hfwd_queues(qdma);
++	err = airoha_qdma_setup_hfwd_queues(qdma, 0);
+ 	if (err)
+ 		return err;
+ 
+@@ -2139,6 +2207,8 @@
+ 			qdma->q_rx[i].page_pool = NULL;
+ 		}
+ 	}
++
++	airoha_qdma_free_hfwd_queues(qdma);
+ 
+ 	for (i = 0; i < ARRAY_SIZE(qdma->q_tx_irq); i++) {
+ 		if (!qdma->q_tx_irq[i].size)
+@@ -4886,6 +4956,163 @@
+ 	return 0;
+ }
+ 
++static bool airoha_qdma_any_netdev_up(struct airoha_eth *eth)
++{
++	int i, j;
++
++	for (i = 0; i < ARRAY_SIZE(eth->ports); i++) {
++		if (!eth->ports[i])
++			continue;
++		for (j = 0; j < ARRAY_SIZE(eth->ports[i]->devs); j++)
++			if (eth->ports[i]->devs[j] &&
++			    netif_running(netdev_from_priv(eth->ports[i]->devs[j])))
++				return true;
++	}
++	return false;
++}
++
++static bool airoha_qdma_hfwd_configurable(struct airoha_eth *eth)
++{
++	return eth->has_cma && !eth->qdma[0].hfwd_static &&
++	       !eth->qdma[1].hfwd_static;
++}
++
++static void airoha_qdma_free_hfwd_pools(struct airoha_eth *eth)
++{
++	int i;
++
++	for (i = 0; i < ARRAY_SIZE(eth->qdma); i++)
++		airoha_qdma_free_hfwd_queues(&eth->qdma[i]);
++}
++
++static int airoha_qdma_setup_hfwd_pools(struct airoha_eth *eth, u32 req_desc)
++{
++	int i, ret;
++
++	for (i = 0; i < ARRAY_SIZE(eth->qdma); i++) {
++		ret = airoha_qdma_setup_hfwd_queues(&eth->qdma[i], req_desc);
++		if (ret)
++			return ret;
++	}
++	return 0;
++}
++
++static ssize_t qdma_hfwd_desc_show(struct device *dev,
++				   struct device_attribute *attr, char *buf)
++{
++	struct airoha_eth *eth = dev_get_drvdata(dev);
++	u32 num_desc;
++
++	mutex_lock(&eth->qdma_reconfig_lock);
++	num_desc = eth->qdma[0].hfwd_num_desc;
++	mutex_unlock(&eth->qdma_reconfig_lock);
++	return sysfs_emit(buf, "%u\n", num_desc);
++}
++
++static ssize_t qdma_hfwd_desc_store(struct device *dev,
++				    struct device_attribute *attr,
++				    const char *buf, size_t count)
++{
++	struct airoha_eth *eth = dev_get_drvdata(dev);
++	u32 dma_en = GLOBAL_CFG_TX_DMA_EN_MASK | GLOBAL_CFG_RX_DMA_EN_MASK;
++	u32 dma_busy = GLOBAL_CFG_TX_DMA_BUSY_MASK | GLOBAL_CFG_RX_DMA_BUSY_MASK;
++	unsigned int req, old_desc;
++	int i, ret = 0;
++
++	if (kstrtouint(buf, 0, &req) || !airoha_qdma_valid_desc(req))
++		return -EINVAL;
++	if (!airoha_qdma_hfwd_configurable(eth))
++		return -EOPNOTSUPP;
++
++	mutex_lock(&eth->qdma_reconfig_lock);
++	rtnl_lock();
++	if (eth->qdma[0].hfwd_num_desc == req && eth->qdma[1].hfwd_num_desc == req)
++		goto out;
++	if (airoha_qdma_any_netdev_up(eth)) {
++		ret = -EBUSY;
++		goto out;
++	}
++
++	for (i = 0; i < ARRAY_SIZE(eth->qdma); i++)
++		airoha_qdma_clear(&eth->qdma[i], REG_QDMA_GLOBAL_CFG, dma_en);
++	for (i = 0; i < ARRAY_SIZE(eth->qdma); i++) {
++		struct airoha_qdma *qdma = &eth->qdma[i];
++		u32 status;
++
++		if (read_poll_timeout(airoha_qdma_rr, status,
++				      !(status & dma_busy),
++				      USEC_PER_MSEC, 50 * USEC_PER_MSEC, true,
++				      qdma, REG_QDMA_GLOBAL_CFG) ||
++		    FIELD_GET(HW_FWD_DESC_NUM_MASK,
++			      airoha_qdma_rr(qdma, REG_LMGR_FREE_DSCP)) <
++		    qdma->hfwd_idle_free) {
++			ret = -EBUSY;
++			goto enable_dma;
++		}
++	}
++
++	old_desc = eth->qdma[0].hfwd_num_desc;
++	airoha_qdma_free_hfwd_pools(eth);
++	ret = airoha_qdma_setup_hfwd_pools(eth, req);
++	if (ret) {
++		airoha_qdma_free_hfwd_pools(eth);
++		if (airoha_qdma_setup_hfwd_pools(eth, old_desc)) {
++			airoha_qdma_free_hfwd_pools(eth);
++			if (airoha_qdma_setup_hfwd_pools(eth, HW_DSCP_NUM))
++				dev_err(eth->dev, "failed to restore QDMA hfwd pools\n");
++		}
++		ret = -ENOMEM;
++	}
++	for (i = 0; i < ARRAY_SIZE(eth->qdma); i++) {
++		airoha_qdma_init_lan_sram_congestion(&eth->qdma[i]);
++		airoha_qdma_init_wan_sram_congestion(&eth->qdma[i]);
++	}
++enable_dma:
++	for (i = 0; i < ARRAY_SIZE(eth->qdma); i++)
++		airoha_qdma_set(&eth->qdma[i], REG_QDMA_GLOBAL_CFG, dma_en);
++out:
++	rtnl_unlock();
++	mutex_unlock(&eth->qdma_reconfig_lock);
++	return ret ? ret : count;
++}
++static DEVICE_ATTR_RW(qdma_hfwd_desc);
++
++static ssize_t qdma_hfwd_mode_show(struct device *dev,
++				   struct device_attribute *attr, char *buf)
++{
++	struct airoha_eth *eth = dev_get_drvdata(dev);
++
++	return sysfs_emit(buf, "%s\n",
++			  airoha_qdma_hfwd_configurable(eth) ? "cma" : "static");
++}
++static DEVICE_ATTR_RO(qdma_hfwd_mode);
++
++static umode_t airoha_qdma_hfwd_is_visible(struct kobject *kobj,
++					   struct attribute *attr, int index)
++{
++	struct airoha_eth *eth = dev_get_drvdata(kobj_to_dev(kobj));
++
++	if (attr == &dev_attr_qdma_hfwd_desc.attr)
++		return airoha_qdma_hfwd_configurable(eth) ? 0644 : 0444;
++	return attr->mode;
++}
++
++static struct attribute *airoha_qdma_hfwd_attrs[] = {
++	&dev_attr_qdma_hfwd_desc.attr,
++	&dev_attr_qdma_hfwd_mode.attr,
++	NULL,
++};
++
++static const struct attribute_group airoha_qdma_hfwd_group = {
++	.attrs = airoha_qdma_hfwd_attrs,
++	.is_visible = airoha_qdma_hfwd_is_visible,
++};
++
++static void airoha_qdma_hfwd_remove_group(void *dev)
++{
++	device_remove_group(dev, &airoha_qdma_hfwd_group);
++}
++
+ static int airoha_probe(struct platform_device *pdev)
+ {
+ 	struct reset_control_bulk_data *xsi_rsts;
+@@ -4951,6 +5177,13 @@
+ 	eth->napi_dev->threaded = true;
+ 	strscpy(eth->napi_dev->name, "qdma_eth", sizeof(eth->napi_dev->name));
+ 	platform_set_drvdata(pdev, eth);
++	mutex_init(&eth->qdma_reconfig_lock);
++	if (of_property_match_string(eth->dev->of_node, "memory-region-names", "qdma-cma") >= 0) {
++		err = of_reserved_mem_device_init_by_name(eth->dev, eth->dev->of_node, "qdma-cma");
++		if (err)
++			goto error_netdev_free;
++		eth->has_cma = true;
++	}
+ 
+ 	err = airoha_hw_init(pdev, eth);
+ 	if (err)
+@@ -4989,6 +5222,14 @@
+ 	}
+ 
+ 	err = airoha_register_gdm_devices(eth);
++	if (err)
++		goto error_napi_stop;
++
++	err = device_add_group(eth->dev, &airoha_qdma_hfwd_group);
++	if (err)
++		goto error_napi_stop;
++	err = devm_add_action_or_reset(eth->dev, airoha_qdma_hfwd_remove_group,
++				       eth->dev);
+ 	if (err)
+ 		goto error_napi_stop;
+ 
+@@ -5026,6 +5267,8 @@
+ 	}
+ 	airoha_hw_cleanup(eth);
+ error_netdev_free:
++	if (eth->has_cma)
++		of_reserved_mem_device_release(eth->dev);
+ 	free_netdev(eth->napi_dev);
+ 	platform_set_drvdata(pdev, NULL);
+ 
+@@ -5036,6 +5279,8 @@
+ {
+ 	struct airoha_eth *eth = platform_get_drvdata(pdev);
+ 	int i;
++
++	devm_release_action(eth->dev, airoha_qdma_hfwd_remove_group, eth->dev);
+ 
+ 	for (i = 0; i < ARRAY_SIZE(eth->qdma); i++) {
+ 		airoha_qdma_stop_napi(&eth->qdma[i]);
+@@ -5067,6 +5312,8 @@
+ 	airoha_wed_exit();
+ 	airoha_hw_cleanup(eth);
+ 
++	if (eth->has_cma)
++		of_reserved_mem_device_release(eth->dev);
+ 	free_netdev(eth->napi_dev);
+ 	platform_set_drvdata(pdev, NULL);
+ }

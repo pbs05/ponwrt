@@ -29,20 +29,18 @@
 			reg = <0x0 0x80000000 0x0 0x200000>;
 		};
 
+		qdma_cma: qdma-cma {
+			compatible = "shared-dma-pool";
+			reusable;
+			size = <0x0 0x5000000>;
+			alignment = <0x0 0x200000>;
+			alloc-ranges = <0x0 0x80000000 0x0 0x80000000>;
+		};
 		npu_binary: npu-binary@84000000 {
 			no-map;
 			reg = <0x0 0x84000000 0x0 0xa00000>;
 		};
 
-		qdma0_buf: qdma0-buf@87000000 {
-			no-map;
-			reg = <0x0 0x87000000 0x0 0x2000000>;
-		};
-
-		qdma1_buf: qdma1-buf@89000000 {
-			no-map;
-			reg = <0x0 0x89000000 0x0 0x1000000>;
-		};
 	};
 
 	psci {
@@ -883,8 +881,8 @@
 				     <GIC_SPI 49 IRQ_TYPE_LEVEL_HIGH>,
 				     <GIC_SPI 64 IRQ_TYPE_LEVEL_HIGH>;
 
-			memory-region = <&qdma0_buf>, <&qdma1_buf>;
-			memory-region-names = "qdma0-buf", "qdma1-buf";
+			memory-region = <&qdma_cma>;
+			memory-region-names = "qdma-cma";
 
 			airoha,npu = <&npu>;
 
