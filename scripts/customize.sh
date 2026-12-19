@@ -94,7 +94,7 @@ if [ -d "./feeds/pon_drivers" ] && [ -f "$TOP_DIR/patches/01-pon-drivers-epon-la
 fi
 
 if [ -d "./feeds/pon_drivers" ] && [ -f "$TOP_DIR/patches/05-pon-drivers-xgpon-rx-mbi-recovery.patch" ]; then
-    if ! grep -q "xgpon_rx_overrun_recovery" "./feeds/pon_drivers/airoha-xpon/src/airoha-xpon-xgpon.c" 2>/dev/null; then
+    if ! grep -qE "xgpon_rx_overrun_recovery|AIROHA_XPON_RESTART_MBI_OVERRUN" "./feeds/pon_drivers/airoha-xpon/src/airoha-xpon-xgpon.c" "./feeds/pon_drivers/airoha-xpon/src/airoha-xpon-private.h" 2>/dev/null; then
         echo "--> Applying XG-PON O5 RX MBI FIFO overrun recovery patch to pon_drivers..."
         (cd feeds/pon_drivers && git apply --check "$TOP_DIR/patches/05-pon-drivers-xgpon-rx-mbi-recovery.patch" && git apply "$TOP_DIR/patches/05-pon-drivers-xgpon-rx-mbi-recovery.patch")
     fi
