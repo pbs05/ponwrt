@@ -31,9 +31,9 @@ and TC behavior unless the bridge flowtable explicitly marks the rule.
  
 --- a/net/netfilter/nf_flow_table_ip.c
 +++ b/net/netfilter/nf_flow_table_ip.c
-@@ -421,7 +421,8 @@
- 				    FIELD_PREP(INET_DSCP_MASK,
- 					       tuplehash->tuple.dscp));
+@@ -415,7 +415,8 @@
+ 	iph = ip_hdr(skb);
+ 	nf_flow_nat_ip(flow, skb, thoff, dir, iph);
  
 -	ip_decrease_ttl(iph);
 +	if (flow_table->type->family != NFPROTO_BRIDGE)
@@ -41,9 +41,9 @@ and TC behavior unless the bridge flowtable explicitly marks the rule.
  	skb_clear_tstamp(skb);
  
  	if (flow_table->flags & NF_FLOWTABLE_COUNTER)
-@@ -716,7 +717,8 @@
- 				    FIELD_PREP(INET_DSCP_MASK,
- 					       tuplehash->tuple.dscp));
+@@ -710,7 +711,8 @@
+ 	ip6h = ipv6_hdr(skb);
+ 	nf_flow_nat_ipv6(flow, skb, dir, ip6h);
  
 -	ip6h->hop_limit--;
 +	if (flow_table->type->family != NFPROTO_BRIDGE)
