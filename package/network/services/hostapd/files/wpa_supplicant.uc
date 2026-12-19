@@ -640,6 +640,7 @@ function iface_status_fill_radio_link(mld, radio, msg, link)
 
 	msg.frequency = link.frequency;
 	msg.sec_chan_offset = link.sec_chan_offset;
+	msg.ch_width = link.ch_width;
 }
 
 function iface_status_fill_radio(mld, radio, msg, status)
@@ -892,7 +893,7 @@ let main_obj = {
 					if (!iface)
 						continue;
 
-					let status = iface.status();
+					let status = iface.status(true);
 					if (!status)
 						continue;
 
@@ -1131,7 +1132,7 @@ function iface_event(type, name, data) {
 
 	data ??= {};
 	data.name = name;
-	let req = wpas.data.obj.notify(`iface.${type}`, data, null, null, null, -1);
+	let req = wpas.data.obj?.notify(`iface.${type}`, data, null, null, null, -1);
 	if (req)
 		req.abort();
 
@@ -1144,7 +1145,7 @@ function iface_hostapd_notify(ifname, iface, state)
 	if (wpas.data.wired[ifname])
 		return;
 
-	let status = iface.status();
+	let status = iface.status(true);
 	let ubus = wpas.data.ubus;
 	let msg = {};
 
@@ -1164,6 +1165,7 @@ function iface_hostapd_notify(ifname, iface, state)
 		if (!mld) {
 			msg.frequency = status.frequency;
 			msg.sec_chan_offset = status.sec_chan_offset;
+			msg.ch_width = status.ch_width;
 		}
 		break;
 	default:
@@ -1216,6 +1218,7 @@ function iface_channel_switch(ifname, iface, info)
 		csa_count: info.csa_count ? info.csa_count - 1 : 0,
 		frequency: info.frequency,
 		sec_chan_offset: info.sec_chan_offset,
+		ch_width: info.ch_width,
 	};
 
 	let mld = wpas.data.mld[ifname];
@@ -1333,7 +1336,8 @@ function iface_ubus_add(ifname)
 				if (!iface)
 					return libubus.STATUS_NOT_FOUND;
 
-				iface.ctrl("RECONFIGURE");
+				if (iface.ctrl("RECONFIGURE") != "OK")
+					return libubus.STATUS_UNKNOWN_ERROR;
 
 				// the file of a station MLD holds the frequencies of one radio only
 				let mld = wpas.data.mld[ifname];
@@ -1405,6 +1409,15 @@ function iface_ubus_add(ifname)
 }
 
 return {
+	// wpa_supplicant removes its interfaces after this hook and serves no
+	// ubus request from here on, so a caller that still resolves the object
+	// waits for its own timeout.
+	terminate: function() {
+		wpas.data.obj?.remove();
+		delete wpas.data.obj;
+		for (let name in keys(wpas.data.iface_ubus))
+			iface_ubus_remove(name);
+	},
 	shutdown: function() {
 		config_clear();
 		wpas.udebug_set(null);

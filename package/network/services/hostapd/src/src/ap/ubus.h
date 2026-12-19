@@ -40,6 +40,7 @@ struct hostapd_ubus_request {
 	const struct ieee802_11_elems *elems;
 	int ssi_signal; /* dBm */
 	const u8 *addr;
+	const u8 *mld_addr;
 };
 
 struct hostapd_iface;
@@ -82,8 +83,14 @@ void hostapd_ubus_notify(struct hostapd_data *hapd, const char *type, const u8 *
 void hostapd_ubus_notify_sta(struct hostapd_data *hapd, const char *type,
 			     struct sta_info *sta);
 void hostapd_ubus_notify_key_mismatch(struct hostapd_data *hapd, const u8 *addr,
+				      u16 status,
 				      enum hostapd_ubus_rsn_error rsn_error,
 				      const u8 *frame, size_t len);
+void hostapd_ubus_notify_connect_refused(struct hostapd_data *hapd,
+					 const u8 *addr, u16 status,
+					 u16 reason,
+					 enum hostapd_ubus_rsn_error rsn_error,
+					 const u8 *frame, size_t len);
 void hostapd_ubus_notify_beacon_report(struct hostapd_data *hapd,
 				       const u8 *addr, u8 token, u8 meas_token,
 				       u8 rep_mode,
@@ -107,6 +114,12 @@ void hostapd_ubus_notify_sta_links(struct hostapd_data *hapd, struct sta_info *s
 void hostapd_ubus_notify_csa(struct hostapd_data *hapd, int freq);
 void hostapd_ubus_notify_bss_color(struct hostapd_data *hapd);
 void hostapd_ubus_notify_adv_ttlm(struct hostapd_data *hapd);
+void hostapd_ubus_notify_neg_ttlm(struct hostapd_data *hapd,
+				  struct sta_info *sta, const char *cause,
+				  const char *initiator, u16 status,
+				  const u8 *elem, size_t elem_len);
+void hostapd_ubus_notify_btwt(struct hostapd_data *hapd, u8 id, bool add,
+			      const char *source);
 void hostapd_ubus_notify_action_frame(struct hostapd_data *hapd,
 				      const char *type, const u8 *addr,
 				      const u8 *body, size_t body_len);
@@ -119,6 +132,9 @@ void hostapd_ubus_notify_robust_av(struct hostapd_data *hapd,
 				   const u8 *elem, size_t elem_len,
 				   u16 status, bool autonomous,
 				   bool configured);
+void hostapd_ubus_notify_epcs(struct hostapd_data *hapd, struct sta_info *sta,
+			      const char *cause, const char *initiator,
+			      u16 status);
 
 #ifdef CONFIG_APUP
 void hostapd_ubus_notify_apup_newpeer(
@@ -175,8 +191,17 @@ hostapd_ubus_notify_sta(struct hostapd_data *hapd, const char *type,
 
 static inline void
 hostapd_ubus_notify_key_mismatch(struct hostapd_data *hapd, const u8 *addr,
+				 u16 status,
 				 enum hostapd_ubus_rsn_error rsn_error,
 				 const u8 *frame, size_t len)
+{
+}
+
+static inline void
+hostapd_ubus_notify_connect_refused(struct hostapd_data *hapd, const u8 *addr,
+				    u16 status, u16 reason,
+				    enum hostapd_ubus_rsn_error rsn_error,
+				    const u8 *frame, size_t len)
 {
 }
 
@@ -241,6 +266,19 @@ hostapd_ubus_notify_adv_ttlm(struct hostapd_data *hapd)
 }
 
 static inline void
+hostapd_ubus_notify_neg_ttlm(struct hostapd_data *hapd, struct sta_info *sta,
+			     const char *cause, const char *initiator,
+			     u16 status, const u8 *elem, size_t elem_len)
+{
+}
+
+static inline void
+hostapd_ubus_notify_btwt(struct hostapd_data *hapd, u8 id, bool add,
+			 const char *source)
+{
+}
+
+static inline void
 hostapd_ubus_notify_action_frame(struct hostapd_data *hapd, const char *type,
 				 const u8 *addr, const u8 *body,
 				 size_t body_len)
@@ -260,6 +298,12 @@ hostapd_ubus_notify_robust_av(struct hostapd_data *hapd, struct sta_info *sta,
 			      enum hostapd_robust_av_kind kind,
 			      const u8 *elem, size_t elem_len,
 			      u16 status, bool autonomous, bool configured)
+{
+}
+
+static inline void
+hostapd_ubus_notify_epcs(struct hostapd_data *hapd, struct sta_info *sta,
+			 const char *cause, const char *initiator, u16 status)
 {
 }
 

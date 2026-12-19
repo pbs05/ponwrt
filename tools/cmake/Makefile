@@ -7,15 +7,15 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=cmake
-PKG_VERSION:=4.4.3
+PKG_VERSION:=4.5.1
 PKG_VERSION_MAJOR:=$(word 1,$(subst ., ,$(PKG_VERSION))).$(word 2,$(subst ., ,$(PKG_VERSION)))
-PKG_RELEASE:=2
+PKG_RELEASE:=1
 PKG_CPE_ID:=cpe:/a:kitware:cmake
 
 PKG_SOURCE:=$(PKG_NAME)-$(PKG_VERSION).tar.gz
 PKG_SOURCE_URL:=https://github.com/Kitware/CMake/releases/download/v$(PKG_VERSION)/ \
 		https://cmake.org/files/v$(PKG_VERSION_MAJOR)/
-PKG_HASH:=c46400618b4f1f2b43507f24fb22f3ae830c3416cf23b776e16e1d413aa892f0
+PKG_HASH:=a79bf33cbe05686fdf79c2bbbcfe5e8e62ad16d3d540fa737cbedfeed41fb69e
 
 HOST_BUILD_PARALLEL:=1
 HOST_CONFIGURE_PARALLEL:=1
@@ -40,6 +40,10 @@ HOST_CONFIGURE_ARGS := \
 	--generator=Ninja
 
 CMAKE_HOST_OPTIONS = \
+	-DLIBLZMA_INCLUDE_DIR="$(STAGING_DIR_HOST)/include" \
+	-DLIBLZMA_LIBRARY="$(STAGING_DIR_HOST)/lib/liblzma.a" \
+	-DZLIB_INCLUDE_DIR="$(STAGING_DIR_HOST)/include" \
+	-DZLIB_LIBRARY="$(STAGING_DIR_HOST)/lib/libz.a" \
 	-DZSTD_INCLUDE_DIR="$(STAGING_DIR_HOST)/include" \
 	-DZSTD_LIBRARY="$(STAGING_DIR_HOST)/lib/libzstd.a" \
 	-DBUILD_TESTING=OFF
