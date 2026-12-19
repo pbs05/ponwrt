@@ -237,6 +237,7 @@
 #include "an7581-mt7916-npu.dtsi"
 
 &eth {
+	airoha,qdma-hfwd-desc = <4096>;
 	status = "okay";
 };
 
