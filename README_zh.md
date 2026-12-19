@@ -29,6 +29,8 @@ PonWrt 是一个用于研究和开发的开源光猫固件项目。
 | AN7581 | UnionMan UNG00A | `unionman_ung00a` | `reservearea` |
 | AN7581 | ZNXT ZN504XG-D | `znxt_zn504xg-d` | `reservearea` |
 | AN7581 | ZNXT ZN515XG-D | `znxt_zn515xg-d` | `reservearea` |
+| AN7583 | FiberHome HG5380A UBI | `fiberhome_hg5380a-ubi` | `bosacal`、`identity` |
+| AN7583 | FiberHome HG5580A UBI | `fiberhome_hg5580a-ubi` | `bosacal`、`identity` |
 | AN7583 | Nokia XG-040G-MF | `nokia_xg-040g-mf`、`nokia_xg-040g-mf-ubi` | `bosa`、`ri` |
 
 ## 编译
