@@ -1,16 +1,25 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=mt76
-PKG_RELEASE:=1
+PKG_RELEASE:=2
 
 PKG_LICENSE:=BSD-3-Clause-Clear
 PKG_LICENSE_FILES:=
 
+# The MT7916 RX path needs the Airoha NPU queue implementation.
+ifneq ($(CONFIG_PACKAGE_airoha-en7581-mt7916-npu-firmware),)
+PKG_SOURCE_URL:=https://github.com/pbs05/mt76
+PKG_SOURCE_PROTO:=git
+PKG_SOURCE_DATE:=2026-12-19
+PKG_SOURCE_VERSION:=5971819bec208570ae56cb391b5a9ee3a2d89101
+PKG_MIRROR_HASH:=d71b100abc9d2c63a0bffe28426d6550917992bb965d06870e49ec188c046242
+else
 PKG_SOURCE_URL:=https://github.com/openwrt/mt76
 PKG_SOURCE_PROTO:=git
 PKG_SOURCE_DATE:=2026-12-09
 PKG_SOURCE_VERSION:=d51a5f8f10cf69823c7a7711f8b856d868edade4
 PKG_MIRROR_HASH:=5cced3f78fa963a9c3278a0eba8ddf5ec0332209abd507fdee2fc987c0af936f
+endif
 
 PKG_MAINTAINER:=Felix Fietkau <nbd@nbd.name>
 PKG_USE_NINJA:=0
@@ -240,6 +249,8 @@ define KernelPackage/mt7915e
   AUTOLOAD:=$(call AutoProbe,mt7915e)
 ifneq ($(CONFIG_TARGET_mediatek_filogic)$(CONFIG_TARGET_mediatek_mt7622),)
   MODPARAMS.mt7915e:=wed_enable=Y
+else ifneq ($(CONFIG_PACKAGE_airoha-en7581-mt7916-npu-firmware),)
+  MODPARAMS.mt7915e:=wed_enable=Y npu_enable=1
 endif
 endef
 
@@ -486,6 +497,10 @@ ifdef CONFIG_PACKAGE_kmod-mt7915e
   ifdef CONFIG_TARGET_mediatek_filogic
     PKG_MAKE_FLAGS += CONFIG_MT798X_WMAC=y
     NOSTDINC_FLAGS += -DCONFIG_MT798X_WMAC
+  endif
+  ifdef CONFIG_PACKAGE_airoha-en7581-mt7916-npu-firmware
+    PKG_MAKE_FLAGS += CONFIG_MT7915_NPU=y CONFIG_MT76_NPU=y
+    NOSTDINC_FLAGS += -DCONFIG_MT7915_NPU -DCONFIG_MT76_NPU
   endif
 endif
 ifdef CONFIG_PACKAGE_kmod-mt792x-common
