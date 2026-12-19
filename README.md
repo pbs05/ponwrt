@@ -2,7 +2,7 @@
 
 English | [简体中文](README_zh.md)
 
-PonWrt is based on [ImmortalWrt](https://github.com/immortalwrt/immortalwrt) and adds support for Airoha AN7581 and AN7583 PON devices.
+PonWrt is based on [ImmortalWrt](https://github.com/immortalwrt/immortalwrt) and adds support for Airoha AN7581/AN7583 and ZTE ZX279131/ZX279132/ZX279133 PON devices.
 
 ## ⚠️ Disclaimer
 
@@ -33,6 +33,13 @@ The authors and contributors are not responsible for device damage, network serv
 | AN7583 | FiberHome HG5380A UBI | `fiberhome_hg5380a-ubi` | `bosacal`, `identity` |
 | AN7583 | FiberHome HG5580A UBI | `fiberhome_hg5580a-ubi` | `bosacal`, `identity` |
 | AN7583 | Nokia XG-040G-MF | `nokia_xg-040g-mf`, `nokia_xg-040g-mf-ubi` | `bosa`, `ri` |
+| ZX279131 | ZTE F7610U / F4610U | `zte_f7610u` | `parameter_tags`, `wlan` |
+| ZX279131 | ZTE F7610M0 | `zte_f7610m0` | `parameter_tags`, `wlan` |
+| ZX279132 | ZTE ZXHN G7615 (CMCC) | `zte_g7615-cmcc` | `parameter_tags`, `wlan` |
+| ZX279132 | ZTE ZXHN G7615 (CT) | `zte_g7615-ct` | `parameter_tags`, `wlan` |
+| ZX279132 | ZTE HX5-FM1Pro | `zte_hx5-fm1pro` | `parameter_tags`, `wlan` |
+| ZX279133 | ZTE ZXHN G7611V2 | `zte_g7611v2` | `parameter_tags`, `wlan` |
+| ZX279133 | ZTE ZXHN G7615AV5 | `zte_g7615av5` | `parameter_tags`, `wlan` |
 
 ## Build
 
@@ -67,6 +74,10 @@ cd ponwrt
 cp configs/an7581.config .config
 #  If the target is AN7583, use the following line instead:
 cp configs/an7583.config .config
+#  For ZTE ZX279131 / ZX279132 / ZX279133 targets:
+# cp configs/zx279131.config .config
+# cp configs/zx279132.config .config
+# cp configs/zx279133.config .config
 
 
 
@@ -76,7 +87,7 @@ make defconfig
 make -j$(nproc)
 ```
 
-Images are written to `bin/targets/airoha/an7581/` or `bin/targets/airoha/an7583/`.
+Images are written to `bin/targets/airoha/an7581/`, `bin/targets/airoha/an7583/`, `bin/targets/zx279131/generic/`, `bin/targets/zx279132/generic/`, or `bin/targets/zx279133/generic/`.
 
 ## Install
 
