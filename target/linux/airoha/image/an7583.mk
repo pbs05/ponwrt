@@ -80,7 +80,8 @@ define Device/fiberhome_hg5x80a-ubi
   DEVICE_VARIANT := (UBI)
   BLOCKSIZE := 128k
   PAGESIZE := 2048
-  DEVICE_PACKAGES := kmod-phy-motorcomm kmod-usb3 kmod-airoha-paged-bosa \
+  DEVICE_PACKAGES := -airoha-an7583-npu-firmware airoha-an7583-clanker-npu-firmware
+  DEVICE_PACKAGES += kmod-phy-motorcomm kmod-usb3 kmod-airoha-paged-bosa \
 	kmod-airoha-xpon airoha-ponctl airoha-pond nand-utils ubi-utils
   $(call Device/an7583-ubi-images)
 endef
