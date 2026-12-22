@@ -1,0 +1,13 @@
+#!/bin/sh
+
+[ "$ACTION" = "ifup" ] || exit 0
+[ "$INTERFACE" = "wan" ] || exit 0
+
+if [ "$(uci -q get network.wan.proto)" = "pppoe" ] && \
+   [ -z "$(uci -q get dhcp.lan.ra_mtu)" ]; then
+	uci -q set dhcp.lan.ra_mtu='1492'
+	uci -q commit dhcp
+	/etc/init.d/odhcpd reload >/dev/null 2>&1 || true
+fi
+
+exit 0

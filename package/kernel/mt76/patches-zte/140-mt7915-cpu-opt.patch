@@ -1,0 +1,313 @@
+From: czghzh <czghzh@users.noreply.github.com>
+Subject: [PATCH] wifi: mt76: mt7915: batch tx_free locks, skip idle tx cleanup, rate-limit sta_poll
+
+Reduce softirq CPU overhead on dual-core CA53 + PCIe Gen1 MT7916D:
+- Skip mt76_dma_tx_cleanup() MMIO/lock when queue->queued == 0
+- Batch token_lock + txwi_cache return per TX-FREE burst
+- Lockless list_empty_careful() fast-path in mt76_wcid_add_poll()
+- Rate-limit mt7915_mac_sta_poll() WTBL MMIO reads to 50 ms intervals
+
+diff --git a/dma.c b/dma.c
+index f5203f3..65523fd 100644
+--- a/dma.c
++++ b/dma.c
+@@ -114,6 +114,18 @@ mt76_put_txwi(struct mt76_dev *dev, struct mt76_txwi_cache *t)
+ }
+ EXPORT_SYMBOL_GPL(mt76_put_txwi);
+ 
++void
++mt76_put_txwi_list(struct mt76_dev *dev, struct list_head *list)
++{
++	if (list_empty(list))
++		return;
++
++	spin_lock(&dev->lock);
++	list_splice_init(list, &dev->txwi_cache);
++	spin_unlock(&dev->lock);
++}
++EXPORT_SYMBOL_GPL(mt76_put_txwi_list);
++
+ void
+ mt76_put_rxwi(struct mt76_dev *dev, struct mt76_txwi_cache *t)
+ {
+@@ -428,6 +440,9 @@ mt76_dma_tx_cleanup(struct mt76_dev *dev, struct mt76_queue *q, bool flush)
+ 	if (!q || !q->ndesc)
+ 		return;
+ 
++	if (!flush && !READ_ONCE(q->queued))
++		return;
++
+ 	spin_lock_bh(&q->cleanup_lock);
+ 	if (flush)
+ 		last = -1;
+diff --git a/mac80211.c b/mac80211.c
+index 722e2c0..2e9e45c 100644
+--- a/mac80211.c
++++ b/mac80211.c
+@@ -2065,6 +2065,9 @@ void mt76_wcid_cleanup(struct mt76_dev *dev, struct mt76_wcid *wcid)
+ 	idr_destroy(&wcid->pktid);
+ 	mt76_tx_status_unlock(dev, &list);
+ 
++	if (!list_empty_careful(&wcid->poll_list))
++		return;
++
+ 	spin_lock_bh(&dev->sta_poll_lock);
+ 	if (!list_empty(&wcid->poll_list))
+ 		list_del_init(&wcid->poll_list);
+diff --git a/mt76.h b/mt76.h
+index 1a41445..3fbdf2e 100644
+--- a/mt76.h
++++ b/mt76.h
+@@ -2012,6 +2012,7 @@ mt76_tx_status_get_hw(struct mt76_dev *dev, struct sk_buff *skb)
+ }
+ 
+ void mt76_put_txwi(struct mt76_dev *dev, struct mt76_txwi_cache *t);
++void mt76_put_txwi_list(struct mt76_dev *dev, struct list_head *list);
+ void mt76_put_rxwi(struct mt76_dev *dev, struct mt76_txwi_cache *t);
+ struct mt76_txwi_cache *mt76_get_rxwi(struct mt76_dev *dev);
+ void mt76_free_pending_rxwi(struct mt76_dev *dev);
+@@ -2272,6 +2273,9 @@ static inline bool mt76_queue_is_npu_txfree(struct mt76_queue *q)
+ 
+ struct mt76_txwi_cache *
+ mt76_token_release(struct mt76_dev *dev, int token, bool *wake);
++int mt76_token_release_batch(struct mt76_dev *dev, const u16 *tokens,
++			     struct mt76_txwi_cache **out, int count,
++			     bool *wake);
+ int mt76_token_consume(struct mt76_dev *dev, struct mt76_txwi_cache **ptxwi);
+ void __mt76_set_tx_blocked(struct mt76_dev *dev, bool blocked);
+ struct mt76_txwi_cache *mt76_rx_token_release(struct mt76_dev *dev, int token);
+diff --git a/mt76_connac.h b/mt76_connac.h
+index 7c46724..1e007c6 100644
+--- a/mt76_connac.h
++++ b/mt76_connac.h
+@@ -653,6 +653,10 @@ int mt76_connac2_mac_fill_rx_rate(struct mt76_dev *dev,
+ 				  struct ieee80211_supported_band *sband,
+ 				  __le32 *rxv, u8 *mode);
+ void mt76_connac2_tx_check_aggr(struct ieee80211_sta *sta, __le32 *txwi);
++void mt76_connac2_txwi_free_list(struct mt76_dev *dev, struct mt76_txwi_cache *t,
++				 struct ieee80211_sta *sta,
++				 struct list_head *free_list,
++				 struct list_head *txwi_list);
+ void mt76_connac2_txwi_free(struct mt76_dev *dev, struct mt76_txwi_cache *t,
+ 			    struct ieee80211_sta *sta,
+ 			    struct list_head *free_list);
+diff --git a/mt76_connac_mac.c b/mt76_connac_mac.c
+index 84a4fa9..7a2adec 100644
+--- a/mt76_connac_mac.c
++++ b/mt76_connac_mac.c
+@@ -1233,9 +1233,10 @@ void mt76_connac2_tx_check_aggr(struct ieee80211_sta *sta, __le32 *txwi)
+ }
+ EXPORT_SYMBOL_GPL(mt76_connac2_tx_check_aggr);
+ 
+-void mt76_connac2_txwi_free(struct mt76_dev *dev, struct mt76_txwi_cache *t,
+-			    struct ieee80211_sta *sta,
+-			    struct list_head *free_list)
++void mt76_connac2_txwi_free_list(struct mt76_dev *dev, struct mt76_txwi_cache *t,
++				 struct ieee80211_sta *sta,
++				 struct list_head *free_list,
++				 struct list_head *txwi_list)
+ {
+ 	struct mt76_wcid *wcid;
+ 	__le32 *txwi;
+@@ -1266,7 +1267,18 @@ void mt76_connac2_txwi_free(struct mt76_dev *dev, struct mt76_txwi_cache *t,
+ 	__mt76_tx_complete_skb(dev, wcid_idx, t->skb, free_list);
+ out:
+ 	t->skb = NULL;
+-	mt76_put_txwi(dev, t);
++	if (txwi_list)
++		list_add(&t->list, txwi_list);
++	else
++		mt76_put_txwi(dev, t);
++}
++EXPORT_SYMBOL_GPL(mt76_connac2_txwi_free_list);
++
++void mt76_connac2_txwi_free(struct mt76_dev *dev, struct mt76_txwi_cache *t,
++			    struct ieee80211_sta *sta,
++			    struct list_head *free_list)
++{
++	mt76_connac2_txwi_free_list(dev, t, sta, free_list, NULL);
+ }
+ EXPORT_SYMBOL_GPL(mt76_connac2_txwi_free);
+ 
+diff --git a/mt7915/mac.c b/mt7915/mac.c
+index c74ce7b..5b3fd41 100644
+--- a/mt7915/mac.c
++++ b/mt7915/mac.c
+@@ -863,7 +863,10 @@ mt7915_mac_tx_free_done(struct mt7915_dev *dev,
+ {
+ 	struct sk_buff *skb, *tmp;
+ 
+-	mt7915_mac_sta_poll(dev);
++	if (time_after_eq(jiffies, dev->sta_poll_jiffies + msecs_to_jiffies(50))) {
++		dev->sta_poll_jiffies = jiffies;
++		mt7915_mac_sta_poll(dev);
++	}
+ 
+ 	if (wake)
+ 		mt76_set_tx_blocked(&dev->mt76, false);
+@@ -876,16 +879,34 @@ mt7915_mac_tx_free_done(struct mt7915_dev *dev,
+ 	}
+ }
+ 
++static void
++mt7915_mac_tx_free_flush(struct mt76_dev *mdev, const u16 *msdu_ids,
++			 int batch_cnt, struct ieee80211_sta *sta,
++			 struct list_head *free_list,
++			 struct list_head *txwi_list, bool *wake)
++{
++	struct mt76_txwi_cache *txwis[64];
++	int i, released;
++
++	released = mt76_token_release_batch(mdev, msdu_ids, txwis, batch_cnt,
++					    wake);
++	for (i = 0; i < released; i++)
++		mt76_connac2_txwi_free_list(mdev, txwis[i], sta, free_list,
++					    txwi_list);
++}
++
+ static void
+ mt7915_mac_tx_free(struct mt7915_dev *dev, void *data, int len)
+ {
+ 	struct mt76_connac_tx_free *free = data;
+ 	__le32 *tx_info = (__le32 *)(data + sizeof(*free));
+ 	struct mt76_dev *mdev = &dev->mt76;
+-	struct mt76_txwi_cache *txwi;
+ 	struct ieee80211_sta *sta = NULL;
+ 	struct mt76_wcid *wcid = NULL;
+ 	LIST_HEAD(free_list);
++	LIST_HEAD(txwi_list);
++	u16 msdu_ids[64];
++	int batch_cnt = 0;
+ 	void *end = data + len;
+ 	bool v3, wake = false;
+ 	u16 total, count = 0;
+@@ -901,8 +922,16 @@ mt7915_mac_tx_free(struct mt7915_dev *dev, void *data, int len)
+ 		u32 msdu, info;
+ 		u8 i;
+ 
+-		if (WARN_ON_ONCE((void *)cur_info >= end))
++		if (WARN_ON_ONCE((void *)cur_info >= end)) {
++			if (batch_cnt)
++				mt7915_mac_tx_free_flush(mdev, msdu_ids,
++							 batch_cnt, sta,
++							 &free_list, &txwi_list,
++							 &wake);
++			mt76_put_txwi_list(mdev, &txwi_list);
++			mt7915_mac_tx_free_done(dev, &free_list, wake);
+ 			return;
++		}
+ 
+ 		/*
+ 		 * 1'b1: new wcid pair.
+@@ -913,6 +942,14 @@ mt7915_mac_tx_free(struct mt7915_dev *dev, void *data, int len)
+ 			struct mt7915_sta *msta;
+ 			u16 idx;
+ 
++			if (batch_cnt) {
++				mt7915_mac_tx_free_flush(mdev, msdu_ids,
++							 batch_cnt, sta,
++							 &free_list, &txwi_list,
++							 &wake);
++				batch_cnt = 0;
++			}
++
+ 			idx = FIELD_GET(MT_TX_FREE_WLAN_ID, info);
+ 			wcid = mt76_wcid_ptr(dev, idx);
+ 			sta = wcid_to_sta(wcid);
+@@ -954,14 +991,22 @@ mt7915_mac_tx_free(struct mt7915_dev *dev, void *data, int len)
+ 				msdu = FIELD_GET(MT_TX_FREE_MSDU_ID, info);
+ 			}
+ 			count++;
+-			txwi = mt76_token_release(mdev, msdu, &wake);
+-			if (!txwi)
+-				continue;
+-
+-			mt76_connac2_txwi_free(mdev, txwi, sta, &free_list);
++			msdu_ids[batch_cnt++] = (u16)msdu;
++			if (batch_cnt == ARRAY_SIZE(msdu_ids)) {
++				mt7915_mac_tx_free_flush(mdev, msdu_ids,
++							 batch_cnt, sta,
++							 &free_list, &txwi_list,
++							 &wake);
++				batch_cnt = 0;
++			}
+ 		}
+ 	}
+ 
++	if (batch_cnt)
++		mt7915_mac_tx_free_flush(mdev, msdu_ids, batch_cnt, sta,
++					 &free_list, &txwi_list, &wake);
++
++	mt76_put_txwi_list(mdev, &txwi_list);
+ 	mt7915_mac_tx_free_done(dev, &free_list, wake);
+ }
+ 
+diff --git a/mt7915/mt7915.h b/mt7915/mt7915.h
+index 410fc75..46b3071 100644
+--- a/mt7915/mt7915.h
++++ b/mt7915/mt7915.h
+@@ -351,6 +351,7 @@ struct mt7915_dev {
+ 	} wa_tx_stat;
+ 
+ 	bool vow_atf_en;
++	unsigned long sta_poll_jiffies;
+ 
+ 	struct reset_control *rstc;
+ 	void __iomem *dcm;
+diff --git a/tx.c b/tx.c
+index 8454a2b..4b18b98 100644
+--- a/tx.c
++++ b/tx.c
+@@ -1181,6 +1181,52 @@ mt76_token_release(struct mt76_dev *dev, int token, bool *wake)
+ }
+ EXPORT_SYMBOL_GPL(mt76_token_release);
+ 
++int mt76_token_release_batch(struct mt76_dev *dev, const u16 *tokens,
++			     struct mt76_txwi_cache **out, int count,
++			     bool *wake)
++{
++	int i, n = 0;
++
++	if (!count)
++		return 0;
++
++	spin_lock_bh(&dev->token_lock);
++	for (i = 0; i < count; i++) {
++		struct mt76_txwi_cache *txwi;
++
++		txwi = idr_remove(&dev->token, tokens[i]);
++		if (!txwi)
++			continue;
++
++		dev->token_count--;
++
++		if (txwi->qid == MT_TXQ_PSD) {
++			struct mt76_phy *mphy = mt76_dev_phy(dev, txwi->phy_idx);
++
++			if (atomic_dec_and_test(&mphy->mgmt_tx_pending))
++				wake_up(&dev->tx_wait);
++		}
++
++#ifdef CONFIG_NET_MEDIATEK_SOC_WED
++		if (mtk_wed_device_active(&dev->mmio.wed) &&
++		    tokens[i] >= dev->mmio.wed.wlan.token_start &&
++		    --dev->wed_token_count == 0)
++			wake_up(&dev->tx_wait);
++#endif
++
++		out[n++] = txwi;
++	}
++
++	if (wake && dev->token_count < dev->token_size - MT76_TOKEN_FREE_THR &&
++	    dev->phy.q_tx[0]->blocked)
++		*wake = true;
++
++	spin_unlock_bh(&dev->token_lock);
++
++	return n;
++}
++EXPORT_SYMBOL_GPL(mt76_token_release_batch);
++
+ struct mt76_txwi_cache *
+ mt76_rx_token_release(struct mt76_dev *dev, int token)
+ {

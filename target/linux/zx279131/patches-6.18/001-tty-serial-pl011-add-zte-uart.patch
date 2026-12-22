@@ -1,0 +1,92 @@
+--- a/drivers/tty/serial/amba-pl011.c
++++ b/drivers/tty/serial/amba-pl011.c
+@@ -216,6 +216,42 @@
+ 	.get_fifosize		= get_fifosize_st,
+ };
+ 
++
++static u16 pl011_zte_offsets[REG_ARRAY_SIZE] = {
++	[REG_DR] = 0x04,
++	[REG_FR] = 0x14,
++	[REG_LCRH_RX] = 0x30,
++	[REG_LCRH_TX] = 0x30,
++	[REG_IBRD] = 0x24,
++	[REG_FBRD] = 0x28,
++	[REG_CR] = 0x34,
++	[REG_IFLS] = 0x38,
++	[REG_IMSC] = 0x40,
++	[REG_RIS] = 0x44,
++	[REG_MIS] = 0x48,
++	[REG_ICR] = 0x4c,
++	[REG_DMACR] = 0x50,
++};
++
++static unsigned int get_fifosize_zte(struct amba_device *dev)
++{
++	return 16;
++}
++
++static struct vendor_data vendor_zte = {
++	.reg_offset		= pl011_zte_offsets,
++	.ifls			= UART011_IFLS_RX4_8 | UART011_IFLS_TX4_8,
++	.fr_busy		= UART01x_FR_BUSY,
++	.fr_dsr			= UART01x_FR_DSR,
++	.fr_cts			= UART01x_FR_CTS,
++	.fr_ri			= UART011_FR_RI,
++	.access_32b		= true,
++	.oversampling		= false,
++	.dma_threshold		= false,
++	.cts_event_workaround	= false,
++	.get_fifosize		= get_fifosize_zte,
++};
++
+ /* Deals with DMA transactions */
+ 
+ struct pl011_dmabuf {
+@@ -2736,6 +2772,34 @@
+ 
+ OF_EARLYCON_DECLARE(pl011, "arm,sbsa-uart", pl011_early_console_setup);
+ 
++static void zte_putc(struct uart_port *port, unsigned char c)
++{
++	while (readl(port->membase + 0x14) & UART01x_FR_TXFF)
++		cpu_relax();
++	writeb(c, port->membase + 0x04);
++	while (readl(port->membase + 0x14) & UART01x_FR_BUSY)
++		cpu_relax();
++}
++
++static void zte_early_write(struct console *con, const char *s, unsigned int n)
++{
++	struct earlycon_device *dev = con->data;
++
++	uart_console_write(&dev->port, s, n, zte_putc);
++}
++
++static int __init zte_early_console_setup(struct earlycon_device *device,
++					  const char *opt)
++{
++	if (!device->port.membase)
++		return -ENODEV;
++	device->con->write = zte_early_write;
++	return 0;
++}
++EARLYCON_DECLARE(zteuart, zte_early_console_setup);
++OF_EARLYCON_DECLARE(zteuart, "zte,zx279131-uart", zte_early_console_setup);
++
++
+ /*
+  * On Qualcomm Datacenter Technologies QDF2400 SOCs affected by
+  * Erratum 44, traditional earlycon can be enabled by specifying
+@@ -3125,6 +3189,11 @@
+ 		.data	= &vendor_arm,
+ 	},
+ 	{
++		.id	= 0x001feffe,
++		.mask	= 0x00ffffff,
++		.data	= &vendor_zte,
++	},
++	{
+ 		.id	= 0x00380802,
+ 		.mask	= 0x00ffffff,
+ 		.data	= &vendor_st,

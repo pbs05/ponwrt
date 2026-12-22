@@ -1,0 +1,260 @@
+msgid ""
+msgstr "Content-Type: text/plain; charset=UTF-8\n"
+
+msgid "Hardware Status"
+msgstr ""
+
+msgid "ZX279133 Hardware Status"
+msgstr ""
+
+msgid "Auto refresh: On (3s)"
+msgstr ""
+
+msgid "Auto refresh: Paused"
+msgstr ""
+
+msgid "Refresh now"
+msgstr ""
+
+msgid "Not active"
+msgstr ""
+
+msgid "Unavailable"
+msgstr ""
+
+msgid "No optical signal"
+msgstr ""
+
+msgid "O5 Online"
+msgstr ""
+
+msgid "Signal OK"
+msgstr ""
+
+msgid "No CPU core data"
+msgstr ""
+
+msgid "SoC / CPU Load & Temp"
+msgstr ""
+
+msgid "Total %d%%"
+msgstr ""
+
+msgid "Sampling..."
+msgstr ""
+
+msgid "RX Optical Power / Temp"
+msgstr ""
+
+msgid "SPA Active"
+msgstr ""
+
+msgid "PPU Ready"
+msgstr ""
+
+msgid "Disabled"
+msgstr ""
+
+msgid "Requires debugfs zx279133-np"
+msgstr ""
+
+msgid "Total ↓ %s · ↑ %s · LAN %s"
+msgstr ""
+
+msgid "No NPU core data"
+msgstr ""
+
+msgid "%d / %d flows"
+msgstr ""
+
+msgid "NPU Cores & Flow Offload"
+msgstr ""
+
+msgid "8× PPU @ %dMHz + 2× WOE v2"
+msgstr ""
+
+msgid "Not detected"
+msgstr ""
+
+msgid "Physical Memory (%d MB)"
+msgstr ""
+
+msgid "Physical Memory"
+msgstr ""
+
+msgid "Reserved %d MiB · Free %d MiB"
+msgstr ""
+
+msgid "Disconnected"
+msgstr ""
+
+msgid "Chip_201 ready (2.5G)"
+msgstr ""
+
+msgid "No carrier"
+msgstr ""
+
+msgid "Optical"
+msgstr ""
+
+msgid "Half"
+msgstr ""
+
+msgid "Full"
+msgstr ""
+
+msgid "Up"
+msgstr ""
+
+msgid "Link Up"
+msgstr ""
+
+msgid "RX"
+msgstr ""
+
+msgid "TX"
+msgstr ""
+
+msgid "Total RX"
+msgstr ""
+
+msgid "Total TX"
+msgstr ""
+
+msgid "No physical Ethernet/PON interfaces found."
+msgstr ""
+
+msgid "NP Hardware Flow Offload (PPU Fast-L3 + SE_SMMU0 ERAM + SE_STAT + SPA)"
+msgstr ""
+
+msgid "Cannot read /sys/kernel/debug/zx279133-np/offload. Make sure debugfs is mounted and zx279132_eth is loaded."
+msgstr ""
+
+msgid "Off"
+msgstr ""
+
+msgid "Accelerating"
+msgstr ""
+
+msgid "Standby"
+msgstr ""
+
+msgid "Total offloaded: %s"
+msgstr ""
+
+msgid "%s · Hit %s"
+msgstr ""
+
+msgid "%s · HW TX %s"
+msgstr ""
+
+msgid "NPU Micro-Engine Cores (8× PPU @ %dMHz + 2× WOE v2)"
+msgstr ""
+
+msgid "Dispatch %s · Offload hit %s"
+msgstr ""
+
+msgid "Chip_201 10G Trunk: %s"
+msgstr ""
+
+msgid "Chip_201 GPIO Expander: %s"
+msgstr ""
+
+msgid "Online"
+msgstr ""
+
+msgid "Down"
+msgstr ""
+
+msgid "Chip_201: Not detected"
+msgstr ""
+
+msgid "SPA Engine"
+msgstr ""
+
+msgid "PPU Microcode"
+msgstr ""
+
+msgid "%d insns"
+msgstr ""
+
+msgid "ERAM Capacity"
+msgstr ""
+
+msgid "%d flows (256×8)"
+msgstr ""
+
+msgid "ERAM Hash Table (256 buckets × 8 ways)"
+msgstr ""
+
+msgid "%d / %d active"
+msgstr ""
+
+msgid "Added %s · Deleted %s · Hash full %s"
+msgstr ""
+
+msgid "NP Hardware Forwarding (WAN & LAN/Wi-Fi)"
+msgstr ""
+
+msgid "WAN DN"
+msgstr ""
+
+msgid "WAN UP"
+msgstr ""
+
+msgid "LAN/Wi-Fi"
+msgstr ""
+
+msgid "pkts"
+msgstr ""
+
+msgid "PPU / SE_SMMU0 / Chip_201 Status"
+msgstr ""
+
+msgid "Lookup: %s · Stat valid: %d"
+msgstr ""
+
+msgid "PPU cnt %s · Drop %s · UOPC data %s"
+msgstr ""
+
+msgid "Active"
+msgstr ""
+
+msgid "Attached"
+msgstr ""
+
+msgid "Offline"
+msgstr ""
+
+msgid "Not attached"
+msgstr ""
+
+msgid "HW TX %s · CPU %s"
+msgstr ""
+
+msgid "Tokens freed %s · Kicks %s"
+msgstr ""
+
+msgid "WOE v2 Wi-Fi Hardware Offload (WOE0 2.4G + WOE1 5G + MT7916 WFDMA)"
+msgstr ""
+
+msgid "Cannot read /sys/kernel/debug/zx279133-np/woe."
+msgstr ""
+
+msgid "WOE0 (2.4 GHz · Port 49 · QID 0x187)"
+msgstr ""
+
+msgid "WOE1 (5 GHz · Port 50 · QID 0x189)"
+msgstr ""
+
+msgid "WOE v2 DDR & TKPLA Token Pool"
+msgstr ""
+
+msgid "Tokens: WOE0 %s · WOE1 %s"
+msgstr ""
+
+msgid "TKPLA paired %s · Shared IRQ %s · Miss %s"
+msgstr ""
+
+msgid "Physical Network Interfaces & NP Hardware Acceleration"
+msgstr ""

@@ -1,0 +1,20 @@
+#!/bin/sh
+
+[ "$ACTION" = "released" ] || exit 0
+
+DARK_FLAG=/tmp/leds_dark
+
+if [ -f "$DARK_FLAG" ]; then
+	rm -f "$DARK_FLAG"
+	echo 1 > /sys/class/leds/green:power/brightness 2>/dev/null
+	/etc/init.d/led restart 2>/dev/null
+else
+	touch "$DARK_FLAG"
+	for led in /sys/class/leds/*; do
+		[ -e "$led/brightness" ] || continue
+		[ -e "$led/trigger" ] && echo none > "$led/trigger" 2>/dev/null
+		echo 0 > "$led/brightness" 2>/dev/null
+	done
+fi
+
+exit 0

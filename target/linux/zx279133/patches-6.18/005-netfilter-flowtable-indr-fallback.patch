@@ -1,0 +1,30 @@
+From: czghzh <czghzh@users.noreply.github.com>
+Subject: [PATCH] netfilter: nf_flow_table_offload: fallback to indirect setup on EOPNOTSUPP
+
+When a netdevice defines ndo_setup_tc (for example mac80211 802.3 netdevs
+without WED) and returns -EOPNOTSUPP for TC_SETUP_FT, fall back to
+nf_flow_table_indr_offload_cmd() so hardware offload drivers registered via
+flow_indr_dev_register() can still bind to the flowtable.
+
+--- a/net/netfilter/nf_flow_table_offload.c
++++ b/net/netfilter/nf_flow_table_offload.c
+@@ -1271,12 +1271,17 @@
+ 	if (!nf_flowtable_hw_offload(flowtable))
+ 		return nf_flow_offload_xdp_setup(flowtable, dev, cmd);
+ 
+-	if (dev->netdev_ops->ndo_setup_tc)
++	if (dev->netdev_ops->ndo_setup_tc) {
+ 		err = nf_flow_table_offload_cmd(&bo, flowtable, dev, cmd,
+ 						&extack);
+-	else
++		if (err == -EOPNOTSUPP)
++			err = nf_flow_table_indr_offload_cmd(&bo, flowtable,
++							     dev, cmd,
++							     &extack);
++	} else {
+ 		err = nf_flow_table_indr_offload_cmd(&bo, flowtable, dev, cmd,
+ 						     &extack);
++	}
+ 	if (err < 0)
+ 		return err;
+ 

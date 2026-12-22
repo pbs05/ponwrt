@@ -1,0 +1,51 @@
+--- a/drivers/clk/Kconfig
++++ b/drivers/clk/Kconfig
+@@ -502,6 +502,13 @@
+ 	  Not all features of the PLL are currently supported
+ 	  by the driver.
+ 
++config COMMON_CLK_ZX279131
++	bool "Clock driver for ZTE ZX279131 SoC"
++	depends on ARM64 || COMPILE_TEST
++	default y
++	help
++	  Supports topcrm, lsp0crpm, and lsp1crpm clock controllers on ZTE ZX279131.
++
+ config COMMON_CLK_RPMI
+ 	tristate "Clock driver based on RISC-V RPMI"
+ 	depends on RISCV || COMPILE_TEST
+--- a/drivers/clk/Makefile
++++ b/drivers/clk/Makefile
+@@ -56,6 +56,7 @@
+ obj-$(CONFIG_COMMON_CLK_CS2000_CP)	+= clk-cs2000-cp.o
+ obj-$(CONFIG_COMMON_CLK_EP93XX)		+= clk-ep93xx.o
+ obj-$(CONFIG_ARCH_SPARX5)		+= clk-sparx5.o
++obj-$(CONFIG_COMMON_CLK_ZX279131)	+= clk-zx279131.o
+ obj-$(CONFIG_COMMON_CLK_EN7523)		+= clk-en7523.o
+ obj-$(CONFIG_COMMON_CLK_EYEQ)		+= clk-eyeq.o
+ obj-$(CONFIG_COMMON_CLK_FIXED_MMIO)	+= clk-fixed-mmio.o
+--- a/drivers/spi/Kconfig
++++ b/drivers/spi/Kconfig
+@@ -1313,6 +1313,12 @@
+ 	  Enables SPI controller driver for AMD SoC.
+ 
+ #
++config SPI_ZX279131_SPIFC
++	tristate "ZTE ZX279131 SPIFC NAND controller"
++	depends on SPI_MEM
++	help
++	  Enables SPI-MEM controller driver for ZTE ZX279131 SPIFC.
++
+ # Add new SPI master controllers in alphabetical order above this line
+ #
+ 
+--- a/drivers/spi/Makefile
++++ b/drivers/spi/Makefile
+@@ -164,6 +164,7 @@
+ obj-$(CONFIG_SPI_XILINX)		+= spi-xilinx.o
+ obj-$(CONFIG_SPI_XLP)			+= spi-xlp.o
+ obj-$(CONFIG_SPI_XTENSA_XTFPGA)		+= spi-xtensa-xtfpga.o
++obj-$(CONFIG_SPI_ZX279131_SPIFC)		+= spi-zx279131-spifc.o
+ obj-$(CONFIG_SPI_ZYNQ_QSPI)		+= spi-zynq-qspi.o
+ obj-$(CONFIG_SPI_ZYNQMP_GQSPI)		+= spi-zynqmp-gqspi.o
+ obj-$(CONFIG_SPI_AMD)			+= spi-amd.o spi-amd-pci.o

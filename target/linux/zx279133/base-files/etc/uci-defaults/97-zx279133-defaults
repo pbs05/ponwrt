@@ -1,0 +1,30 @@
+#!/bin/sh
+
+uci -q batch <<-EOF
+	set network.globals.packet_steering='0'
+	commit network
+EOF
+
+if uci -q get fstab.@global[0] >/dev/null 2>&1; then
+	uci -q set fstab.@global[0].anon_mount='1'
+	uci -q commit fstab
+fi
+
+if [ -e /sys/class/leds/green:lan-1 ] && ! uci -q get system.led_lan1 >/dev/null 2>&1; then
+	uci -q batch <<-EOF
+		set system.led_lan1='led'
+		set system.led_lan1.name='LAN1'
+		set system.led_lan1.sysfs='green:lan-1'
+		set system.led_lan1.trigger='netdev'
+		set system.led_lan1.dev='lan1'
+		set system.led_lan1.mode='link tx rx'
+		commit system
+	EOF
+fi
+
+if [ "$(uci -q get iptv.config.enabled)" != "1" ]; then
+	[ -x /etc/init.d/omcproxy ] && /etc/init.d/omcproxy disable >/dev/null 2>&1
+	[ -x /etc/init.d/igmpproxy ] && /etc/init.d/igmpproxy disable >/dev/null 2>&1
+fi
+
+exit 0

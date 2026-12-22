@@ -1,0 +1,10 @@
+#!/bin/sh
+
+uci -q set firewall.@defaults[0].flow_offloading='1'
+uci -q set firewall.@defaults[0].flow_offloading_hw='1'
+uci -q commit firewall
+
+uci -q set network.globals.packet_steering='0'
+uci -q commit network
+
+exit 0

@@ -1,0 +1,335 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+/dts-v1/;
+
+#include <dt-bindings/interrupt-controller/arm-gic.h>
+
+/ {
+	interrupt-parent = <&gic>;
+	#address-cells = <2>;
+	#size-cells = <2>;
+
+	cpus {
+		#address-cells = <2>;
+		#size-cells = <0>;
+
+		cpu-map {
+			cluster0 {
+				core0 {
+					cpu = <&cpu0>;
+				};
+				core1 {
+					cpu = <&cpu1>;
+				};
+				core2 {
+					cpu = <&cpu2>;
+				};
+				core3 {
+					cpu = <&cpu3>;
+				};
+			};
+		};
+
+		cpu0: cpu@0 {
+			device_type = "cpu";
+			compatible = "arm,cortex-a53";
+			reg = <0x0 0x0>;
+			enable-method = "psci";
+			next-level-cache = <&l2>;
+		};
+
+		cpu1: cpu@1 {
+			device_type = "cpu";
+			compatible = "arm,cortex-a53";
+			reg = <0x0 0x1>;
+			enable-method = "psci";
+			next-level-cache = <&l2>;
+		};
+
+		cpu2: cpu@2 {
+			device_type = "cpu";
+			compatible = "arm,cortex-a53";
+			reg = <0x0 0x2>;
+			enable-method = "psci";
+			next-level-cache = <&l2>;
+		};
+
+		cpu3: cpu@3 {
+			device_type = "cpu";
+			compatible = "arm,cortex-a53";
+			reg = <0x0 0x3>;
+			enable-method = "psci";
+			next-level-cache = <&l2>;
+		};
+
+		l2: l2-cache0 {
+			compatible = "cache";
+		};
+	};
+
+	psci {
+		compatible = "arm,psci-0.2";
+		method = "smc";
+	};
+
+	gic: interrupt-controller@500000 {
+		compatible = "arm,gic-v3";
+		#interrupt-cells = <3>;
+		#address-cells = <2>;
+		#size-cells = <2>;
+		interrupt-controller;
+		reg = <0x0 0x00500000 0x0 0x00010000>,
+		      <0x0 0x00580000 0x0 0x00080000>;
+		interrupts = <GIC_PPI 9 (GIC_CPU_MASK_SIMPLE(4) | IRQ_TYPE_LEVEL_HIGH)>;
+	};
+
+	timer {
+		compatible = "arm,armv8-timer";
+		interrupts = <GIC_PPI 13 (GIC_CPU_MASK_SIMPLE(4) | IRQ_TYPE_LEVEL_LOW)>,
+			     <GIC_PPI 14 (GIC_CPU_MASK_SIMPLE(4) | IRQ_TYPE_LEVEL_LOW)>,
+			     <GIC_PPI 11 (GIC_CPU_MASK_SIMPLE(4) | IRQ_TYPE_LEVEL_LOW)>,
+			     <GIC_PPI 10 (GIC_CPU_MASK_SIMPLE(4) | IRQ_TYPE_LEVEL_LOW)>;
+	};
+
+	soc {
+		compatible = "simple-bus";
+		#address-cells = <2>;
+		#size-cells = <2>;
+		ranges;
+
+		topcrm: clock-controller@10e10000 {
+			compatible = "zte,zx279132-topcrm";
+			reg = <0x0 0x10e10000 0x0 0x10000>;
+			#clock-cells = <1>;
+		};
+
+		lsp0crpm: clock-controller@10d00000 {
+			compatible = "zte,zx279132-lsp0crpm";
+			reg = <0x0 0x10d00000 0x0 0x1000>;
+			#clock-cells = <1>;
+		};
+
+		lsp1crpm: clock-controller@14f00000 {
+			compatible = "zte,zx279132-lsp1crpm";
+			reg = <0x0 0x14f00000 0x0 0x1000>;
+			#clock-cells = <1>;
+		};
+
+		uart0: serial@10d0d000 {
+			compatible = "zte,zx279132-uart", "arm,pl011", "arm,primecell";
+			arm,primecell-periphid = <0x001feffe>;
+			reg = <0x0 0x10d0d000 0x0 0x1000>;
+			interrupts = <GIC_SPI 32 IRQ_TYPE_LEVEL_HIGH>;
+			clocks = <&lsp0crpm 0x01>, <&lsp0crpm 0x02>;
+			clock-names = "uartclk", "apb_pclk";
+			status = "disabled";
+		};
+
+		spifc: spi@10d0f000 {
+			compatible = "zte,zx279132-spifc";
+			reg = <0x0 0x10d0f000 0x0 0x1000>;
+			interrupts = <GIC_SPI 34 IRQ_TYPE_LEVEL_HIGH>;
+			clocks = <&lsp0crpm 0x07>, <&lsp0crpm 0x08>;
+			clock-names = "spi_wclk", "spi_pclk";
+			#address-cells = <1>;
+			#size-cells = <0>;
+			status = "disabled";
+		};
+
+		gpio0: gpio@10d10000 {
+			compatible = "zte,zx279132-gpio";
+			reg = <0x0 0x10d10000 0x0 0x1000>,
+			      <0x0 0x10e20000 0x0 0x0100>;
+			interrupts = <GIC_SPI 35 IRQ_TYPE_LEVEL_HIGH>;
+			clocks = <&topcrm 0x23>;
+			gpio-controller;
+			#gpio-cells = <2>;
+			interrupt-controller;
+			#interrupt-cells = <2>;
+			status = "okay";
+		};
+
+		i2c0: i2c@14f03000 {
+			compatible = "zte,zx279132-i2c";
+			reg = <0x0 0x14f03000 0x0 0x1000>;
+			interrupts = <GIC_SPI 43 IRQ_TYPE_LEVEL_HIGH>;
+			clocks = <&lsp1crpm 0x07>, <&lsp1crpm 0x08>;
+			clock-names = "wclk", "pclk";
+			clock-frequency = <100000>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			status = "disabled";
+		};
+
+		i2c1: i2c@14f04000 {
+			compatible = "zte,zx279132-i2c";
+			reg = <0x0 0x14f04000 0x0 0x1000>;
+			interrupts = <GIC_SPI 44 IRQ_TYPE_LEVEL_HIGH>;
+			clocks = <&lsp1crpm 0x0a>, <&lsp1crpm 0x0b>;
+			clock-names = "wclk", "pclk";
+			clock-frequency = <100000>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			status = "disabled";
+		};
+
+		usb0: usb@15008000 {
+			compatible = "generic-xhci";
+			reg = <0x0 0x15008000 0x0 0x4000>;
+			interrupts = <GIC_SPI 63 IRQ_TYPE_LEVEL_HIGH>;
+			clocks = <&topcrm 0x34>, <&topcrm 0x33>, <&topcrm 0x32>;
+			clock-names = "core", "cci", "reg";
+			dma-coherent;
+			status = "disabled";
+		};
+
+		usb1: usb@15010000 {
+			compatible = "generic-xhci";
+			reg = <0x0 0x15010000 0x0 0x4000>;
+			interrupts = <GIC_SPI 65 IRQ_TYPE_LEVEL_HIGH>;
+			clocks = <&topcrm 0x34>, <&topcrm 0x33>, <&topcrm 0x32>;
+			clock-names = "core", "cci", "reg";
+			dma-coherent;
+			status = "disabled";
+		};
+
+		eth: ethernet@19000000 {
+			compatible = "zte,zx279132-eth";
+			reg = <0x0 0x19000000 0x0 0x400000>,
+			      <0x0 0x18000000 0x0 0x200000>,
+			      <0x0 0x1a000000 0x0 0x2000000>,
+			      <0x0 0x16100000 0x0 0x001000>,
+			      <0x0 0x15400000 0x0 0x500000>,
+			      <0x0 0x14f01000 0x0 0x001000>,
+			      <0x0 0x10e10000 0x0 0x001000>;
+			reg-names = "nppt", "pps", "xpcs", "serdes",
+				    "gephy", "mdio", "topcrm";
+			interrupts = <GIC_SPI 2 IRQ_TYPE_LEVEL_HIGH>,
+				     <GIC_SPI 230 IRQ_TYPE_LEVEL_HIGH>,
+				     <GIC_SPI 231 IRQ_TYPE_LEVEL_HIGH>,
+				     <GIC_SPI 232 IRQ_TYPE_LEVEL_HIGH>,
+				     <GIC_SPI 233 IRQ_TYPE_LEVEL_HIGH>;
+			interrupt-names = "idm", "woe0_tx", "woe0_rx",
+					  "woe1_tx", "woe1_rx";
+			clocks = <&lsp1crpm 0x01>, <&lsp1crpm 0x02>,
+				 <&topcrm 0x38>, <&topcrm 0x39>,
+				 <&topcrm 0x3a>, <&topcrm 0x3b>,
+				 <&topcrm 0x40>, <&topcrm 0x41>, <&topcrm 0x42>,
+				 <&topcrm 0x43>, <&topcrm 0x44>, <&topcrm 0x45>,
+				 <&topcrm 0x46>, <&topcrm 0x47>, <&topcrm 0x48>,
+				 <&topcrm 0x49>, <&topcrm 0x4a>;
+			clock-names = "mdio_wclk", "mdio_pclk",
+				      "pon_serdes_pclk", "gephy_pclk",
+				      "serdes_pclk", "serdes_50m",
+				      "pon_idm", "pon_tm", "pon_pclk",
+				      "pon_core", "pon_synce", "pon_smac",
+				      "pon_rgmii", "pon_woe0", "pon_woe1",
+				      "pon_1m", "pon_mac";
+			dma-coherent;
+			status = "disabled";
+		};
+
+		pcie0: pcie@1f000000 {
+			compatible = "zte,zx279132-pcie";
+			device_type = "pci";
+			#address-cells = <3>;
+			#size-cells = <2>;
+			#interrupt-cells = <1>;
+			zte,port-id = <0>;
+			linux,pci-domain = <0>;
+			max-link-speed = <1>;
+			num-lanes = <1>;
+			dma-coherent;
+			reg = <0x0 0x1f000000 0x0 0x400000>,
+			      <0x0 0x2f800000 0x0 0x010000>,
+			      <0x0 0x15201000 0x0 0x001000>;
+			reg-names = "dbi", "config", "csr";
+			clocks = <&topcrm 0x30>, <&topcrm 0x31>;
+			clock-names = "pclk", "aclk";
+			bus-range = <0x00 0xff>;
+			ranges = <0x82000000 0x0 0x20000000 0x0 0x20000000 0x0 0x0f000000>;
+			dma-ranges = <0x02000000 0x0 0x80000000 0x0 0x80000000 0x0 0x40000000>;
+			interrupt-map-mask = <0 0 0 7>;
+			interrupt-map = <0 0 0 1 &gic 0 0 GIC_SPI 115 IRQ_TYPE_LEVEL_HIGH>,
+					<0 0 0 2 &gic 0 0 GIC_SPI 114 IRQ_TYPE_LEVEL_HIGH>,
+					<0 0 0 3 &gic 0 0 GIC_SPI 113 IRQ_TYPE_LEVEL_HIGH>,
+					<0 0 0 4 &gic 0 0 GIC_SPI 112 IRQ_TYPE_LEVEL_HIGH>;
+			status = "disabled";
+		};
+
+		pcie1: pcie@1f800000 {
+			compatible = "zte,zx279132-pcie";
+			device_type = "pci";
+			#address-cells = <3>;
+			#size-cells = <2>;
+			#interrupt-cells = <1>;
+			zte,port-id = <1>;
+			linux,pci-domain = <1>;
+			max-link-speed = <2>;
+			num-lanes = <1>;
+			dma-coherent;
+			reg = <0x0 0x1f800000 0x0 0x400000>,
+			      <0x0 0x4f800000 0x0 0x010000>,
+			      <0x0 0x15205000 0x0 0x001000>;
+			reg-names = "dbi", "config", "csr";
+			clocks = <&topcrm 0x30>, <&topcrm 0x31>;
+			clock-names = "pclk", "aclk";
+			bus-range = <0x00 0xff>;
+			ranges = <0x82000000 0x0 0x40000000 0x0 0x40000000 0x0 0x0f000000>;
+			dma-ranges = <0x02000000 0x0 0x80000000 0x0 0x80000000 0x0 0x40000000>;
+			interrupt-map-mask = <0 0 0 7>;
+			interrupt-map = <0 0 0 1 &gic 0 0 GIC_SPI 217 IRQ_TYPE_LEVEL_HIGH>,
+					<0 0 0 2 &gic 0 0 GIC_SPI 216 IRQ_TYPE_LEVEL_HIGH>,
+					<0 0 0 3 &gic 0 0 GIC_SPI 215 IRQ_TYPE_LEVEL_HIGH>,
+					<0 0 0 4 &gic 0 0 GIC_SPI 214 IRQ_TYPE_LEVEL_HIGH>;
+			status = "disabled";
+		};
+
+		pon: pon@17000000 {
+			compatible = "zte,zx279132-pon";
+			reg = <0x0 0x17000000 0x0 0x01000000>,
+			      <0x0 0x16000000 0x0 0x00010000>,
+			      <0x0 0x16010000 0x0 0x00010000>,
+			      <0x0 0x10e00000 0x0 0x00001000>,
+			      <0x0 0x10e10000 0x0 0x00010000>,
+			      <0x0 0x10e20000 0x0 0x00001000>;
+			reg-names = "pon_base", "pon_serdes", "pon_serdes_pll",
+				    "sys_ctrl", "top_crm", "pin_mux";
+			interrupts = <GIC_SPI 7 IRQ_TYPE_LEVEL_HIGH>;
+			status = "disabled";
+		};
+
+		pvt: thermal-sensor@600100 {
+			compatible = "zte,zx279132-pvt", "zxic,zx-pvt-sensor";
+			reg = <0x0 0x00600100 0x0 0x1000>,
+			      <0x0 0x14f11044 0x0 0x0004>;
+			reg-names = "pvt", "efuse";
+			clocks = <&topcrm 0x36>;
+			coeff-multiple = <24330>;
+			fixed-factor = <10000>;
+			fixed-bias = <27330000>;
+			#thermal-sensor-cells = <0>;
+		};
+	};
+
+	thermal-zones {
+		cpu_thermal: cpu-thermal {
+			polling-delay-passive = <1000>;
+			polling-delay = <2000>;
+			thermal-sensors = <&pvt>;
+
+			trips {
+				cpu_alert: cpu-alert {
+					temperature = <90000>;
+					hysteresis = <5000>;
+					type = "passive";
+				};
+
+				cpu_crit: cpu-crit {
+					temperature = <115000>;
+					hysteresis = <5000>;
+					type = "critical";
+				};
+			};
+		};
+	};
+};

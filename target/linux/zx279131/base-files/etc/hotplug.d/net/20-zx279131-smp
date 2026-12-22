@@ -1,0 +1,36 @@
+#!/bin/sh
+
+[ "$ACTION" = "add" ] || [ "$ACTION" = "register" ] || exit 0
+[ -n "$INTERFACE" ] || exit 0
+
+[ -w /proc/sys/net/core/rps_sock_flow_entries ] && \
+	echo 0 > /proc/sys/net/core/rps_sock_flow_entries 2>/dev/null
+
+for rxq in /sys/class/net/*/queues/rx-*; do
+	[ -d "$rxq" ] || continue
+	[ -w "$rxq/rps_cpus" ] && echo 0 > "$rxq/rps_cpus" 2>/dev/null
+	[ -w "$rxq/rps_flow_cnt" ] && echo 0 > "$rxq/rps_flow_cnt" 2>/dev/null
+done
+
+for irq in $(awk '$0 ~ /xhci-hcd/ { sub(/:/, "", $1); print $1 }' /proc/interrupts 2>/dev/null); do
+	[ -w "/proc/irq/${irq}/smp_affinity" ] && echo 2 > "/proc/irq/${irq}/smp_affinity" 2>/dev/null
+done
+
+for irq in $(awk '$0 ~ /zx279131-pp|zx279131-xpon|zx279131-idm|mt7915e/ { sub(/:/, "", $1); print $1 }' /proc/interrupts 2>/dev/null); do
+	[ -w "/proc/irq/${irq}/smp_affinity" ] && echo 1 > "/proc/irq/${irq}/smp_affinity" 2>/dev/null
+done
+
+for f in /sys/kernel/debug/ieee80211/phy*/mt76/napi_threaded; do
+	[ -w "$f" ] && echo 0 > "$f" 2>/dev/null
+done
+
+if command -v taskset >/dev/null 2>&1; then
+	for p in /proc/[0-9]*; do
+		[ -r "$p/comm" ] || continue
+		case "$(cat "$p/comm" 2>/dev/null)" in
+			mt76-tx*) taskset -pc 1 "${p##*/}" >/dev/null 2>&1 ;;
+		esac
+	done
+fi
+
+exit 0
