@@ -83,13 +83,13 @@ define Device/fiberhome_hg5x80a-ubi
   DEVICE_PACKAGES := -airoha-an7583-npu-firmware airoha-an7583-clanker-npu-firmware
   DEVICE_PACKAGES += kmod-phy-motorcomm kmod-usb3 kmod-airoha-paged-bosa \
 	kmod-airoha-xpon airoha-ponctl airoha-pond nand-utils ubi-utils
-  $(call Device/an7583-ubi-images)
 endef
 
 define Device/fiberhome_hg5380a-ubi
   $(call Device/fiberhome_hg5x80a-ubi)
   DEVICE_MODEL := HG5380A
   DEVICE_DTS := an7583-fiberhome-hg5380a-ubi
+  $(call Device/an7583-ubi-images)
 endef
 TARGET_DEVICES += fiberhome_hg5380a-ubi
 
@@ -97,6 +97,7 @@ define Device/fiberhome_hg5580a-ubi
   $(call Device/fiberhome_hg5x80a-ubi)
   DEVICE_MODEL := HG5580A
   DEVICE_DTS := an7583-fiberhome-hg5580a-ubi
+  $(call Device/an7583-ubi-images)
 endef
 TARGET_DEVICES += fiberhome_hg5580a-ubi
 
