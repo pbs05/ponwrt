@@ -127,6 +127,7 @@
 };
 
 &eth {
+	airoha,qdma-hfwd-desc = <4096>;
 	status = "okay";
 };
 

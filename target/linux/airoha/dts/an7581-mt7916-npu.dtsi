@@ -59,12 +59,3 @@
 &eth {
 	airoha,wed = <&wed0>, <&wed1>;
 };
-
-/* Each queue uses 4096 descriptors with 2 KiB and 1 KiB buffers respectively. */
-&qdma0_buf {
-	reg = <0x0 0x87000000 0x0 0x800000>;
-};
-
-&qdma1_buf {
-	reg = <0x0 0x89000000 0x0 0x400000>;
-};
