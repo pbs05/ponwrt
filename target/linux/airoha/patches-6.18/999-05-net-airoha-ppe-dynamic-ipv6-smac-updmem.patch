@@ -1,0 +1,187 @@
+From: Shuqiao Zhang <stevenjoezhang@gmail.com>
+Subject: [PATCH] net: airoha: ppe: support dynamic UPDMEM smac_id for IPv6 subinterface MACs
+
+IPv6 FOE entries store a 4-bit UPDMEM source MAC selector (smac_id) instead
+of a full 6-byte source MAC. Previously airoha_ppe_foe_entry_prepare() always
+assigned smac_id = port->id, causing hardware-offloaded IPv6 egress packets
+from 802.1Q VLAN subinterfaces with a custom MAC (e.g. PPPoE over pon0.3961)
+to be rewritten with the physical port MAC instead of data->eth.h_source.
+When the ISP BRAS enforces source MAC validation on PPPoE sessions, every
+offloaded IPv6 flow silently stalls in the uplink direction once bound.
+
+Also, airoha_ppe_init_upd_mem() only programmed PPE0 (REG_UPDMEM_CTRL(0))
+without syncing secondary PPE instances on dual-PPE SoCs such as AN7581.
+
+Track UPDMEM slots (0..14) in struct airoha_ppe, dynamically allocate unused
+slots (5..14) for distinct egress source MAC addresses, program all PPE
+instances (0..num_ppe-1), and return -EOPNOTSUPP to fall back to software
+forwarding if the UPDMEM table is full.
+
+Signed-off-by: Shuqiao Zhang <stevenjoezhang@gmail.com>
+---
+diff --git a/drivers/net/ethernet/airoha/airoha_eth.h b/drivers/net/ethernet/airoha/airoha_eth.h
+--- a/drivers/net/ethernet/airoha/airoha_eth.h
++++ b/drivers/net/ethernet/airoha/airoha_eth.h
+@@ -774,6 +774,12 @@
+ 	struct airoha_foe_stats *foe_stats;
+ 	dma_addr_t foe_stats_dma;
+ 
++#define AIROHA_PPE_NUM_SMAC_ENTRIES	15
++#define AIROHA_PPE_DYN_SMAC_START	5
++	spinlock_t smac_lock;
++	u8 smac_table[AIROHA_PPE_NUM_SMAC_ENTRIES][ETH_ALEN];
++	DECLARE_BITMAP(smac_valid, AIROHA_PPE_NUM_SMAC_ENTRIES);
++
+ 	struct dentry *debugfs_dir;
+ 	bool hw_initialized;
+ };
+diff --git a/drivers/net/ethernet/airoha/airoha_ppe.c b/drivers/net/ethernet/airoha/airoha_ppe.c
+--- a/drivers/net/ethernet/airoha/airoha_ppe.c
++++ b/drivers/net/ethernet/airoha/airoha_ppe.c
+@@ -483,6 +483,89 @@
+ 	return slave_dev;
+ }
+ 
++static void airoha_ppe_write_upd_mem(struct airoha_eth *eth, u8 smac_id,
++				     const u8 *addr)
++{
++	int i, num_ppe = eth->soc->num_ppe;
++	u32 val_lo, val_hi;
++
++	if (smac_id >= AIROHA_PPE_NUM_SMAC_ENTRIES)
++		return;
++
++	val_lo = (addr[2] << 24) | (addr[3] << 16) | (addr[4] << 8) | addr[5];
++	val_hi = (addr[0] << 8) | addr[1];
++
++	for (i = 0; i < num_ppe; i++) {
++		airoha_fe_wr(eth, REG_UPDMEM_DATA(i), val_lo);
++		airoha_fe_wr(eth, REG_UPDMEM_CTRL(i),
++			     FIELD_PREP(PPE_UPDMEM_ADDR_MASK, smac_id) |
++			     PPE_UPDMEM_WR_MASK | PPE_UPDMEM_REQ_MASK);
++
++		airoha_fe_wr(eth, REG_UPDMEM_DATA(i), val_hi);
++		airoha_fe_wr(eth, REG_UPDMEM_CTRL(i),
++			     FIELD_PREP(PPE_UPDMEM_ADDR_MASK, smac_id) |
++			     FIELD_PREP(PPE_UPDMEM_OFFSET_MASK, 1) |
++			     PPE_UPDMEM_WR_MASK | PPE_UPDMEM_REQ_MASK);
++	}
++}
++
++static int airoha_ppe_get_smac_id(struct airoha_eth *eth, u8 default_id,
++				  struct airoha_gdm_dev *egress_dev,
++				  const u8 *addr)
++{
++	struct airoha_ppe *ppe = eth->ppe;
++	unsigned long flags;
++	int i, id = -EOPNOTSUPP;
++	bool is_port_mac = false;
++
++	if (!ppe || !is_valid_ether_addr(addr))
++		return default_id;
++
++	if (egress_dev && default_id < AIROHA_PPE_DYN_SMAC_START) {
++		struct net_device *port_dev = netdev_from_priv(egress_dev);
++
++		is_port_mac = ether_addr_equal(addr, port_dev->dev_addr);
++	}
++
++	spin_lock_irqsave(&ppe->smac_lock, flags);
++
++	if (is_port_mac) {
++		if (!test_bit(default_id, ppe->smac_valid) ||
++		    !ether_addr_equal(ppe->smac_table[default_id], addr)) {
++			ether_addr_copy(ppe->smac_table[default_id], addr);
++			set_bit(default_id, ppe->smac_valid);
++			airoha_ppe_write_upd_mem(eth, default_id, addr);
++		}
++		id = default_id;
++		goto out;
++	}
++
++	for (i = 0; i < AIROHA_PPE_NUM_SMAC_ENTRIES; i++) {
++		if (test_bit(i, ppe->smac_valid) &&
++		    ether_addr_equal(ppe->smac_table[i], addr)) {
++			id = i;
++			goto out;
++		}
++	}
++
++	for (i = AIROHA_PPE_DYN_SMAC_START; i < AIROHA_PPE_NUM_SMAC_ENTRIES; i++) {
++		if (!test_bit(i, ppe->smac_valid)) {
++			ether_addr_copy(ppe->smac_table[i], addr);
++			set_bit(i, ppe->smac_valid);
++			airoha_ppe_write_upd_mem(eth, i, addr);
++			id = i;
++			dev_info(eth->dev,
++				 "ppe: programmed dynamic smac_id=%d for %pM\n",
++				 i, addr);
++			goto out;
++		}
++	}
++
++out:
++	spin_unlock_irqrestore(&ppe->smac_lock, flags);
++	return id;
++}
++
+ static int airoha_ppe_foe_entry_prepare(struct airoha_eth *eth,
+ 					struct airoha_foe_entry *hwe,
+ 					struct net_device *netdev, int type,
+@@ -668,6 +751,14 @@
+ 		mac_info = (struct airoha_foe_mac_info *)l2;
+ 		mac_info->pppoe_id = data->pppoe.sid;
+ 	} else {
++		if (smac_id != 0xf && is_valid_ether_addr(data->eth.h_source)) {
++			int dyn_id = airoha_ppe_get_smac_id(eth, smac_id,
++							    *egress_dev,
++							    data->eth.h_source);
++			if (dyn_id < 0)
++				return dyn_id;
++			smac_id = dyn_id;
++		}
+ 		l2->src_mac_hi = FIELD_PREP(AIROHA_FOE_MAC_SMAC_ID, smac_id) |
+ 				 FIELD_PREP(AIROHA_FOE_MAC_PPPOE_ID,
+ 					    data->pppoe.sid);
+@@ -3163,20 +3254,20 @@
+ {
+ 	struct airoha_gdm_port *port = dev->port;
+ 	struct airoha_eth *eth = dev->eth;
+-	u32 val;
++	struct airoha_ppe *ppe = eth->ppe;
++
++	if (ppe && port->id < AIROHA_PPE_NUM_SMAC_ENTRIES) {
++		unsigned long flags;
++
++		spin_lock_irqsave(&ppe->smac_lock, flags);
++		ether_addr_copy(ppe->smac_table[port->id], addr);
++		set_bit(port->id, ppe->smac_valid);
++		airoha_ppe_write_upd_mem(eth, port->id, addr);
++		spin_unlock_irqrestore(&ppe->smac_lock, flags);
++		return;
++	}
+ 
+-	val = (addr[2] << 24) | (addr[3] << 16) | (addr[4] << 8) | addr[5];
+-	airoha_fe_wr(eth, REG_UPDMEM_DATA(0), val);
+-	airoha_fe_wr(eth, REG_UPDMEM_CTRL(0),
+-		     FIELD_PREP(PPE_UPDMEM_ADDR_MASK, port->id) |
+-		     PPE_UPDMEM_WR_MASK | PPE_UPDMEM_REQ_MASK);
+-
+-	val = (addr[0] << 8) | addr[1];
+-	airoha_fe_wr(eth, REG_UPDMEM_DATA(0), val);
+-	airoha_fe_wr(eth, REG_UPDMEM_CTRL(0),
+-		     FIELD_PREP(PPE_UPDMEM_ADDR_MASK, port->id) |
+-		     FIELD_PREP(PPE_UPDMEM_OFFSET_MASK, 1) |
+-		     PPE_UPDMEM_WR_MASK | PPE_UPDMEM_REQ_MASK);
++	airoha_ppe_write_upd_mem(eth, port->id, addr);
+ }
+ 
+ struct airoha_ppe_dev *airoha_ppe_get_dev(struct device *dev)
+@@ -3254,6 +3345,7 @@
+ 	ppe->eth = eth;
+ 	eth->ppe = ppe;
+ 	INIT_LIST_HEAD(&ppe->wed_block_cb_list);
++	spin_lock_init(&ppe->smac_lock);
+ 
+ 	ppe_num_entries = airoha_ppe_get_total_num_entries(ppe);
+ 	ppe->slots = devm_kcalloc(eth->dev, ppe_num_entries,
