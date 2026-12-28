@@ -19,7 +19,7 @@ Signed-off-by: HG development <hg@localhost>
 ---
 --- a/drivers/net/ethernet/airoha/airoha_eth.c
 +++ b/drivers/net/ethernet/airoha/airoha_eth.c
-@@ -1783,6 +1783,53 @@
+@@ -1783,6 +1783,54 @@
  	airoha_qdma_rmw(qdma, REG_TXQ_CNGST_CFG, mask, cfg);
  }
  
@@ -38,8 +38,9 @@ Signed-off-by: HG development <hg@localhost>
 +	u32 cfg, mask;
 +	int i;
 +
-+	/* These are the AN7581 SDK WAN defaults for the 16K SRAM pool. */
-+	if (!airoha_is_7581(qdma->eth) || qdma != &qdma->eth->qdma[1])
++	/* These are the AN7581/AN7583 SDK WAN defaults for the 16K SRAM pool. */
++	if (!(airoha_is_7581(qdma->eth) || airoha_is_7583(qdma->eth)) ||
++	    qdma != &qdma->eth->qdma[1])
 +		return;
 +
 +	cfg = airoha_qdma_rr(qdma, REG_LMGR_INIT_CFG);
