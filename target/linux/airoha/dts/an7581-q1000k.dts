@@ -251,7 +251,6 @@
 /* 1 GbE LAN on the internal switch (GDM1 CPU port). */
 &gsw_phy1 {
 	status = "okay";
-	interrupts = <1>;
 };
 
 &gsw_port1 {

@@ -616,22 +616,18 @@
 };
 
 &gsw_phy1 {
-	interrupts = <1>;
 	status = "okay";
 };
 
 &gsw_phy2 {
-	interrupts = <2>;
 	status = "okay";
 };
 
 &gsw_phy3 {
-	interrupts = <3>;
 	status = "okay";
 };
 
 &gsw_phy4 {
-	interrupts = <4>;
 	status = "okay";
 };
 
