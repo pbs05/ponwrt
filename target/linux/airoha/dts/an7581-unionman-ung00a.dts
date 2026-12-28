@@ -334,7 +334,6 @@
 };
 
 &gsw_phy2 {
-	interrupts = <2>;
 	pinctrl-names = "gbe-led";
 	pinctrl-0 = <&gswp2_led0_pins>;
 	status = "okay";
@@ -354,7 +353,6 @@
 };
 
 &gsw_phy3 {
-	interrupts = <3>;
 	pinctrl-names = "gbe-led";
 	pinctrl-0 = <&gswp3_led0_pins>;
 	status = "okay";

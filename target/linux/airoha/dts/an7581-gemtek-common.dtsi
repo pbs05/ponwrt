@@ -344,7 +344,6 @@
 
 &gsw_phy1 {
 	status = "okay";
-	interrupts = <1>;
 };
 
 &gsw_port1 {
@@ -354,7 +353,6 @@
 
 &gsw_phy2 {
 	status = "okay";
-	interrupts = <2>;
 };
 
 &gsw_port2 {

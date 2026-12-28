@@ -322,7 +322,6 @@
 
 /* Internal PHY addresses 0x0a, 0x0b, and 0x0c serve the remaining ports. */
 &gsw_phy2 {
-	interrupts = <2>;
 	pinctrl-names = "gbe-led";
 	pinctrl-0 = <&gswp2_led0_pins>;
 	status = "okay";
@@ -342,7 +341,6 @@
 };
 
 &gsw_phy3 {
-	interrupts = <3>;
 	pinctrl-names = "gbe-led";
 	pinctrl-0 = <&gswp3_led0_pins>;
 	status = "okay";
@@ -362,7 +360,6 @@
 };
 
 &gsw_phy4 {
-	interrupts = <4>;
 	pinctrl-names = "gbe-led";
 	pinctrl-0 = <&gswp4_led0_pins>;
 	status = "okay";

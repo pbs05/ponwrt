@@ -391,7 +391,6 @@
 
 &gsw_phy4 {
 	/* Switch port 4 connects the 1GbE PHY at MDIO address 0x0c. */
-	interrupts = <4>;
 	status = "okay";
 };
 
