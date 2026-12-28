@@ -1,0 +1,70 @@
+#!/usr/bin/ucode
+// SPDX-License-Identifier: GPL-2.0-only
+'use strict';
+
+import { cursor } from 'uci';
+import * as qos from 'airoha.qos';
+
+const APPLY_BIN = '/usr/libexec/airoha-qos-apply';
+let stopping = false;
+
+function on_term() {
+	stopping = true;
+}
+
+signal('SIGINT', on_term);
+signal('SIGTERM', on_term);
+signal('SIGHUP', on_term);
+
+function read_schedule_state() {
+	let ctx = cursor();
+	ctx.load('airoha_qos');
+	let gsec = ctx.get_all('airoha_qos', 'global') || {};
+	let enabled = qos.is_truthy(gsec.enabled ?? '1');
+	let app_limits = [];
+	let hosts = [];
+	ctx.foreach('airoha_qos', 'app_limit', (s) => push(app_limits, s));
+	ctx.foreach('airoha_qos', 'host', (s) => push(hosts, s));
+	let has_sched = enabled && qos.has_any_scheduled_rules(app_limits, hosts);
+	let fp = qos.compute_schedule_fingerprint(enabled, app_limits, hosts, localtime());
+	return { enabled, has_sched, app_sig: fp.app_sig, host_sig: fp.host_sig };
+}
+
+function next_sleep_ms() {
+	let tm = localtime();
+	let sec = tm ? (tm.sec || 0) : 0;
+	let wait_s = 61 - sec;
+	if (wait_s < 1)
+		wait_s = 1;
+	if (wait_s > 15)
+		wait_s = 15;
+	return wait_s * 1000;
+}
+
+let prev = read_schedule_state();
+if (!prev.has_sched)
+	exit(0);
+
+while (!stopping) {
+	sleep(next_sleep_ms());
+	if (stopping)
+		break;
+
+	let cur = read_schedule_state();
+	if (!cur.has_sched)
+		break;
+
+	let app_changed = (cur.app_sig != prev.app_sig);
+	let host_changed = (cur.host_sig != prev.host_sig);
+	if (app_changed || host_changed) {
+		let mode = (app_changed && host_changed)
+			? 'schedule-sync'
+			: (app_changed ? 'applimit-only' : 'hostpol-only');
+		let rc = system([APPLY_BIN, mode]);
+		system(['logger', '-t', 'airoha-qos',
+			`schedule transition (${mode}) rc=${rc}`]);
+	}
+	prev = cur;
+}
+
+exit(0);

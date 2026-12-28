@@ -1,0 +1,36 @@
+#!/bin/sh /etc/rc.common
+# SPDX-License-Identifier: GPL-2.0-only
+# Managed by airoha-qos and rpcd; runs only when at least one enabled rule uses a schedule.
+USE_PROCD=1
+SCHED_BIN=/usr/libexec/airoha-qos-scheduler
+
+_has_sched=0
+_check_sched_sec() {
+	local en sc
+	config_get_bool en "$1" enabled 1
+	config_get_bool sc "$1" schedule_enabled 0
+	[ "$en" = "1" ] && [ "$sc" = "1" ] && _has_sched=1
+}
+
+start_service() {
+	local qos_en
+	_has_sched=0
+	config_load airoha_qos
+	config_get_bool qos_en global enabled 1
+	[ "$qos_en" = "1" ] || return 0
+
+	config_foreach _check_sched_sec app_limit
+	config_foreach _check_sched_sec host
+	[ "$_has_sched" = "1" ] || return 0
+
+	[ -x "$SCHED_BIN" ] || chmod 0755 "$SCHED_BIN" 2>/dev/null
+	[ -x "$SCHED_BIN" ] || return 1
+
+	procd_open_instance sched
+	procd_set_param command "$SCHED_BIN"
+	procd_set_param respawn 3600 10 5
+	procd_set_param nice 10
+	procd_set_param stdout 0
+	procd_set_param stderr 1
+	procd_close_instance
+}

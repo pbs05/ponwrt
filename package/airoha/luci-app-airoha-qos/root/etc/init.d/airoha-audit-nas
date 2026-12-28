@@ -1,0 +1,72 @@
+#!/bin/sh /etc/rc.common
+# SPDX-License-Identifier: GPL-2.0-only
+# Independent procd service for memory-adaptive RAM spooling & scheduled WebDAV NAS archival.
+USE_PROCD=1
+NAS_BIN=/usr/libexec/airoha-audit-nas
+RUN_DIR=/var/run/airoha-qos
+AUDIT_LOG=/proc/airoha_dpi/audit_log
+
+extra_command "flush_now" "Trigger an immediate batch archive upload to NAS"
+extra_command "clear_spool" "Clear buffered audit events in RAM spool"
+extra_command "reset_stats" "Reset NAS archiver statistics counters"
+
+_send_cmd() {
+	[ -d "$RUN_DIR" ] || return 0
+	printf '%s\n' "$1" > "$RUN_DIR/nas.cmd" 2>/dev/null || return 1
+	procd_send_signal airoha-audit-nas archiver USR1
+}
+
+flush_now() {
+	_send_cmd "flush"
+}
+
+clear_spool() {
+	if [ -s "$RUN_DIR/nas.active" ]; then
+		_send_cmd "clear"
+	fi
+	[ -x "$NAS_BIN" ] && "$NAS_BIN" clear
+}
+
+reset_stats() {
+	_send_cmd "reset"
+}
+
+start_service() {
+	local audit_en nas_en ram_cap
+	config_load airoha_qos
+	config_get_bool audit_en audit enabled 1
+	config_load airoha_audit_nas
+	config_get_bool nas_en nas enabled 0
+	config_get ram_cap nas ram_max_entries 32768
+	case "$ram_cap" in
+		''|*[!0-9]*) ram_cap=4096 ;;
+	esac
+
+	if [ "$audit_en" != 1 ] || [ ! -r "$AUDIT_LOG" ]; then
+		rm -f "$RUN_DIR/nas.active" "$RUN_DIR/nas.json"
+		return 0
+	fi
+	if [ "$nas_en" != 1 ] && [ "$ram_cap" -le 4096 ]; then
+		rm -f "$RUN_DIR/nas.active" "$RUN_DIR/nas.json"
+		return 0
+	fi
+
+	[ -x "$NAS_BIN" ] || return 1
+	[ ! -L "$RUN_DIR" ] || return 1
+	mkdir -p -m 0700 "$RUN_DIR" || return 1
+	if [ ! -s "$RUN_DIR/nas.active" ]; then
+		cat /proc/sys/kernel/random/uuid > "$RUN_DIR/nas.active" || return 1
+	fi
+	procd_open_instance archiver
+	procd_set_param command "$NAS_BIN" daemon
+	procd_set_param file /etc/config/airoha_audit_nas
+	procd_set_param data "session=$(cat "$RUN_DIR/nas.active")"
+	procd_set_param respawn 3600 10 5
+	procd_set_param nice 10
+	procd_set_param stderr 1
+	procd_close_instance
+}
+
+service_triggers() {
+	procd_add_reload_trigger airoha_audit_nas
+}

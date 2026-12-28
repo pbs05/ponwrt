@@ -1,0 +1,4 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+# Invoked automatically by fw4 on every start/reload to keep the DPI offload gate armed.
+[ -x /usr/libexec/airoha-qos-apply ] && /usr/libexec/airoha-qos-apply gate-only >/dev/null 2>&1 || true

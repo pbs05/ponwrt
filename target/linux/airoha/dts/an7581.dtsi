@@ -1180,5 +1180,10 @@
 				};
 			};
 		};
+
+		ifc_qos: ifc-qos {
+			compatible = "airoha,an7581-ifc";
+			status = "okay";
+		};
 	};
 };

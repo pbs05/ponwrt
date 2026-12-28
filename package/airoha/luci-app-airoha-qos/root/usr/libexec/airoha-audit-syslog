@@ -1,0 +1,199 @@
+#!/usr/bin/ucode
+// SPDX-License-Identifier: GPL-2.0-only
+'use strict';
+
+import { access, readfile, readlink, open, rename, unlink, lstat } from 'fs';
+import { cursor } from 'uci';
+import * as net from 'socket';
+import * as log from 'airoha.qos_syslog';
+
+const QOS = 'airoha_qos';
+const RING = (getenv('AIROHA_DPI_PROC') || '/proc/airoha_dpi') + '/audit_log';
+const TOKEN = log.RUN_DIR + '/syslog.active';
+const PID = readlink('/proc/self') || 'host';
+const MAX_EVENTS = 1024, MAX_BYTES = 524288;
+const BACKOFF = [1, 2, 5, 10, 30, 60];
+
+function load() {
+	let ctx = cursor();
+	if (!ctx.load(QOS) || !ctx.load(log.PACKAGE)) return null;
+	let section = ctx.get_all(QOS, 'audit');
+	if (!section || !log.enabled(section.enabled ?? '1')) return null;
+	let cfg = log.validate(ctx.get_all(log.PACKAGE, 'syslog')).config;
+	return cfg && cfg.enabled ? cfg : null;
+}
+
+function device_names() {
+	let result = {}, ctx = cursor();
+	for (let line in split(readfile('/tmp/dhcp.leases', 131072) || '', '\n')) {
+		let f = split(trim(line), /[[:space:]]+/);
+		if (length(f) >= 4 && f[3] != '*') {
+			result[lc(f[1])] = f[3];
+			result[f[2]] = f[3];
+		}
+	}
+	ctx.load('dhcp');
+	ctx.foreach('dhcp', 'host', (s) => {
+		if (!s.name) return;
+		if (s.ip) result[s.ip] = s.name;
+		for (let mac in (type(s.mac) == 'array' ? s.mac : split(s.mac || '', ' ')))
+			if (mac) result[lc(mac)] = s.name;
+	});
+	ctx.load(QOS);
+	for (let kind in ['host', 'console_game', 'audit_device'])
+		ctx.foreach(QOS, kind, (s) => {
+			if (!s.name) return;
+			if (s.mac) result[lc(s.mac)] = s.name;
+			if (s.ip) result[s.ip] = s.name;
+		});
+	return result;
+}
+
+let cfg = load();
+if (!cfg) exit(1);
+let router = log.router_name(cfg);
+let target = { family: index(cfg.server, ':') >= 0 ? net.AF_INET6 : net.AF_INET,
+	address: cfg.server, port: cfg.port };
+let sock = null;
+const testing = ARGV[0] == 'test';
+function send_udp(msg) {
+	if (!sock) sock = net.create(target.family, net.SOCK_DGRAM | net.SOCK_NONBLOCK);
+	if (sock && sock.send(msg, net.MSG_DONTWAIT, target) === length(msg)) return true;
+	if (testing) print(net.error() || '', '\n');
+	if (sock) sock.close();
+	sock = null;
+	return false;
+}
+
+if (testing)
+	exit(send_udp(log.message(cfg, router, null)) ? 0 : 1);
+
+let token = readfile(TOKEN);
+if (!token || lstat(log.RUN_DIR)?.type != 'directory') exit(1);
+let key = sprintf('%J', [token, cfg]);
+let saved = null;
+try { saved = json(readfile(log.STATE, 8192) || '{}'); } catch (e) {}
+let last = null, stopping = false, clearing = false, resetting = false;
+let queue = [], queued_bytes = 0, retry_at = 0, retries = 0;
+let read_retry_at = 0, read_retries = 0;
+let names = {}, refresh_at = 0;
+function counters() {
+	return { sent: 0, failed: 0, dropped: 0, missed: 0, filtered: 0,
+		malformed: 0, read_errors: 0, last_send: 0, error: '' };
+}
+let stats = counters();
+if (saved && saved.key === key && saved.stats && type(saved.last_seq) == 'int') {
+	last = saved.last_seq;
+	stats = saved.stats;
+	stats.dropped += saved.pending || 0;
+	if (stats.error == 'send') stats.error = '';
+}
+signal('SIGINT', () => { stopping = true; });
+signal('SIGTERM', () => { stopping = true; });
+signal('SIGHUP', () => { stopping = true; });
+signal('SIGUSR1', () => { resetting = true; });
+signal('SIGUSR2', () => { clearing = true; });
+
+function active() {
+	return !stopping && !clearing && readfile(TOKEN) === token;
+}
+
+function checkpoint() {
+	let tmp = log.STATE + '.' + PID;
+	let fd = open(tmp, 'w', 0600);
+	if (!fd) return false;
+	let data = sprintf('%J', { key, pid: PID, updated: time(), last_seq: last,
+		stats, pending: length(queue), pending_bytes: queued_bytes });
+	let ok = fd.write(data) == length(data) && fd.flush() != null;
+	fd.close();
+	if (ok && readfile(TOKEN) === token && rename(tmp, log.STATE)) return true;
+	unlink(tmp);
+	return false;
+}
+
+function drain(now) {
+	if (!length(queue) || now < retry_at) return;
+	let n = 0;
+	for (let msg in queue) {
+		if (n > 0 && n % 64 == 0) sleep(1);
+		if ((n % 32 == 0 && !active()) || stopping || clearing) break;
+		if (!send_udp(msg)) {
+			stats.failed++;
+			stats.error = 'send';
+			retry_at = now + BACKOFF[retries];
+			if (retries < length(BACKOFF) - 1) retries++;
+			break;
+		}
+		n++;
+		queued_bytes -= length(msg);
+		stats.sent++;
+		stats.last_send = time();
+		stats.error = '';
+		retry_at = retries = 0;
+	}
+	if (n) queue = slice(queue, n);
+}
+
+function collect(now) {
+	if (now < read_retry_at) return;
+	let batch = log.read_delta(RING, last);
+	if (!batch) {
+		stats.read_errors++;
+		stats.error = 'read';
+		if (!access(RING, 'r')) {
+			read_retry_at = now + BACKOFF[read_retries];
+			if (read_retries < length(BACKOFF) - 1) read_retries++;
+		}
+		return;
+	}
+	read_retry_at = read_retries = 0;
+	if (stats.error == 'read') stats.error = '';
+	stats.missed += batch.missed;
+	stats.malformed += batch.malformed;
+	if (cfg.include_device_name && length(batch.rows) && now >= refresh_at) {
+		names = device_names();
+		refresh_at = now + 60;
+	}
+	for (let i = length(batch.rows) - 1; i >= 0; i--) {
+		if (stopping || clearing || (i % 64 == 0 && !active())) return;
+		let e = log.decode(batch.rows[i]);
+		if (!e) { stats.malformed++; continue; }
+		last = e.seq;
+		if (index(cfg.source, e.source) < 0) { stats.filtered++; continue; }
+		if (length(queue) >= MAX_EVENTS) { stats.dropped++; continue; }
+		let msg = log.message(cfg, router, e, names);
+		if (!msg || queued_bytes + length(msg) > MAX_BYTES) { stats.dropped++; continue; }
+		push(queue, msg);
+		queued_bytes += length(msg);
+		if (length(queue) >= 64 && now >= retry_at) {
+			drain(now);
+			if (i > 0) sleep(1);
+		}
+	}
+	last = batch.last;
+}
+
+let next_status = 0, next_warning = 0;
+while (!stopping && readfile(TOKEN) === token) {
+	let now = clock(true)[0];
+	if (resetting) { stats = counters(); resetting = false; next_status = 0; }
+	if (clearing) {
+		queue = [];
+		queued_bytes = retry_at = retries = 0;
+		if (stats.error == 'send') stats.error = '';
+		clearing = false;
+		next_status = 0;
+	}
+	let before = last, pending = length(queue), previous_error = stats.error;
+	drain(now);
+	if (active()) collect(now);
+	drain(now);
+	if (now >= next_status || last !== before || pending != length(queue) || previous_error != stats.error || stopping) {
+		if (!checkpoint() && now >= next_warning && active()) {
+			warn('airoha-audit: cannot save Syslog checkpoint\n');
+			next_warning = now + 60;
+		}
+		next_status = now + 10;
+	}
+	if (!stopping && !clearing && !resetting) sleep(cfg.interval_ms);
+}

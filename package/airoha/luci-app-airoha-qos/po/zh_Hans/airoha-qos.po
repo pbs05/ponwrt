@@ -1,0 +1,6605 @@
+# SPDX-License-Identifier: GPL-2.0-only
+msgid ""
+msgstr ""
+"Project-Id-Version: airoha-qos\n"
+"PO-Revision-Date: 2026-12-07 20:45+0800\n"
+"Last-Translator: crysister\n"
+"Language-Team: Chinese (Simplified)\n"
+"Language: zh_Hans\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "Smart Hardware Smart SQM"
+msgstr "智能硬件流控"
+
+msgid "Live SQM Cockpit"
+msgstr "实时驾驶舱"
+
+msgid "Live Connections"
+msgstr "实时连接透视"
+
+msgid "DPI & Priority Rules"
+msgstr "DPI 与分级规则"
+
+msgid "Per-Device Rate Limiting"
+msgstr "单设备限速与拉黑"
+
+msgid "Port Shaping & Autorate"
+msgstr "端口整形与动态调速"
+
+msgid "Hardware Offload"
+msgstr "硬件加速与卸载"
+
+msgid "VPN Hardware Offload"
+msgstr "VPN 硬件加速"
+
+msgid "Hardware DoS Protection"
+msgstr "硬件网络攻击防护"
+
+msgid "Hardware Traffic Mirroring"
+msgstr "硬件流量镜像抓包"
+
+msgid "Mobile Games"
+msgstr "热门手游"
+
+msgid "Honor of Kings, Peacekeeper Elite, Genshin Impact, TFT Mobile, etc."
+msgstr "王者荣耀、和平精英、原神、金铲铲等"
+
+msgid "PC Games"
+msgstr "电脑端游"
+
+msgid "League of Legends, Steam, WeGame, DNF, World of Warcraft, etc."
+msgstr "英雄联盟、Steam、WeGame、DNF、魔兽世界等"
+
+msgid "Meetings & Voice"
+msgstr "视频会议与语音"
+
+msgid "Tencent Meeting, WeChat/QQ/DingTalk/WeCom voice & video calls"
+msgstr "腾讯会议、微信/QQ/钉钉/企微音视频通话"
+
+msgid "Remote Desktop"
+msgstr "远程桌面"
+
+msgid "Sunlogin, TeamViewer, Microsoft Remote Desktop"
+msgstr "向日葵、TeamViewer、Microsoft 远程桌面"
+
+msgid "Online Education"
+msgstr "在线教育"
+
+msgid "Online classroom and live course platforms"
+msgstr "常见在线课堂与网课直播平台"
+
+msgid "Messaging"
+msgstr "即时通讯"
+
+msgid "WeChat, QQ, TIM, DingTalk messaging"
+msgstr "微信、QQ、TIM、钉钉消息"
+
+msgid "Video & Live"
+msgstr "视频与直播"
+
+msgid "Video streaming and live broadcast platforms"
+msgstr "抖音、B站、优酷、爱奇艺、虎牙、斗鱼等"
+
+msgid "Finance & Banking"
+msgstr "证券与网银"
+
+msgid "Stock quotes, trading, and banking payments"
+msgstr "行情交易与网银支付"
+
+msgid "Downloads & Cloud (Low)"
+msgstr "下载与网盘（降权）"
+
+msgid "Xunlei, app stores, bulk downloads, and cloud drives (deprioritized)"
+msgstr "迅雷、应用商店、大文件下载与网盘同步（降权）"
+
+msgid "Custom Apps"
+msgstr "自定义应用"
+
+msgid "User-defined or batch-imported app signatures"
+msgstr "用户新增或批量导入的应用特征"
+
+msgid "TLS SNI"
+msgstr "TLS SNI"
+
+msgid "HTTP Host"
+msgstr "HTTP 域名"
+
+msgid "OAF Bytes"
+msgstr "OAF 特征"
+
+msgid "Anti-BT DPI"
+msgstr "防 BT 识别"
+
+msgid "Port Sig"
+msgstr "端口特征"
+
+msgid "Elephant"
+msgstr "大象流降级"
+
+msgid "PPS Guard"
+msgstr "包率护栏"
+
+msgid "Manual Pin"
+msgstr "手动固定"
+
+msgid "Exempt"
+msgstr "豁免保护"
+
+msgid "Rule"
+msgstr "规则"
+
+msgid "Default"
+msgstr "默认"
+
+msgid "%d active flows (%d%%)"
+msgstr "%d 条活跃流（占比 %d%%）"
+
+msgid "Unlimited (stats only)"
+msgstr "不限速（仅统计流量）"
+
+msgid "User Guide"
+msgstr "使用说明"
+
+msgid "Guide"
+msgstr "配置指南"
+
+msgid "Please enter a MAC address"
+msgstr "请输入 MAC 地址"
+
+msgid "MAC address must be in xx:xx:xx:xx:xx:xx format"
+msgstr "MAC 格式应为 xx:xx:xx:xx:xx:xx"
+
+msgid "All-zero or broadcast MAC address is not allowed"
+msgstr "不能使用全零或广播 MAC"
+
+msgid "Multicast MAC address is not allowed"
+msgstr "不允许填写组播 MAC 地址"
+
+msgid "Loading…"
+msgstr "加载中…"
+
+msgid "Updated at %s"
+msgstr "更新于 %s"
+
+msgid "Read failed: %s"
+msgstr "读取失败：%s"
+
+msgid "Resume refresh"
+msgstr "恢复刷新"
+
+msgid "Pause refresh"
+msgstr "暂停刷新"
+
+msgid "Applying QoS rules returned error code: %s"
+msgstr "应用 Hardware QoS 规则返回错误码：%s"
+
+msgid "Apply failed: %s"
+msgstr "下发失败：%s"
+
+msgid "Apply Rules Now"
+msgstr "立即应用规则"
+
+msgid "Running · %s"
+msgstr "运行中 · %s"
+
+msgid "Clock-gated (power save)"
+msgstr "已关钟省电"
+
+msgid "Stopped"
+msgstr "已停止"
+
+msgid "OpenNPU Clock %s / AXI %s"
+msgstr "OpenNPU 主频 %s / AXI %s"
+
+msgid "OpenNPU Hart %d HW Offload · %s"
+msgstr "OpenNPU%d 硬件直通 · %s"
+
+msgid "Standby"
+msgstr "待机"
+
+msgid "Not enabled"
+msgstr "未启用"
+
+msgid "OpenNPU switch failed: %s"
+msgstr "OpenNPU 切换失败: %s"
+
+msgid "Disable OpenNPU Offload"
+msgstr "关闭 OpenNPU 卸载"
+
+msgid "Enable OpenNPU Offload"
+msgstr "启用 OpenNPU 卸载"
+
+msgid "OpenNPU Coprocessor Offload Feature"
+msgstr "OpenNPU 协处理器加速项"
+
+msgid "Core"
+msgstr "挂载核"
+
+msgid "Live Status"
+msgstr "实时状态"
+
+msgid "Toggle"
+msgstr "开关"
+
+msgid "OpenNPU FQ-CoDel Uplink Shaper (kbps, 0=unlimited):"
+msgstr "OpenNPU FQ-CoDel 上行整形 (kbps, 0=不限):"
+
+msgid "Apply Shaping Parameters"
+msgstr "应用整形参数"
+
+msgid "OpenNPU Coprocessor Hardware Offload"
+msgstr "OpenNPU 协处理器硬件卸载"
+
+msgid "Open OpenNPU Dashboard ↗"
+msgstr "打开 OpenNPU 看板 ↗"
+
+msgid "Hardware 8-VoQ weight preset \"%s\" applied with zero reboot."
+msgstr "已热更新硬件 8 队列权重预设“%s”（无需重启）。"
+
+msgid "Failed to apply queue preset: %s"
+msgstr "应用队列权重预设失败：%s"
+
+msgid "Failed to apply scenario: %s"
+msgstr "应用场景预设失败：%s"
+
+msgid "Hardware Only (No DPI)"
+msgstr "纯硬件模式（无 DPI）"
+
+msgid "Active · Delay Gate"
+msgstr "运行中 · 延迟卸载已开启"
+
+msgid "Active · Passive"
+msgstr "运行中 · 旁路识别"
+
+msgid "Paused"
+msgstr "已暂停"
+
+msgid "First-Packet L7 DPI"
+msgstr "首包七层 DPI 引擎"
+
+msgid "%d classified"
+msgstr "已识别 %d 条流"
+
+msgid "Elephant %d · PPS Guard %d · Manual %d · Rules %d/%d"
+msgstr "大象流 %d · 包率护栏 %d · 手动置顶 %d · 规则 %d/%d"
+
+msgid "PPE2 Hardware Offload"
+msgstr "PPE2 硬件流表卸载"
+
+msgid "0% Steady CPU"
+msgstr "稳态 0% CPU"
+
+msgid "Idle"
+msgstr "空闲"
+
+msgid "%d HW flows"
+msgstr "%d 条硬件流"
+
+msgid "Explicit CoS %d · High(Q5-7) %d · Normal(Q2-4) %d · Bulk(Q0-1) %d"
+msgstr "显式分级 %d · 高优(Q5-7) %d · 普通(Q2-4) %d · 批量(Q0-1) %d"
+
+msgid "Disabled"
+msgstr "已停用"
+
+msgid "Tail drops %d · ECN CE marks %d · Policer drops %d"
+msgstr "尾丢包 %d · ECN 拥塞标记 %d · 令牌桶丢包 %d"
+
+msgid "Host MAC buckets: %d/%d · Flow/Group slots: %d/%d, %d/%d"
+msgstr "整机 MAC 桶：%d/%d · 单流/组桶：%d/%d，%d/%d"
+
+msgid "%s · %s"
+msgstr "%s · %s"
+
+msgid "RTT Autorate Shaper"
+msgstr "RTT 动态延迟调速"
+
+msgid "Not Enabled"
+msgstr "未启用"
+
+msgid "RTT %sms · Baseline %sms · Δ +%sms (%s)"
+msgstr "当前 RTT %sms · 基线 %sms · 增量 +%sms（%s）"
+
+msgid "Enable RTT Autorate in Port Shaping & Autorate to dynamically adapt uplink rate against ISP bufferbloat."
+msgstr "可在“端口整形与动态调速”中开启 RTT 动态调速，自动跟随外网延迟波动调节上行整形速率。"
+
+msgid "Strict Priority Top Bands"
+msgstr "顶部严格优先队列数"
+
+msgid "Preset Default SP"
+msgstr "跟随预设 SP"
+
+msgid "0 SP (All WRR)"
+msgstr "0 SP（全 8 队列 WRR）"
+
+msgid "1 SP (Q7)"
+msgstr "1 SP（仅 Q7 严格优先）"
+
+msgid "2 SP (Q7-Q6)"
+msgstr "2 SP（Q7-Q6 严格优先）"
+
+msgid "3 SP (Q7-Q5)"
+msgstr "3 SP（Q7-Q5 严格优先）"
+
+msgid "8 SP (All Strict)"
+msgstr "8 SP（全严格优先）"
+
+msgid "Smart Default"
+msgstr "智能默认"
+
+msgid "Esports Ultra-Low"
+msgstr "电竞超低延迟"
+
+msgid "Media Priority"
+msgstr "影音流畅优先"
+
+msgid "Fair All-Queue"
+msgstr "全队列公平"
+
+msgid "8-VoQ Hardware Queue Telemetry & Hot Weight Tuning"
+msgstr "8 队列硬件遥测看板与权重热调"
+
+msgid "Preset: %s"
+msgstr "当前预设：%s"
+
+msgid "Hot-Apply 8-VoQ Weights:"
+msgstr "一键热调 8 队列权重："
+
+msgid "Inspect Live Connections ↗"
+msgstr "查看实时连接透视 ↗"
+
+msgid "Pure TCP ACK"
+msgstr "纯 TCP ACK 提级"
+
+msgid "Web Multi-Queue Hash"
+msgstr "网页多队列哈希均衡"
+
+msgid "Small Interactive"
+msgstr "交互小包优先"
+
+msgid "WAN DSCP Scrubbed"
+msgstr "外网 DSCP 清洗"
+
+msgid "Live App & Classification Hit Pills"
+msgstr "应用与分级规则实时命中明细"
+
+msgid "%d active signatures"
+msgstr "%d 项已命中特征"
+
+msgid "No L7 DPI or nftables classification hits yet. Open a game, video, or website to watch real-time per-app hits appear here."
+msgstr "暂未捕获到七层 DPI 或分级规则命中；打开游戏、视频或网页后，这里将实时滚动展示各应用命中胶囊。"
+
+msgid "Esports Gaming & Anti-Bloat"
+msgstr "电竞低延迟与抗缓冲膨胀"
+
+msgid "3-SP · DPI + Anti-BT + Elephant + ACK"
+msgstr "3-SP · 首包 DPI + 防 BT + 大象流 + 纯 ACK"
+
+msgid "Remote Work & Meetings"
+msgstr "居家办公与视频会议"
+
+msgid "2-SP · Voice + Remote + Web Hash"
+msgstr "2-SP · 语音会议 + 远程桌面 + 网页均衡"
+
+msgid "Guarantees smooth video meetings, RDP/SSH, and balanced multi-tab browsing across Q4/Q3/Q2 while keeping bulk downloads in Q0."
+msgstr "优先保障腾讯会议/语音、远程桌面与 SSH 流畅，并将多标签网页均衡分摊至 Q4/Q3/Q2，批量下载沉底 Q0。"
+
+msgid "Lightweight Small-Packet"
+msgstr "轻量小包提速"
+
+msgid "Zero DPI · Pure ACK + Small UDP"
+msgstr "无 DPI 延迟 · 纯 ACK + 交互小包"
+
+msgid "Minimal rule footprint: prioritizes small interactive packets and pure TCP ACKs without first-packet DPI delay."
+msgstr "极简规则模式：仅提级交互小包与纯 TCP ACK，不延迟硬件流表卸载。"
+
+msgid "Reset to Clean Defaults"
+msgstr "恢复纯净默认"
+
+msgid "Disable QoS Rules & DPI"
+msgstr "关闭规则与首包 DPI"
+
+msgid "Clears custom SQM rules, disables DPI delayed offload gate, and restores standard wire-speed hardware forwarding."
+msgstr "清空流控规则并关闭延迟卸载门控，恢复默认全线速 PPE2 硬件转发。"
+
+msgid "One-Click Smart SQM Scenarios"
+msgstr "一键场景预设（热生效）"
+
+msgid "Zero Reboot"
+msgstr "免重启生效"
+
+msgid "Reset Now"
+msgstr "立即重置"
+
+msgid "Apply Scenario"
+msgstr "应用该场景"
+
+msgid "OpenNPU Coprocessor SQM / FQ-CoDel Offload"
+msgstr "OpenNPU 协处理器 64 流裸机 FQ-CoDel（PON 上行抗缓冲膨胀）"
+
+msgid "Live Smart Hardware SQM Cockpit"
+msgstr "Airoha AN7581 智能硬件流控 驾驶舱"
+
+msgid "Real-time 8-VoQ ASIC telemetry, First-Packet L7 DPI (TLS SNI / OAF / Anti-BT), Elephant & PPS Guard protection, and RTT Autorate status with zero steady-state CPU overhead."
+msgstr "实时 8 队列硬件遥测、首包七层 DPI（TLS SNI / OpenAppFilter / 防 BT）、大象流与包率护栏、以及 RTT 动态调速状态，跑稳后保持稳态 0% CPU 卸载。"
+
+msgid "DPI & nftables hit counters reset."
+msgstr "已复位 DPI 与 nftables 命中计数器。"
+
+msgid "Reset Counters"
+msgstr "复位计数器"
+
+msgid "Cleared manual queue pin for %s:%d"
+msgstr "已清除 %s:%d 的手动队列固定"
+
+msgid "Pinned %s:%d → %s:%d to Q%s and synchronized PPE2 offload."
+msgstr "已将 %s:%d → %s:%d 实时调整至 Q%s 并同步刷新 PPE2 硬件流表。"
+
+msgid "Reclassify failed: %s"
+msgstr "实时改队列失败：%s"
+
+msgid "Console Game UDP Boost (UDP ≠ 80,443 → Q6) activated for %s."
+msgstr "已为 %s 开启主机游戏 UDP 加速（UDP ≠ 80,443 → Q6）。"
+
+msgid "Console boost failed: %s"
+msgstr "主机游戏加速设置失败：%s"
+
+msgid "Quick Per-Device Hardware Rate Limit (ASIC MAC Bucket)"
+msgstr "快捷整机 MAC 硬件限速（芯片令牌桶）"
+
+msgid "Programs one of the 32 hardware Host Policing MAC buckets directly into Airoha QDMA (0% CPU, persists across reboot). Set 0 for unlimited (stats only)."
+msgstr "直接向 Airoha QDMA 芯片写入 32 组整机 MAC 硬件限速桶（0% CPU、重启自动持久化）；填 0 表示仅统计不限速。"
+
+msgid "Device MAC"
+msgstr "设备 MAC"
+
+msgid "Remark / Hostname"
+msgstr "备注 / 主机名"
+
+msgid "Download Limit (kbps)"
+msgstr "下载限速 (kbps)"
+
+msgid "Upload Limit (kbps)"
+msgstr "上传限速 (kbps)"
+
+msgid "Removed hardware MAC rate limit for %s."
+msgstr "已移除 %s 的整机 MAC 硬件限速。"
+
+msgid "Remove Limit"
+msgstr "解除限速"
+
+msgid "Cancel"
+msgstr "取消"
+
+msgid "Hardware MAC limit applied to %s."
+msgstr "已向 %s 下发整机 MAC 硬件限速。"
+
+msgid "Failed: %s"
+msgstr "操作失败：%s"
+
+msgid "Apply Hardware Limit"
+msgstr "立即硬件限速"
+
+msgid "Multi-token filter: IP, port, SNI, app, MAC, Q6, hw, bt…"
+msgstr "多关键词过滤：IP、端口、SNI 域名、应用、MAC、Q6、hw、bt…"
+
+msgid "All Connections"
+msgstr "全部连接"
+
+msgid "DPI / SNI Matched"
+msgstr "仅 DPI / SNI 已识别"
+
+msgid "HW Offloaded Only"
+msgstr "仅硬件卸载流"
+
+msgid "BT / P2P Detected"
+msgstr "仅 BT / P2P 流"
+
+msgid "Manually Pinned"
+msgstr "仅手动固定流"
+
+msgid "Sort: Live Rate"
+msgstr "排序：实时速率"
+
+msgid "Sort: Total Bytes"
+msgstr "排序：累计流量"
+
+msgid "Sort: Live PPS"
+msgstr "排序：实时包率"
+
+msgid "Sort: Queue Priority"
+msgstr "排序：队列优先级"
+
+msgid "%d / %d flows"
+msgstr "%d / %d 条连接"
+
+msgid "Pin"
+msgstr "手动固定"
+
+msgid "Pin to Q6 (Game/Low-Latency)"
+msgstr "实时置顶到 Q6（游戏/低延迟）"
+
+msgid "Pin to Q2 (Default)"
+msgstr "实时设为 Q2（默认队列）"
+
+msgid "Demote to Q0 (Bulk/P2P)"
+msgstr "实时降级到 Q0（下载/P2P）"
+
+msgid "Clear manual pin"
+msgstr "清除手动固定"
+
+msgid "One-Click Console Game UDP Boost (≠80,443 → Q6)"
+msgstr "一键主机游戏加速（UDP ≠ 80,443 → Q6）"
+
+msgid "Game"
+msgstr "游戏加速"
+
+msgid "Hardware MAC Rate Limit (Host Policing)"
+msgstr "整机 MAC 硬件限速弹窗"
+
+msgid "Limit"
+msgstr "硬件限速"
+
+msgid "LAN Client"
+msgstr "局域网终端"
+
+msgid "Remote Endpoint / App & SNI"
+msgstr "远端地址 / 应用与 SNI 域名"
+
+msgid "Queue / Engine / State"
+msgstr "队列 / 引擎 / 卸载状态"
+
+msgid "Live Rate / Total"
+msgstr "实时速率 / 累计字节"
+
+msgid "Instant Actions"
+msgstr "快捷操作"
+
+msgid "No matching active connections."
+msgstr "当前没有符合筛选条件的活跃连接。"
+
+msgid "Active Conntrack & Hardware Flow Inspector"
+msgstr "实时连接透视与硬件流表联控"
+
+msgid "Tip: Clicking Q6 / Q2 / Q0 writes the upper ct->mark bits in kmod-airoha-dpi and seamlessly re-installs the flow into PPE2 hardware with the new queue. Hardware-offloaded flows show cumulative conntrack counters synced periodically; live rate reflects conntrack byte deltas."
+msgstr "提示：点击 Q6 / Q2 / Q0 会实时改写内核 ct->mark 高位并无缝重新下发到 PPE2 硬件流表。已进入硬件卸载的连接按周期同步累计计数，实时速率由相邻两次刷新字节差值计算。"
+
+msgid "Live Connection & L7 DPI Inspector"
+msgstr "实时连接透视与七层 DPI 联控"
+
+msgid "Real-time conntrack + TLS SNI / HTTP Host / OpenAppFilter inspection with one-click queue pinning, console UDP game boost, and ASIC MAC rate limiting."
+msgstr "实时透视连接表与 TLS SNI / HTTP Host / OAF 识别结果，支持单流实时改队列、一键主机游戏 UDP 加速以及整机 MAC 硬件限速弹窗。"
+
+msgid "ICMP Flood (massive ping request flooding)"
+msgstr "Ping 洪水攻击（短时间大量 ICMP 请求轰炸）"
+
+msgid "TCP FIN Flood (forged connection teardown packets)"
+msgstr "TCP FIN 洪水攻击（大量伪造断开连接请求）"
+
+msgid "TCP SYN Flood (half-open connection table exhaustion)"
+msgstr "TCP SYN 半连接洪水（耗尽服务器/路由器连接表）"
+
+msgid "TCP SYN with Payload (non-standard handshake attack)"
+msgstr "TCP SYN 携带异常负载（非标准握手攻击包）"
+
+msgid "UDP Bomb (malformed UDP length mismatching IP length)"
+msgstr "UDP 畸形炸弹包（UDP 长度字段与 IP 长度不一致）"
+
+msgid "Ping of Death (oversized fragmented ping > 65535 bytes)"
+msgstr "超长死亡之 Ping（分片重组后超 65535 字节的恶意包）"
+
+msgid "ICMP Fragment Attack (forged fragmented ICMP packet)"
+msgstr "ICMP 分片异常攻击包（伪造分片 ICMP 报文）"
+
+msgid "TCP Fragment Offset Error (malformed evasion fragment)"
+msgstr "TCP 分片偏移过小异常（逃避防火墙检测的畸形分片）"
+
+msgid "TCP Short Header (corrupted header < 20 bytes)"
+msgstr "TCP 头部过短畸形包（不足 20 字节的损坏包）"
+
+msgid "Low-Port SYN Block (Warning: breaks WAN 80/443 SYN+ACK replies; off by default)"
+msgstr "低端口 SYN 拦截（警告：会误拦外网 80/443 网站的 SYN+ACK 回包，默认关闭）"
+
+msgid "TCP NULL Stealth Scan (illegal probe with all flags zero)"
+msgstr "TCP NULL 隐蔽端口扫描（标志位全 0 的非法探测包）"
+
+msgid "TCP Xmas Scan (malicious probe with FIN+URG+PSH set)"
+msgstr "TCP 圣诞树恶意扫描（FIN+URG+PSH 同时置位的探测包）"
+
+msgid "TCP SYN+FIN Scan (illegal packet with both SYN and FIN set)"
+msgstr "TCP SYN+FIN 冲突扫描（建连与断连同时置位的非法包）"
+
+msgid "Blat Same-Port Spoofing (source port equals destination port)"
+msgstr "Blat 同端口欺骗攻击（源端口与目标端口完全相同）"
+
+msgid "LAND Loopback Attack (source IP equals destination IP)"
+msgstr "Land 同地址自环攻击（源 IP 与目标 IP 完全相同）"
+
+msgid "MAC Loopback Packet (source MAC equals destination MAC)"
+msgstr "MAC 地址自环异常包（源 MAC 与目标 MAC 完全相同）"
+
+msgid "Instant drop"
+msgstr "收到即拦截"
+
+msgid "Trap to CPU"
+msgstr "上送 CPU"
+
+msgid "HW Drop"
+msgstr "硬件丢弃"
+
+msgid "Hardware DoS protection table is not available yet."
+msgstr "暂未读取到硬件防攻击明细表。"
+
+msgid "How to Use (Hardware-Level Automatic DoS Protection)"
+msgstr "怎么用？（硬件级网络攻击自动防护）"
+
+msgid "1. During port scans, SYN/ICMP floods, or malformed packet attacks, software firewalls on traditional routers can max out the CPU and drop connectivity. With this master switch enabled, the Airoha AN7581 inspects and drops all 16 attack types at the physical port front-end with 0% CPU usage."
+msgstr "1. 当遭遇恶意端口扫描、SYN/Ping 洪水攻击或畸形数据包时，传统路由器靠 CPU 软件防火墙拦截容易占满 CPU 导致断网；开启本页总开关后，Airoha AN7581 芯片会在网口最前端直接识别并丢弃以下 16 类攻击包，CPU 占用始终为 0%。"
+
+msgid "2. Recommended setup: check \"Enable Hardware Automatic DoS Blocking\" below and click \"Save & Apply\". Safe default flood thresholds (ICMP 1000 / SYN 2000 / FIN 2000) and zero-CPU hardware drop on physical ports (excluding CPU ports) are configured automatically."
+msgstr "2. 推荐设置：勾选下方“启用硬件级网络攻击自动拦截”并点击右下角“保存并应用”即可，系统会自动配置安全的默认洪水速率阈值（ICMP 1000 / SYN 2000 / FIN 2000）并仅对物理网口（不含 CPU 口）开启硬件零 CPU 丢弃。"
+
+msgid "3. If false positives occur during speed tests, LAN scanning, or NAT traversal, exempt individual checks under \"Exempted (Disabled) Attack Types\" or raise the flood rate thresholds."
+msgstr "3. 如在特定测速、内网扫描或穿透场景下遇到误拦，可通过“豁免（单独关闭）的攻击防护项”单独关闭对应规则，或调高洪水包速率触发阈值。"
+
+msgid "Hardware DoS Engine & Active Ports"
+msgstr "硬件防攻击引擎与生效端口"
+
+msgid "Zero-CPU HW Drop Active"
+msgstr "硬件零 CPU 丢弃中"
+
+msgid "Inactive"
+msgstr "未激活"
+
+msgid "Physical Ports Armed (Drop)"
+msgstr "物理口已设防（丢弃动作）"
+
+msgid "Unarmed"
+msgstr "未设防"
+
+msgid "L3 port mask: %s · L2 port mask: %s · Flood window registers: L3=%d / L2=%d."
+msgstr "L3 端口掩码：%s · L2 端口掩码：%s · 洪水检测时间窗寄存器：L3=%d / L2=%d。"
+
+msgid "16 Attack Protection Rules Status"
+msgstr "16 类攻击防护规则状态"
+
+msgid "%d / %d enabled"
+msgstr "已启用 %d / %d 项"
+
+msgid "All disabled"
+msgstr "全部未启用"
+
+msgid "L3 %d / %d · L2 %d / %d"
+msgstr "三层 %d / %d · 二层 %d / %d"
+
+msgid "Enables 15 safe flood & malformed packet checks (hardware drop) by default, keeping syn1024 off to avoid breaking HTTP/HTTPS replies. Exempt individual rules below as needed."
+msgstr "默认开启 15 项安全洪水与畸形报文检测（硬件直接丢弃），自动关闭会误拦 HTTP/HTTPS 回包的 syn1024；可按需在下方豁免单项检测。"
+
+msgid "Hardware Protection Details for 16 Network Attacks & Malformed Packets"
+msgstr "16 种常见网络攻击与畸形包硬件防护明细"
+
+msgid "Protection Active"
+msgstr "防护已激活"
+
+msgid "#"
+msgstr "编号"
+
+msgid "Attack / Malformed Packet Type"
+msgstr "攻击或异常数据包类型说明"
+
+msgid "Hardware Signature ID"
+msgstr "硬件特征标识"
+
+msgid "Threshold"
+msgstr "触发阈值"
+
+msgid "L3 Routing Protection"
+msgstr "三层路由防护"
+
+msgid "L2 Bridging Protection"
+msgstr "二层桥接防护"
+
+msgid "Hardware DoS Protection Settings"
+msgstr "硬件级网络攻击防护设置"
+
+msgid "Enable Hardware Automatic DoS Blocking"
+msgstr "启用硬件级网络攻击自动拦截"
+
+msgid "When enabled, the Airoha forwarding engine automatically blocks the 16 attack and malformed packet types listed above (ICMP/SYN/FIN floods, Ping of Death, UDP bomb, stealth port scans, etc.) directly in hardware with zero CPU overhead."
+msgstr "开启后，Airoha AN7581 硬件转发芯片将自动启用上方列表中的 16 类网络攻击与畸形数据包防护（包括 Ping 洪水、TCP SYN/FIN 洪水、死亡之 Ping、UDP 炸弹及隐蔽端口扫描等），在硬件层直接丢弃恶意流量，完全不占用 CPU。"
+
+msgid "ICMP Flood Trigger Threshold (1 ~ 65535)"
+msgstr "Ping 洪水攻击触发阈值 (1 ~ 65535)"
+
+msgid "Hardware packet-rate threshold for Ping (ICMP) flood blocking (leave blank for default 1000 to avoid dropping normal pings)."
+msgstr "设置 Ping (ICMP) 洪水拦截的硬件包速率阈值（留空默认 1000，避免 0 阈值误拦正常 Ping）。"
+
+msgid "Default 1000"
+msgstr "默认 1000"
+
+msgid "TCP SYN Flood Trigger Threshold (1 ~ 65535)"
+msgstr "TCP SYN 洪水攻击触发阈值 (1 ~ 65535)"
+
+msgid "Hardware packet-rate threshold for TCP SYN half-open flood blocking (leave blank for default 2000 to avoid blocking normal connections)."
+msgstr "设置 TCP SYN 半连接洪水拦截的硬件包速率阈值（留空默认 2000，避免 0 阈值误拦正常建连）。"
+
+msgid "Default 2000"
+msgstr "默认 2000"
+
+msgid "TCP FIN Flood Trigger Threshold (1 ~ 65535)"
+msgstr "TCP FIN 洪水攻击触发阈值 (1 ~ 65535)"
+
+msgid "Hardware packet-rate threshold for TCP FIN flood blocking (leave blank for default 2000 to avoid blocking normal disconnects)."
+msgstr "设置 TCP FIN 洪水拦截的硬件包速率阈值（留空默认 2000，避免 0 阈值误拦正常断连）。"
+
+msgid "Exempted (Disabled) Attack Types"
+msgstr "豁免（单独关闭）的攻击防护项"
+
+msgid "15 safe protection rules are enabled by default (excluding syn1024, which blocks 80/443 replies). Select any rule here to disable it individually if false positives occur."
+msgstr "默认开启 15 类安全防护（不含会误拦 80/443 回包的 syn1024）；如果某一项在您的网络环境中产生误拦，可在此勾选将其单独关闭。"
+
+msgid "Force-Enable Low-Port SYN Block (syn1024)"
+msgstr "强制开启低端口 SYN 拦截 (syn1024)"
+
+msgid "Warning: This hardware rule matches all TCP packets with source port < 1024 and SYN flag set, which drops normal SYN+ACK replies from WAN HTTP/HTTPS/DNS (80/443/53) servers and breaks web browsing. Keep disabled unless in a special LAN-only environment."
+msgstr "警告：该芯片规则匹配所有源端口 < 1024 且置位 SYN 的报文，会拦截外网 80/443/53 网站的正常 SYN+ACK 握手回包导致无法打开网页。仅建议在特殊纯内网环境开启，正常上网务必保持关闭。"
+
+msgid "Unnamed Device"
+msgstr "未命名设备"
+
+msgid "Cleared cumulative traffic counters for device %s."
+msgstr "已清零设备 %s 的累计流量统计。"
+
+msgid "Clear failed: %s"
+msgstr "清零失败：%s"
+
+msgid "Clear Traffic"
+msgstr "清零流量"
+
+msgid "Policer %d"
+msgstr "限速器 %d"
+
+msgid "Stats only"
+msgstr "仅统计"
+
+msgid "UL #%d (%s) / DL #%d (%s)"
+msgstr "上传 #%d (%s) / 下载 #%d (%s)"
+
+msgid "No active per-device rate limiting or traffic monitoring rules yet. Click \"Add\" under \"Per-Device Rate Limiting Rules\" below, choose a LAN device, and click \"Save & Apply\"."
+msgstr "当前还没有正在生效的单设备限速或流量统计规则。您可以在下方“单设备限速规则列表”点击“添加”，选择局域网设备并点击页面右下角“保存并应用”。"
+
+msgid "Cleared cumulative traffic counters for all devices."
+msgstr "已清零全部设备的累计流量统计。"
+
+msgid "Clear All Traffic"
+msgstr "全部流量清零"
+
+msgid "How to Use (Per-Device Rate Limiting & Traffic Monitoring)"
+msgstr "怎么用？（单设备限速与流量监控）"
+
+msgid "1. Click \"Add\" under \"Per-Device Rate Limiting Rules\" below and select your phone, PC, or TV from the \"Device MAC Address\" dropdown."
+msgstr "1. 在下方“单设备限速规则列表”点击“添加”，在“设备 MAC 地址”下拉框中直接选择您的手机、电脑或电视。"
+
+msgid "2. Speed unit conversion: 1000 kbps ≈ 1 Mbps (e.g. 50000 for 50 Mbps, 100000 for 100 Mbps, 1000000 for 1000 Mbps)."
+msgstr "2. 速度单位换算：1000 kbps ≈ 1 Mbps（例如：限制 50 Mbps 填 50000，限制 100 Mbps 填 100000，限制 1000 Mbps 填 1000000）。"
+
+msgid "3. To monitor real-time speed and total traffic for a device without throttling it, set both \"Upload Limit\" and \"Download Limit\" to 0 (0 = unlimited, stats only)."
+msgstr "3. 如果您只想查看某台设备的实时网速与累计总流量、不想限制它的网速，将“上传限速”和“下载限速”都填 0 即可（0 = 不限速仅统计流量）。"
+
+msgid "4. After editing rules, click \"Save & Apply\" (or \"Apply Rules Now\" at the top right). The ASIC takes over rate limiting and accounting immediately with zero CPU usage."
+msgstr "4. 修改规则后点击页面右下角“保存并应用”（或右上角“立即应用规则”），芯片会立即接管该设备的限速与流量统计，全程硬件加速不占 CPU。"
+
+msgid "Monitored Devices"
+msgstr "已监控设备数"
+
+msgid "Hardware Engine Ready"
+msgstr "硬件引擎就绪"
+
+msgid "Driver Not Ready"
+msgstr "驱动未就绪"
+
+msgid "%d / %d devices"
+msgstr "%d / %d 台"
+
+msgid "Supports up to 32 LAN devices with independent rate limits or traffic counters (each device gets dedicated hardware upload and download accounting channels)."
+msgstr "最多同时支持 32 台局域网设备独立限速或统计流量（每台设备自动分配独立的上传与下载硬件统计通道）。"
+
+msgid "Hardware Rate Limiters Used"
+msgstr "已用硬件限速器"
+
+msgid "%d / %d used"
+msgstr "%d / %d 个"
+
+msgid "Each non-zero upload or download limit consumes 1 hardware limiter; setting 0 (stats only, unlimited) does not consume a hardware limiter."
+msgstr "上传或下载限速值大于 0 时各占用 1 个硬件限速器；填 0（仅统计流量不限速）不占用硬件限速器。"
+
+msgid "Matched Hardware-Offloaded Flows"
+msgstr "已命中硬件加速连接"
+
+msgid "ASIC Line-Rate Forwarding"
+msgstr "芯片级实时转发"
+
+msgid "Currently %d active hardware-offloaded flows (changing dynamically as connections open/age), of which %d are bound to per-device rate limiting/accounting channels (IPv4 & IPv6 bidirectional)."
+msgstr "当前瞬时活跃硬件加速流共 %d 条（随连接新建/老化动态变化），其中 %d 条已关联单设备限速/统计通道（IPv4 & IPv6 双向统计）。"
+
+msgid "Active Device Rate Limits & Live Traffic"
+msgstr "正在生效的设备限速与实时流量表"
+
+msgid "Device Name / IP"
+msgstr "设备名称 / IP"
+
+msgid "MAC Address"
+msgstr "MAC 地址"
+
+msgid "Upload Limit"
+msgstr "上传限速"
+
+msgid "Download Limit"
+msgstr "下载限速"
+
+msgid "Hardware Channels"
+msgstr "硬件通道号"
+
+msgid "Live Upload Speed"
+msgstr "实时上传网速"
+
+msgid "Live Download Speed"
+msgstr "实时下载网速"
+
+msgid "Total Upload / Download"
+msgstr "累计上传 / 下载总流量"
+
+msgid "Action"
+msgstr "操作"
+
+msgid "Master Service Switch"
+msgstr "功能总开关"
+
+msgid "Enable Hardware QoS & Rate Limiting Service"
+msgstr "启用硬件流控与限速服务"
+
+msgid "Global master switch: disabling pauses and removes all per-device rate limits, app priority rules, and port shaping rules from hardware."
+msgstr "全局总开关：关闭后，所有单设备限速、应用优先及网口限速规则都会暂停并从硬件卸载。"
+
+msgid "Per-Device Rate Limiting Rules (Add, Edit, Delete)"
+msgstr "单设备限速规则列表（支持添加、修改、删除）"
+
+msgid "Add LAN devices to configure independent max upload and download speeds (in kbps; 100000 = 100 Mbps). Set 0 for unlimited speed with hardware traffic statistics only."
+msgstr "添加局域网设备后，可分别设置它的最高上传速度和下载速度（单位 kbps，100000 = 100 Mbps）。填 0 表示不限制速度、仅开启硬件流量统计。"
+
+msgid "Enable"
+msgstr "启用"
+
+msgid "Device Remark Name"
+msgstr "设备备注名称"
+
+msgid "e.g., Living Room TV / Study PC"
+msgstr "例如：客厅电视 / 书房电脑"
+
+msgid "Device MAC Address"
+msgstr "设备 MAC 地址"
+
+msgid "This MAC address already exists in the list; please do not add duplicates"
+msgstr "该 MAC 地址已在列表中存在，请勿重复添加"
+
+msgid "0 = Unlimited (stats only)"
+msgstr "0 = 不限速仅统计"
+
+msgid "0 (Unlimited, upload stats only)"
+msgstr "0（不限速，仅统计上传流量）"
+
+msgid "10000 (~10 Mbps)"
+msgstr "10000 (约 10 Mbps)"
+
+msgid "30000 (~30 Mbps)"
+msgstr "30000 (约 30 Mbps)"
+
+msgid "50000 (~50 Mbps)"
+msgstr "50000 (约 50 Mbps)"
+
+msgid "100000 (~100 Mbps)"
+msgstr "100000 (约 100 Mbps)"
+
+msgid "300000 (~300 Mbps)"
+msgstr "300000 (约 300 Mbps)"
+
+msgid "500000 (~500 Mbps)"
+msgstr "500000 (约 500 Mbps)"
+
+msgid "1000000 (~1000 Mbps)"
+msgstr "1000000 (约 1000 Mbps)"
+
+msgid "0 (Unlimited, download stats only)"
+msgstr "0（不限速，仅统计下载流量）"
+
+msgid "20000 (~20 Mbps)"
+msgstr "20000 (约 20 Mbps)"
+
+msgid "200000 (~200 Mbps)"
+msgstr "200000 (约 200 Mbps)"
+
+msgid "Per-Device Upload / Download Rate Limiting & Traffic Stats"
+msgstr "单设备上传 / 下载限速与流量统计"
+
+msgid "Configure independent upload/download rate limits and live traffic statistics by MAC address for LAN phones, PCs, NAS, or TVs. All policing and accounting runs directly in the Airoha AN7581 with zero CPU usage."
+msgstr "按设备 MAC 地址对局域网内的手机、电脑、NAS 或电视进行独立上传/下载限速与实时流量统计。所有限速与计数均由 Airoha AN7581 硬件芯片直接执行，不占用 CPU。"
+
+msgid "LAN1 Port (2.5G · Port #6)"
+msgstr "LAN1 网口（2.5G 口 · 端口 #6）"
+
+msgid "Hardware Port #%s"
+msgstr "硬件端口 #%s"
+
+msgid "Not specified"
+msgstr "未指定"
+
+msgid "3. To prevent loopback storms, mirroring to router CPU ports is blocked by the driver. Disable mirroring after troubleshooting to avoid consuming extra port bandwidth."
+msgstr "3. 为避免回环风暴，驱动已禁止镜像到路由器本机 CPU 端口；排障结束后建议及时关闭镜像，以免占用多余网口带宽。"
+
+msgid "Hardware Mirroring Status"
+msgstr "硬件流量镜像状态"
+
+msgid "Mirroring Active"
+msgstr "正在镜像抓包"
+
+msgid "Not enabled (Recommended for Normal Use)"
+msgstr "未启用（推荐日常状态）"
+
+msgid "Hardware-forwarded traffic is not mirrored; zero extra port or CPU overhead."
+msgstr "当前不复制硬件转发流量，网口与 CPU 零额外镜像开销。"
+
+msgid "Mirror Target & Snapshot Length"
+msgstr "镜像目标与截断长度"
+
+msgid "Active"
+msgstr "已生效"
+
+msgid "Pending"
+msgstr "待启用"
+
+msgid "Mirror output inactive"
+msgstr "未激活镜像输出"
+
+msgid "Snapshot length can be adjusted from 64 to 4095 bytes: 128 captures protocol headers only, while 2048 retains full standard Ethernet frames."
+msgstr "截断长度可在 64 ~ 4095 字节间调整：填 128 仅保留协议包头，填 2048 可完整保留标准以太网帧。"
+
+msgid "Hardware Traffic Mirroring Settings"
+msgstr "硬件级流量镜像抓包设置"
+
+msgid "Enable Hardware Flow Traffic Mirroring"
+msgstr "启用硬件加速连接流量镜像抓包"
+
+msgid "Mirror Output Target Port"
+msgstr "镜像抓包输出目标网口"
+
+msgid "Max Mirrored Packet Snapshot Length (Bytes)"
+msgstr "每个镜像包最大截取长度 (Bytes)"
+
+msgid "Range 64 ~ 4095 bytes. Use 128 for headers only, or 2048 for full Ethernet frames."
+msgstr "范围 64 ~ 4095 字节。填 128 仅抓取包头，填 2048 抓取完整以太网帧。"
+
+msgid "Configure Airoha AN7581-level hardware flow traffic mirroring to copy offloaded traffic to a physical LAN port for Wireshark packet capture."
+msgstr "配置 Airoha AN7581 芯片级硬件转发流量镜像复制，将加速流量复制到指定物理 LAN 口供 Wireshark 抓包排障。"
+
+msgid "Param On · NIC Inactive"
+msgstr "参数已开 · 网卡未生效"
+
+msgid "Active on NIC"
+msgstr "网卡已生效"
+
+msgid "Module params: CSUM %s · TSO %s · TSO6 %s"
+msgstr "模块参数: CSUM %s · TSO %s · TSO6 %s"
+
+msgid "On"
+msgstr "开"
+
+msgid "Off"
+msgstr "关"
+
+msgid "NIC live (%s): TX-CSUM %s · SG %s · TSO %s · TSO6 %s · GSO %s"
+msgstr "网卡实况 (%s): TX-CSUM %s · SG %s · TSO %s · TSO6 %s · GSO %s"
+
+msgid "LPI Active"
+msgstr "LPI激活"
+
+msgid "No EEE-capable Gigabit ports (LAN2–LAN4) detected yet."
+msgstr "暂未检测到支持 EEE 的千兆端口（LAN2 ~ LAN4）。"
+
+msgid "What Is This? (Hardware Acceleration & Silicon Offload)"
+msgstr "这是什么？（硬件加速与芯片卸载）"
+
+msgid "1. Centrally manage low-level Airoha AN7581 NIC and forwarding ASIC offload features, kept separate from QoS shaping and queueing."
+msgstr "1. 这里集中管理 Airoha AN7581 网卡与硬件转发引擎的底层加速特性（与限速、排队功能独立开来，避免混杂）。"
+
+msgid "2. \"Host TX Offload (DMA LSO)\" accelerates heavy local router uploads (such as Samba, web server, proxy, or iperf3 server on the router) by offloading checksumming and TCP segmentation to DMA LSO hardware; the status card verifies live ethtool NIC flags."
+msgstr "2. 「网卡本机发包硬件加速」适合路由器本机跑大流量上传（如路由器上的 Samba/Web/代理/iperf3 服务端），由 DMA LSO 硬件计算校验和及分段；状态卡片会同时核验 ethtool 网卡层是否真实生效。"
+
+msgid "3. \"Zero-Copy RX (page_pool)\" eliminates full-packet CPU memcpy on receive to lower CPU usage for non-offloaded flows (proxy/VPN/Wi-Fi bridging); \"Multi-Core RX Steering\" pins NI IRQs and distributes PON & LAN receive across CPU cores with RPS+RFS."
+msgstr "3. 「零拷贝收包 (page_pool)」消除 CPU 收包时的整包内存拷贝，降低非硬件流转发（如代理/VPN/Wi-Fi 桥接）的 CPU 占用；「多核收包调度」将 NI 硬中断独立绑核并让 PON 光口与 LAN 口均衡利用多核 RPS+RFS。"
+
+msgid "4. \"VPN Hardware Offload (L2TP / PPTP)\" uses the PPE2 dual-header ASIC to offload plaintext L2TPv2 and PPTP; \"IPTV Hardware Multicast Replication\" and \"GbE 802.3az EEE Power Saving\" can be enabled on demand."
+msgstr "4. 「VPN 硬件加速 (L2TP / PPTP)」由芯片 PPE2 双头隧道引擎直接卸载明文 L2TPv2 与 PPTP；「IPTV 硬件组播复制」与「GE 网口 802.3az EEE 节能」均可按需开启。"
+
+msgid "Host TX Offload (DMA LSO)"
+msgstr "本机发包加速 (DMA LSO)"
+
+msgid "Hardware Offload Active"
+msgstr "硬件卸载运行中"
+
+msgid "Awaiting NIC Sync"
+msgstr "等待网卡同步"
+
+msgid "Not enabled (software)"
+msgstr "未开启（软件计算）"
+
+msgid "Zero-Copy RX (page_pool RX)"
+msgstr "零拷贝收包 (page_pool RX)"
+
+msgid "Enabled"
+msgstr "已开启"
+
+msgid "Zero-Copy + 128B Fast Copybreak"
+msgstr "零拷贝 + 128B 小包快路径"
+
+msgid "Legacy Copy Mode"
+msgstr "传统拷贝模式"
+
+msgid "Zero-copy pkts: %s · Small-pkt copybreak: %s · Alloc fallback: %s"
+msgstr "零拷贝包: %s · 小包快拷贝: %s · 内存回退: %s"
+
+msgid "Waiting for NIC counters (driver uses page_pool + napi_build_skb)."
+msgstr "等待网卡统计就绪（驱动已启用 page_pool + napi_build_skb）。"
+
+msgid "Multi-Core RX Steering (IRQ / RPS / RFS)"
+msgstr "多核收包调度 (IRQ / RPS / RFS)"
+
+msgid "Multi-Core + RFS"
+msgstr "多核均衡 + RFS"
+
+msgid "Default Scheduling"
+msgstr "默认调度"
+
+msgid "NI IRQ: CPU%s · RFS %s"
+msgstr "NI IRQ: CPU%s · RFS %s"
+
+msgid "LAN RPS: 0x%s · PON RPS: 0x%s · Queue flow entries: %s"
+msgstr "LAN RPS: 0x%s · PON RPS: 0x%s · 队列流表: %s"
+
+msgid "VPN Hardware Tunnel Offload (L2TP / PPTP)"
+msgstr "VPN 硬件隧道卸载 (L2TP / PPTP)"
+
+msgid "Active slots %d/16"
+msgstr "活跃槽位 %d/16"
+
+msgid "Disabled (software forwarding)"
+msgstr "已关闭（软件转发）"
+
+msgid "Go to"
+msgstr "前往"
+
+msgid "Network → VPN Hardware Offload"
+msgstr "网络 → VPN 硬件加速"
+
+msgid "to view L2TP / PPTP hardware slots, dialer diagnostics, and crypto engine status."
+msgstr "查看 L2TP / PPTP 硬件槽位、拨号工具自检与硬件加密引擎状态。"
+
+msgid "GbE 802.3az EEE Power Saving"
+msgstr "千兆网口 802.3az EEE 节能"
+
+msgid "Low-Power Active"
+msgstr "低功耗运行中"
+
+msgid "Off by Default"
+msgstr "默认关闭"
+
+msgid "%d / %d ports enabled"
+msgstr "%d / %d 口已开启"
+
+msgid "Unsupported"
+msgstr "不支持"
+
+msgid "IPTV Hardware Multicast Replication"
+msgstr "IPTV 硬件组播复制"
+
+msgid "MDB Auto-Synced to Hardware"
+msgstr "MDB 自动同步硬件"
+
+msgid "Bridge Software Forwarding"
+msgstr "纯网桥转发"
+
+msgid "Requires IGMP Snooping enabled in:"
+msgstr "需配合以下页面开启 IGMP Snooping："
+
+msgid "ONU → IPTV & Multicast"
+msgstr "ONU → IPTV 与组播"
+
+msgid "NAT66 %s · Dual-Header %s"
+msgstr "NAT66 %s · 双头隧道 %s"
+
+msgid "Hardware Offload & Silicon Acceleration Settings"
+msgstr "硬件加速与芯片卸载设置"
+
+msgid "NIC TX/RX & Multicast Offload"
+msgstr "网卡发包与组播加速"
+
+msgid "Experimental Low-Level Features (Dev/Test Only)"
+msgstr "实验性底层特性（仅供开发/测试）"
+
+msgid "Enable Hardware TX Checksum Offload (TX CSUM)"
+msgstr "启用网口硬件发包校验和卸载 (TX CSUM)"
+
+msgid "Offloads outbound TCP/UDP checksum calculation to the Airoha DMA TX offload engine, reducing CPU usage during high-speed router-originated transmissions."
+msgstr "由 Airoha AN7581 DMA LSO 硬件引擎自动计算发出数据包的 TCP/UDP 校验和，降低路由器本机高速发包时的 CPU 占用。"
+
+msgid "Enable IPv4 TCP Segmentation Offload (DMA LSO / TSO)"
+msgstr "启用 IPv4 TCP 大包硬件分段加速 (DMA LSO / TSO)"
+
+msgid "Allows the kernel to pass large TCP segments to the NIC DMA engine for hardware segmentation into Ethernet frames (with built-in safe fallback for oversized GRO packets)."
+msgstr "允许内核直接把超长 TCP 数据块交给网卡 DMA 引擎自动切分为标准以太网帧发送（已内置 GRO 超长包安全回退）。"
+
+msgid "Also Enable IPv6 TCP Segmentation Offload (TSO6)"
+msgstr "同时启用 IPv6 TCP 硬件分段加速 (TSO6)"
+
+msgid "Enables hardware TCP segmentation offload for IPv6 TCP traffic as well when TSO is enabled."
+msgstr "在开启 TCP 硬件分段加速时，同时对 IPv6 TCP 流量启用硬件分段。"
+
+msgid "Enable Zero-Copy NIC Receive (page_pool + napi_build_skb)"
+msgstr "启用网卡零拷贝收包 (page_pool + napi_build_skb)"
+
+msgid "Enabled by default. Builds skbs directly from page_pool buffers for packets > 128 bytes to eliminate full-packet CPU memcpy (hot-toggleable at runtime for A/B testing)."
+msgstr "默认开启。对大于 128 字节的数据包直接使用 page_pool 零拷贝构建 skb，消除 CPU 收包整包 memcpy（支持运行期热切换，方便 A/B 对比）。"
+
+msgid "Enable GbE LAN 802.3az EEE Power Saving (LAN2–LAN4)"
+msgstr "启用千兆 LAN 口 802.3az EEE 节能以太网 (LAN2 ~ LAN4)"
+
+msgid "Allows Gigabit ports LAN2–LAN4 to enter Low-Power Idle (LPI) when idle to reduce heat; disable if an older NIC exhibits wake-up jitter."
+msgstr "开启后，千兆网口 LAN2 ~ LAN4 在链路空闲时自动进入低功耗空闲态 (LPI) 降低整机发热量；若个别老旧网卡唤醒偶发抖动可关闭。"
+
+msgid "Enable IPTV Hardware Multicast Replication"
+msgstr "启用 IPTV 硬件组播复制加速"
+
+msgid "Automatically programs IGMP Snooping bridge multicast subscriptions (MDB) into the ASIC MCE and ARB MC FIB hardware tables."
+msgstr "当网桥收到 IGMP Snooping 组播订阅 (MDB) 时，自动将组播端口掩码写入芯片 MCE 与 ARB MC FIB 硬件表。"
+
+msgid "Enable IPv6 Hardware NAT66 Offload"
+msgstr "启用 IPv6 硬件 NAT66 地址转换加速"
+
+msgid "Hot-switches the forwarding engine to 384-bit action mode to offload IPv6 SNAT / MASQUERADE / DNAT connections (takes effect without reboot). Not needed for standard public IPv6 routing."
+msgstr "开启后会自动将芯片转发引擎热切换至 384-bit 动作表模式，对 IPv6 SNAT / MASQUERADE / DNAT 连接启用硬件地址转换卸载（免重启即时生效）。普通公网 IPv6 直通转发无需开启。"
+
+msgid "OpenNPU Coprocessor Summary & Multicast Offload"
+msgstr "OpenNPU 协处理器摘要与组播卸载"
+
+msgid "Hardware Acceleration & Silicon Offload"
+msgstr "硬件加速与芯片卸载"
+
+msgid "Manage NIC DMA LSO TX offload, VPN hardware offload entry, IPTV hardware multicast replication, and experimental ASIC acceleration switches."
+msgstr "统一管理网卡 DMA LSO 发包加速、VPN 硬件卸载入口、IPTV 硬件组播复制及芯片底层实验性加速开关。"
+
+msgid "RTT Autorate Dynamic Shaper Telemetry"
+msgstr "RTT 动态延迟调速实时遥测"
+
+msgid "Disabled / Standby"
+msgstr "未启用 / 待机"
+
+msgid "Autorate Not Running"
+msgstr "动态调速未运行"
+
+msgid "Reflector %s · Current RTT %sms · Baseline %sms · Δ +%sms · Range [%s .. %s]"
+msgstr "探测点 %s · 当前 RTT %sms · 基线 %sms · 增量 +%sms · 范围 [%s .. %s]"
+
+msgid "8-VoQ Strict Priority"
+msgstr "8 队列严格优先（SP）"
+
+msgid "8-VoQ ETS (%d SP + WRR)"
+msgstr "8 队列混合调度（%d SP + WRR）"
+
+msgid "Unlimited"
+msgstr "不限速"
+
+msgid "HW Police %s"
+msgstr "硬件入向限速 %s"
+
+msgid "%d Mbps"
+msgstr "%d Mbps"
+
+msgid "No Link"
+msgstr "未连接"
+
+msgid "Live NI Hardware Port Queueing & Shaping"
+msgstr "NI 物理端口实时队列调度与整形状态"
+
+msgid "%d ports"
+msgstr "%d 个物理端口"
+
+msgid "Interface"
+msgstr "接口名"
+
+msgid "Link Speed"
+msgstr "协商速率"
+
+msgid "Egress 8-VoQ / Shaper"
+msgstr "出向 8 队列 / 整形"
+
+msgid "Ingress Policer"
+msgstr "入向硬件限速"
+
+msgid "OpenNPU Coprocessor FQ-CoDel Uplink Shaper"
+msgstr "OpenNPU 协处理器 64 流 FQ-CoDel 上行整形"
+
+msgid "RTT Autorate Dynamic Shaping Daemon"
+msgstr "RTT 动态延迟调速守护进程"
+
+msgid "Enable RTT Autorate Daemon"
+msgstr "启用 RTT 动态延迟调速"
+
+msgid "Runs lightweight procd-managed latency probes (<0.3% CPU) and scales uplink shaping rate down during latency spikes and back up when clean."
+msgstr "由 procd 托管的轻量延迟探测守护（CPU < 0.3%），当 ΔRTT 超过拥塞阈值时快速降速防卡顿，恢复平稳后平滑抬升带宽。"
+
+msgid "Shaping Backend"
+msgstr "调速执行后端"
+
+msgid "Auto (Prefer OpenNPU FQ-CoDel, fallback to tc TBF)"
+msgstr "自动（优先 OpenNPU 裸机 FQ-CoDel，否则回退 tc TBF）"
+
+msgid "OpenNPU Coprocessor FQ-CoDel Only"
+msgstr "仅 OpenNPU 协处理器 FQ-CoDel"
+
+msgid "NI Port tc TBF Only"
+msgstr "仅 NI 端口 tc TBF"
+
+msgid "Fallback WAN Device"
+msgstr "回退 WAN 端口设备"
+
+msgid "Ping Reflectors (space-separated)"
+msgstr "延迟探测目标 IP（空格分隔）"
+
+msgid "Probe Interval (ms)"
+msgstr "探测间隔（毫秒）"
+
+msgid "Minimum Rate Floor (kbps)"
+msgstr "最低保底速率（kbps）"
+
+msgid "Starting Base Rate (kbps)"
+msgstr "初始基准速率（kbps）"
+
+msgid "Maximum Rate Ceiling (kbps)"
+msgstr "最高上限速率（kbps）"
+
+msgid "Clean ΔRTT Threshold (ms, ramp up)"
+msgstr "畅通 ΔRTT 阈值（ms，低于则提速）"
+
+msgid "Congestion ΔRTT Threshold (ms, step down)"
+msgstr "拥塞 ΔRTT 阈值（ms，高于则降速）"
+
+msgid "Hardware Port 8-VoQ Scheduler & Rate Shaping"
+msgstr "硬件端口 8 队列调度与速率整形"
+
+msgid "NI Port"
+msgstr "NI 物理端口"
+
+msgid "8-VoQ Hybrid (SP + WRR)"
+msgstr "8 队列混合（SP + WRR）"
+
+msgid "Strict Top Queues (0..8)"
+msgstr "顶部严格优先队列数（0..8）"
+
+msgid "Ingress HW Police"
+msgstr "入向硬件限速"
+
+msgid "Ingress CIR (kbps)"
+msgstr "入向限速 CIR（kbps）"
+
+msgid "Port 8-VoQ Shaping & RTT Autorate"
+msgstr "端口 8 队列整形与 RTT 动态调速"
+
+msgid "Q7 · Control / DNS / ICMP"
+msgstr "Q7 · 控制面 / DNS / ICMP"
+
+msgid "Q6 · Games / Voice / ACK"
+msgstr "Q6 · 游戏 / 语音 / 纯 ACK"
+
+msgid "Q5 · Interactive / Remote"
+msgstr "Q5 · 交互 / 远程办公"
+
+msgid "Q4 · Video / Web Fast"
+msgstr "Q4 · 视频 / 网页快通道"
+
+msgid "Q3 · Web Balanced"
+msgstr "Q3 · 网页均衡通道"
+
+msgid "Q2 · Default / Normal"
+msgstr "Q2 · 默认 / 普通流量"
+
+msgid "Q1 · Elephant / CDN Bulk"
+msgstr "Q1 · 大象流 / CDN 大包"
+
+msgid "Q0 · BT / P2P / Scavenger"
+msgstr "Q0 · BT / P2P / 后台下载"
+
+msgid "Example Boost App"
+msgstr "示例加速应用"
+
+msgid "Example Download App"
+msgstr "示例下载应用"
+
+msgid "# Format: Category | Name | Domains (;/space) | TCP | UDP"
+msgstr "# 格式：分类 | 名称 | 域名(;或空格) | TCP | UDP"
+
+msgid "# Categories: mobile_game / pc_game / voice_meeting / remote_desk / education / im_chat / video_live / finance / download_bulk / custom"
+msgstr "# 常用分类：mobile_game / pc_game / voice_meeting / remote_desk / education / im_chat / video_live / finance / download_bulk / custom"
+
+msgid "voice_meeting | Example Meeting | meet.example.com;rtc.example.com | 8801 | 8801-8810"
+msgstr "voice_meeting | 示例语音会议 | meet.example.com;rtc.example.com | 8801 | 8801-8810"
+
+msgid "download_bulk | Example Download | dl.example.net;cdn.example.net | |"
+msgstr "download_bulk | 示例后台下载 | dl.example.net;cdn.example.net | |"
+
+msgid "# One domain per line (supports DOMAIN-SUFFIX, *.wildcard, +.prefix)"
+msgstr "# 每行一个域名（支持 DOMAIN-SUFFIX / *.通配符 / +.前缀）"
+
+msgid "Empty response"
+msgstr "返回结果为空"
+
+msgid "Failed to parse JSON: please check syntax"
+msgstr "JSON 解析失败：请检查语法格式"
+
+msgid "Import payload is empty"
+msgstr "导入内容为空"
+
+msgid "Loading catalog…"
+msgstr "正在加载特征库…"
+
+msgid "Failed to load catalog: %s"
+msgstr "加载特征库失败：%s"
+
+msgid "Close"
+msgstr "关闭"
+
+msgid "+%d domains"
+msgstr "+%d 域名"
+
+msgid "%s · ID: %s"
+msgstr "%s · ID: %s"
+
+msgid "Apply"
+msgstr "套用"
+
+msgid "Edit"
+msgstr "编辑"
+
+msgid "Remove \"%s\" (%s) from catalog?"
+msgstr "确认从特征库移除「%s」(%s) 吗？"
+
+msgid "Delete failed: %s"
+msgstr "删除失败：%s"
+
+msgid "unknown"
+msgstr "未知"
+
+msgid "Delete error: %s"
+msgstr "删除异常：%s"
+
+msgid "Delete"
+msgstr "删除"
+
+msgid "No matching app signatures."
+msgstr "没有匹配的应用特征。"
+
+msgid "Show all %d (showing %d)"
+msgstr "显示全部 %d 条（当前 %d 条）"
+
+msgid "Load more (%d / %d)"
+msgstr "加载更多（已显示 %d / %d 条）"
+
+msgid "App / Category (%d)"
+msgstr "应用 / 分类（%d）"
+
+msgid "App / Category"
+msgstr "应用 / 分类"
+
+msgid "Signatures"
+msgstr "域名与端口特征"
+
+msgid "All Categories (%d)"
+msgstr "全部分类（%d）"
+
+msgid "Search name, ID, domain, or port…"
+msgstr "搜索名称、ID、域名或端口…"
+
+msgid "Apply Category"
+msgstr "套用该分类"
+
+msgid "+ Add App"
+msgstr "+ 新增应用"
+
+msgid "Apply failed"
+msgstr "套用失败"
+
+msgid "Applied \"%s\" → Q%d and synced to kernel DPI + dnsmasq/nftables."
+msgstr "已套用「%s」→ Q%d，并同步至内核 DPI 与 dnsmasq/nftables。"
+
+msgid "Apply to Queue"
+msgstr "确认套用到队列"
+
+msgid "Apply Category to QoS Queue: %s"
+msgstr "按分类套用到硬件队列：%s"
+
+msgid "Apply App to QoS Queue: %s"
+msgstr "按单应用套用到硬件队列：%s"
+
+msgid "Target Hardware Queue"
+msgstr "目标硬件队列"
+
+msgid "e.g., Genshin Impact / Office App"
+msgstr "如：原神 / 办公平台"
+
+msgid "Optional, e.g., custom_app1"
+msgstr "选填，如：custom_app1"
+
+msgid "One domain per line or comma-separated; supports *.example.com and DOMAIN-SUFFIX"
+msgstr "每行一个域名或逗号分隔；支持 *.example.com 与 DOMAIN-SUFFIX"
+
+msgid "e.g., 31003, 50011-50016 (optional)"
+msgstr "如：31003, 50011-50016（可留空）"
+
+msgid "e.g., 8000-8100, 17005 (optional)"
+msgstr "如：8000-8100, 17005（可留空）"
+
+msgid "Save failed"
+msgstr "保存失败"
+
+msgid "Saved \"%s\" and synced DPI + hardware rules."
+msgstr "已保存「%s」并同步至内核 DPI 与硬件规则。"
+
+msgid "Saved \"%s\" to custom catalog."
+msgstr "已保存「%s」至自定义特征库。"
+
+msgid "Save error: %s"
+msgstr "保存异常：%s"
+
+msgid "Save Changes"
+msgstr "保存修改"
+
+msgid "Save"
+msgstr "保存"
+
+msgid "Edit App: %s (%s)"
+msgstr "编辑应用：%s (%s)"
+
+msgid "Add App"
+msgstr "新增应用"
+
+msgid "App Name *"
+msgstr "应用名称 *"
+
+msgid "Category *"
+msgstr "所属分类 *"
+
+msgid "App ID (Optional)"
+msgstr "应用 ID（选填）"
+
+msgid "Domains (TLS SNI + dnsmasq nftset)"
+msgstr "特征域名（TLS SNI + dnsmasq nftset）"
+
+msgid "TCP Ports"
+msgstr "TCP 端口"
+
+msgid "UDP Ports"
+msgstr "UDP 端口"
+
+msgid "Merge & Update"
+msgstr "合并更新"
+
+msgid "Replace All"
+msgstr "覆盖替换"
+
+msgid "Auto-Detect (JSON / Lines / Domains)"
+msgstr "自动识别（JSON / 文本行 / 域名）"
+
+msgid "JSON Catalog"
+msgstr "JSON 特征库"
+
+msgid "Text Lines (Cat|Name|Domains|TCP|UDP or CSV)"
+msgstr "文本行（分类|名称|域名|TCP|UDP 或 CSV）"
+
+msgid "Plain Domain List"
+msgstr "纯域名列表"
+
+msgid "Create New App (enter name on right)"
+msgstr "新建应用（在右侧填名称）"
+
+msgid "For new group, e.g., Intranet"
+msgstr "仅新建时生效，如：公司内网"
+
+msgid "Paste JSON, lines (Category|Name|Domains|TCP|UDP), or domains, or pick a file above…"
+msgstr "在此粘贴 JSON、文本行（分类|名称|域名|TCP|UDP）或域名列表，或点击上方选择文件…"
+
+msgid "File exceeds 4 MB limit."
+msgstr "文件超过 4 MB 上限。"
+
+msgid "Default Category"
+msgstr "默认分类"
+
+msgid "Append to Existing App (Optional)"
+msgstr "追加到已有应用（选填）"
+
+msgid "New App Name"
+msgstr "新应用名称"
+
+msgid "Imported: %d added · %d updated · %d skipped (%d apps / %d domains)"
+msgstr "导入完成：新增 %d · 更新 %d · 跳过 %d（共 %d 款应用 / %d 个域名）"
+
+msgid "Synced to kernel DPI, nftables, and dnsmasq."
+msgstr "已同步至内核 DPI、nftables 与 dnsmasq。"
+
+msgid "Notes: %s"
+msgstr "提示：%s"
+
+msgid "Import failed: %s"
+msgstr "导入失败：%s"
+
+msgid "Unknown error"
+msgstr "未知错误"
+
+msgid "Please paste content or select a file first."
+msgstr "请先粘贴内容或选择文件。"
+
+msgid "Replace the entire catalog with imported data? You can restore defaults anytime."
+msgstr "确认用导入内容覆盖当前特征库？可随时恢复默认。"
+
+msgid "Import & Save"
+msgstr "导入并保存"
+
+msgid "Import Mode"
+msgstr "导入模式"
+
+msgid "Format"
+msgstr "数据格式"
+
+msgid "File or Sample"
+msgstr "本地文件或示例"
+
+msgid "JSON"
+msgstr "JSON"
+
+msgid "Lines"
+msgstr "文本行"
+
+msgid "Domains"
+msgstr "域名列表"
+
+msgid "Content"
+msgstr "导入内容"
+
+msgid "Validated & deduplicated; saved to /etc/airoha-qos/app_signatures.json."
+msgstr "已校验并自动去重，持久化保存至 /etc/airoha-qos/app_signatures.json。"
+
+msgid "Delete custom overrides and restore built-in catalog?"
+msgstr "确认删除自定义配置并恢复内置特征库吗？"
+
+msgid "Restored built-in catalog (%d apps)."
+msgstr "已恢复内置特征库（共 %d 款应用）。"
+
+msgid "Restore failed: %s"
+msgstr "恢复失败：%s"
+
+msgid "Restore Defaults"
+msgstr "恢复默认"
+
+msgid "Custom Catalog"
+msgstr "自定义特征库"
+
+msgid "Built-in Catalog"
+msgstr "内置特征库"
+
+msgid "%d apps · %d domains"
+msgstr "%d 款应用 · %d 条域名"
+
+msgid "Export JSON"
+msgstr "导出 JSON"
+
+msgid "Signatures (%d)"
+msgstr "特征列表 (%d)"
+
+msgid "Batch Import"
+msgstr "批量导入"
+
+msgid "Catalog or rules updated; closing will refresh the page."
+msgstr "特征库或规则已更新，关闭后将刷新页面。"
+
+msgid "Add, edit, delete, apply to queues, batch import, or export JSON."
+msgstr "支持新增、编辑、删除、一键套用到队列、批量导入与导出 JSON。"
+
+msgid "Done & Refresh"
+msgstr "完成并刷新"
+
+msgid "App Signature Catalog"
+msgstr "应用特征库管理"
+
+msgid "App Domain Set (Q%d)"
+msgstr "应用域名动态集合（Q%d）"
+
+msgid "%d IPv4 · %d IPv6 (12h cache) + Kernel TLS SNI"
+msgstr "%d 个 IPv4 · %d 个 IPv6（12 小时缓存）+ 内核 TLS SNI"
+
+msgid "%d pkts"
+msgstr "%d 个包"
+
+msgid "App: %s"
+msgstr "应用：%s"
+
+msgid "%d domains · %d TCP · %d UDP"
+msgstr "域名 %d · TCP %d · UDP %d"
+
+msgid "App ID: %s"
+msgstr "应用 ID: %s"
+
+msgid "Not selected"
+msgstr "未选择"
+
+msgid "Category: %s"
+msgstr "分类: %s"
+
+msgid "%d apps (TLS SNI + DNS nftset + ports)"
+msgstr "%d 款应用（TLS SNI + DNS 集合 + 端口）"
+
+msgid "Pending Apply"
+msgstr "待应用"
+
+msgid "%d pkts (ports)"
+msgstr "%d 个包（端口）"
+
+msgid "Console: %s"
+msgstr "主机游戏：%s"
+
+msgid "No app signature or custom rules applied yet. Click \"Apply Full Catalog\" above or add rules in the tables below."
+msgstr "暂未套用应用特征库或自定义规则；可点击上方“一键套用全部分类”或在下方表格中添加。"
+
+msgid "Active App & Classification Rules (Live Hits)"
+msgstr "正在生效的应用与分级规则（实时命中）"
+
+msgid "%d rules"
+msgstr "%d 条规则"
+
+msgid "Status"
+msgstr "状态"
+
+msgid "Queue"
+msgstr "目标队列"
+
+msgid "Match"
+msgstr "匹配条件"
+
+msgid "Packets"
+msgstr "包数"
+
+msgid "Traffic"
+msgstr "流量"
+
+msgid "%d domains · %d byte sigs · %d apps"
+msgstr "%d 条域名 · %d 条字节特征 · %d 个应用"
+
+msgid "Active file: %s (custom)"
+msgstr "当前生效：%s（自定义规则）"
+
+msgid "Active file: built-in defaults (saving creates /etc/airoha-qos/custom_oaf.cfg)"
+msgstr "当前生效：内置默认规则（保存后将持久化至 /etc/airoha-qos/custom_oaf.cfg）"
+
+msgid "Hot-reloaded with warnings: %s"
+msgstr "已热重载，存在告警：%s"
+
+msgid "Hot-reloaded into kmod-airoha-dpi cleanly with zero connection drops."
+msgstr "已通过 RCU 无缝热重载至 kmod-airoha-dpi，零断流。"
+
+msgid "OpenAppFilter rules saved and hot-reloaded into kernel DPI engine."
+msgstr "OpenAppFilter 自定义特征已保存并热重载至内核 DPI 引擎。"
+
+msgid "OAF save failed: %s"
+msgstr "保存 OAF 规则失败：%s"
+
+msgid "Restored default OpenAppFilter signatures."
+msgstr "已恢复默认 OpenAppFilter 特征库。"
+
+msgid "OpenAppFilter (feature.cfg) Live Signature Editor"
+msgstr "OpenAppFilter (feature.cfg) 特征库在线编辑器"
+
+msgid "Complements the visual App Signature Catalog above with native OAF byte-offset signatures (e.g. 00:33|01:66), URI literals, port ranges, and @Q0..@Q7 queue overrides. Hot-reloads atomically via RCU."
+msgstr "与上方可视化应用特征库互补，支持原生 OpenAppFilter 字节偏移特征（如 00:33|01:66）、URI 字面量、端口段及 @Q0..@Q7 队列指定，保存后通过 RCU 原子热重载。"
+
+msgid "Save & Hot-Reload DPI"
+msgstr "保存并热重载 DPI"
+
+msgid "Restore Default OAF Rules"
+msgstr "恢复默认 OAF 特征"
+
+msgid "Q%s: %d v4 / %d v6"
+msgstr "Q%s: %d v4 / %d v6"
+
+msgid "Failed to apply catalog: %s"
+msgstr "套用特征库失败：%s"
+
+msgid "Applied %d catalog categories (%d apps) to kernel DPI & dnsmasq/nftables. Reloading…"
+msgstr "已套用 %d 个特征库分类（共 %d 款应用）至内核 DPI 与 dnsmasq/nftables，正在刷新…"
+
+msgid "Apply Full Catalog"
+msgstr "一键套用全部分类"
+
+msgid "%d rules · Custom"
+msgstr "%d 条规则 · 自定义"
+
+msgid "%d rules · Built-in"
+msgstr "%d 条规则 · 内置"
+
+msgid "Custom Catalog · Not Applied"
+msgstr "自定义特征库 · 未套用"
+
+msgid "Not Applied"
+msgstr "未套用"
+
+msgid "Dual-Engine Active (TLS SNI + DNS nftset + %d ports) · %s"
+msgstr "双引擎生效中（TLS SNI + DNS 集合 + %d 个端口）· %s"
+
+msgid "Custom app signature catalog (%d apps · %d ports). Applying rules feeds both kernel TLS SNI DPI (DoH-proof) and dnsmasq nftset."
+msgstr "自定义应用特征库（%d 款应用 · %d 个端口）；套用后同时驱动内核 TLS SNI 首包 DPI（不受 DoH/DoT 影响）与 dnsmasq nftset。"
+
+msgid "Curated ZTE-compatible catalog (%d apps · %d ports). Applying rules feeds both kernel TLS SNI DPI (DoH-proof) and dnsmasq nftset."
+msgstr "内置兼容中兴格式的精选特征库（%d 款应用 · %d 个端口）；套用后同时驱动内核 TLS SNI 首包 DPI（不受 DoH/DoT 影响）与 dnsmasq nftset。"
+
+msgid "Catalog (%d)"
+msgstr "特征库 (%d)"
+
+msgid "First-Packet DPI & Tracked IPs"
+msgstr "首包 DPI 与动态追踪 IP"
+
+msgid "%d DPI rules · %d tracked IPs"
+msgstr "%d 条 DPI 特征 · %d 个追踪 IP"
+
+msgid "Scenario Presets ↗"
+msgstr "场景预设驾驶舱 ↗"
+
+msgid "First-Packet L7 DPI & Dynamic Protection Engine"
+msgstr "首包七层 DPI 与动态保护引擎"
+
+msgid "Enable Kernel First-Packet DPI"
+msgstr "启用内核首包七层 DPI"
+
+msgid "Inspects initial packets of new connections for TLS SNI, HTTP Host, OAF byte signatures, and BitTorrent/WebRTC/UDP P2P, then hands steady-state traffic to PPE2 hardware (0% CPU)."
+msgstr "仅对新建连接最初若干包进行 TLS SNI、HTTP Host、OAF 字节偏移与 BT/WebRTC/UDP P2P 深度识别，定型后立刻交 PPE2 硬件流表接管（稳态 0% CPU）。"
+
+msgid "Delay Hardware Flow Offload Until Classified"
+msgstr "识别完成前延迟硬件流表卸载"
+
+msgid "Initial Inspection Window (Packets)"
+msgstr "首包识别窗口（包数）"
+
+msgid "Strict BT / WebRTC / UDP P2P Auto-Demotion"
+msgstr "严格防 BT / WebRTC / UDP P2P 自动降级"
+
+msgid "BT / P2P Target Queue"
+msgstr "BT / P2P 降级目标队列"
+
+msgid "Elephant Flow Auto-Demotion"
+msgstr "大象流自动降级保护"
+
+msgid "Automatically demotes unclassified bulk transfers exceeding the MiB threshold while exempting allowlisted/console hosts and interactive small flows."
+msgstr "未分类大流量传输超过设定 MiB 阈值后自动沉底降级，同时自动豁免游戏主机、白名单及小包交互流。"
+
+msgid "Elephant Threshold (MiB)"
+msgstr "大象流触发阈值（MiB）"
+
+msgid "Elephant Flow Target Queue"
+msgstr "大象流降级目标队列"
+
+msgid "Game Queue PPS Guard"
+msgstr "游戏队列超包率护栏（PPS Guard）"
+
+msgid "Demotes misclassified UDP floods in Q6/Q7 that exceed the packet-rate limit so gaming jitter stays flat."
+msgstr "当 Q6/Q7 高优游戏队列出现异常高包率 UDP 流量时自动熔断降级，防止误分类下载拖垮游戏延迟。"
+
+msgid "PPS Guard Threshold (pkt/s)"
+msgstr "包率熔断阈值（包/秒）"
+
+msgid "Exempt IPs / CIDRs (space-separated)"
+msgstr "免降级豁免 IP / 网段（空格分隔）"
+
+msgid "Hosts exempt from Elephant Flow & PPS Guard demotion (e.g. 192.168.2.88 192.168.2.99/32)."
+msgstr "配置不参与大象流与超包率降级的主机 IP 或 CIDR（如 192.168.2.88）。"
+
+msgid "Fast-Path Smart Protections (nftables + ASIC)"
+msgstr "快路径智能保护（nftables + 硬件队列）"
+
+msgid "Master Smart SQM Enable"
+msgstr "总开关：启用智能硬件流控"
+
+msgid "Pure TCP ACK Acceleration"
+msgstr "纯 TCP ACK 提级加速"
+
+msgid "Prioritizes pure TCP ACK packets (<=80 bytes) into high-priority VoQ to prevent download stalls under uplink saturation."
+msgstr "将 <=80 字节的纯 TCP ACK 确认包提级至高优队列，防止上行打满时拖慢下行满速下载。"
+
+msgid "Pure ACK Queue"
+msgstr "纯 ACK 目标队列"
+
+msgid "Web Multi-Queue Hash Balancing (Q4 / Q3 / Q2)"
+msgstr "网页多队列哈希均衡（Q4 / Q3 / Q2）"
+
+msgid "Spreads unclassified HTTP/HTTPS flows across Q4, Q3, and Q2 via 4-tuple jhash so one heavy web transfer never blocks other browser tabs."
+msgstr "通过四元组 jhash 将未分类 80/443 网页流分散至 Q4/Q3/Q2，防止单个大网页下载阻塞其他浏览标签。"
+
+msgid "Global WAN DSCP Scrubbing"
+msgstr "全局外网 DSCP 清洗"
+
+msgid "Resets untrusted inbound ISP DSCP markings to CS0 (0) before local classification rules run."
+msgstr "入向先将不可信的运营商 DSCP 标记清零（CS0），再执行本地分级策略。"
+
+msgid "Small Interactive Packet Priority"
+msgstr "交互小包优先"
+
+msgid "Small Packet Max Bytes"
+msgstr "小包最大字节数"
+
+msgid "Default Baseline Queue (Unclassified Flows)"
+msgstr "未分类流默认基线队列"
+
+msgid "Console & Gaming Host Boost (UDP ≠ 80,443)"
+msgstr "主机游戏一键加速（UDP ≠ 80,443）"
+
+msgid "Device Name"
+msgstr "设备名称"
+
+msgid "IPv4 / IPv6 (or suffix mask)"
+msgstr "IPv4 / IPv6（支持后缀掩码）"
+
+msgid "MAC (optional)"
+msgstr "MAC 地址（可选）"
+
+msgid "Exclude UDP Ports"
+msgstr "排除 UDP 端口"
+
+msgid "App Signature Rules (%d)"
+msgstr "应用特征规则（%d 款）"
+
+msgid "Match by category or single app via kernel TLS SNI DPI, dnsmasq nftset, and ports (per-app overrides category)."
+msgstr "按分类或单个应用通过内核 TLS SNI 首包 DPI、dnsmasq 域名集合及端口协同匹配（单个应用优先于分类规则）。"
+
+msgid "Scope"
+msgstr "匹配范围"
+
+msgid "App Category"
+msgstr "按应用分类"
+
+msgid "Single App"
+msgstr "按单个应用"
+
+msgid "Category"
+msgstr "类别"
+
+msgid "%s (%d · Q%d)"
+msgstr "%s（%d 款 · 推荐 Q%d）"
+
+msgid "Application"
+msgstr "应用名称"
+
+msgid "[%s] %s (%d domains / %d ports)"
+msgstr "[%s] %s（%d域名 / %d端口）"
+
+msgid "Target Queue"
+msgstr "目标队列"
+
+msgid "Rewrite DSCP"
+msgstr "改写 DSCP"
+
+msgid "Keep unchanged"
+msgstr "留空不改写"
+
+msgid "ef (46 · Voice / Gaming)"
+msgstr "ef (46 · 语音/游戏)"
+
+msgid "cs6 (48 · Control)"
+msgstr "cs6 (48 · 网络控制)"
+
+msgid "cs5 (40 · Real-time Video)"
+msgstr "cs5 (40 · 实时视频)"
+
+msgid "af41 (34 · Video Meeting)"
+msgstr "af41 (34 · 视频会议)"
+
+msgid "cs1 (8 · Background)"
+msgstr "cs1 (8 · 后台低优)"
+
+msgid "cs0 (0 · Clear / Default)"
+msgstr "cs0 (0 · 清除/默认)"
+
+msgid "Custom Classification Rules (Supports IPv6 Suffix Mask & ≠ Port Exclusion)"
+msgstr "自定义分级规则（支持 IPv6 动态后缀掩码与 。= 端口排除）"
+
+msgid "Rule Name"
+msgstr "规则名称"
+
+msgid "Proto"
+msgstr "协议"
+
+msgid "Source IP / Suffix Mask"
+msgstr "源 IP / IPv6 后缀掩码"
+
+msgid "Dst Port (supports ≠)"
+msgstr "目的端口（支持 。= 排除）"
+
+msgid "Exempt Bulk"
+msgstr "豁免降级"
+
+msgid "DPI Engine, App Catalog & Classification Rules"
+msgstr "首包 DPI、特征库维护与分级规则"
+
+msgid "Manage & apply the %d-app signature catalog (TLS SNI + dnsmasq nftset + ports), live OpenAppFilter byte-offset rules, dynamic anti-bufferbloat protections, and custom IPv6-suffix rules."
+msgstr "维护并一键套用 %d 款应用特征库（TLS SNI + dnsmasq 集合 + 端口）、在线编辑 OpenAppFilter 字节偏移规则、动态防膨胀保护及 IPv6 后缀自定义分级规则。"
+
+msgid "No active per-flow hardware policer channels (all 160 slots free)."
+msgstr "当前没有占用的单连接硬件限速通道（160 个通道全部空闲）。"
+
+msgid "No active multi-flow shared policer groups."
+msgstr "当前没有占用的多连接共享限速组。"
+
+msgid "How to Use (Hardware Policer Channels & Shared Groups)"
+msgstr "怎么用？（硬件限速通道与共享组资源）"
+
+msgid "1. Manage the Airoha forwarding engine's per-flow policer channels (0–159) and multi-flow shared policer groups (0–63) for precise hardware rate limiting and burst control."
+msgstr "1. 本页管理 Airoha AN7581 硬件转发引擎中的“单连接限速通道 (0 ~ 159)”和“多连接共享限速组 (0 ~ 63)”，用于在硬件层对特定连接或共享分组做精确限速与突发缓冲控制。"
+
+msgid "2. For per-device rate limiting, use Per-Device Rate Limiting (which has 96 dedicated reserved hardware channels); the 160 channels and 64 shared groups here are for fine-grained flow-level policing."
+msgstr "2. 按设备固定 IP 限速请前往【单设备限速】（芯片额外为其专属保留了 96 个底层通道）；本页的 160 个通道与 64 个共享组主要用于连接级精细限速。"
+
+msgid "3. Hardware DoS Protection and Hardware Traffic Mirroring are now separate pages:"
+msgstr "3. 原“硬件级网络攻击防护”和“硬件流量镜像抓包”已拆分至独立页面："
+
+msgid "Network → Hardware DoS Protection"
+msgstr "网络 → 硬件网络攻击防护"
+
+msgid "Network → Hardware Traffic Mirroring"
+msgstr "网络 → 硬件流量镜像抓包"
+
+msgid "Per-Flow Hardware Policer Channels"
+msgstr "单连接硬件限速通道余量"
+
+msgid "160 channels total"
+msgstr "共 160 个通道"
+
+msgid "Unavailable"
+msgstr "不可用"
+
+msgid "Flows bound to per-flow hardware policers: %d (in addition, 96 dedicated channels are reserved for Per-Device Rate Limiting; currently %d used)."
+msgstr "已关联硬件限速的单条连接数：%d 条（另外芯片已为【单设备限速】专属保留 96 个独立底层通道，当前已用 %d 个）。"
+
+msgid "Multi-Flow Shared Policer Groups"
+msgstr "多连接共享限速组余量"
+
+msgid "64 groups ready"
+msgstr "64 组就绪"
+
+msgid "Standard Mode"
+msgstr "标准模式"
+
+msgid "%d / %d groups used"
+msgstr "%d / %d 组已用"
+
+msgid "Hardware rate-limiting pools allowing multiple connections to share a single combined bandwidth cap."
+msgstr "用于多条网络连接共享同一个总带宽上限的硬件限速池。"
+
+msgid "Port Not Enabled"
+msgstr "端口未使能"
+
+msgid "Active Per-Flow Hardware Policers (0 ~ 159)"
+msgstr "活跃的单连接硬件限速通道（0 ~ 159）"
+
+msgid "Slot"
+msgstr "通道号"
+
+msgid "Committed Rate (CIR)"
+msgstr "保证网速"
+
+msgid "Peak Rate (PIR)"
+msgstr "最高网速"
+
+msgid "Burst Buffer (Bytes)"
+msgstr "突发缓冲 (Bytes)"
+
+msgid "Active Multi-Flow Shared Policer Groups (0 ~ 63)"
+msgstr "活跃的多连接共享限速组（0 ~ 63）"
+
+msgid "Group"
+msgstr "组号"
+
+msgid "Per-Flow Hardware Policer Presets (Slots 0 ~ 159)"
+msgstr "单连接硬件限速通道预置表（通道 0 ~ 159）"
+
+msgid "Pre-configure the ASIC's 160 per-flow hardware policer channels (in kbps, 100000 = 100 Mbps; burst buffer range 1 ~ 4095)."
+msgstr "可手动预配置芯片的 160 个单连接硬件限速通道（单位 kbps，100000 = 100 Mbps；突发缓冲范围 1 ~ 4095）。"
+
+msgid "Hardware Slot (0 ~ 159)"
+msgstr "硬件通道号 (0 ~ 159)"
+
+msgid "Committed Rate CIR (kbps)"
+msgstr "保证网速 (kbps)"
+
+msgid "Peak Rate PIR (kbps)"
+msgstr "最高网速 (kbps)"
+
+msgid "Committed Burst CBS (1~4095)"
+msgstr "常规缓冲 (1~4095)"
+
+msgid "Peak Burst PBS (1~4095)"
+msgstr "峰值缓冲 (1~4095)"
+
+msgid "Multi-Flow Shared Policer Groups (Groups 0 ~ 63)"
+msgstr "多连接共享限速组配置表（组 0 ~ 63）"
+
+msgid "Configure the ASIC's 64 multi-flow shared bandwidth policer groups (in kbps, 100000 = 100 Mbps; burst buffer range 1 ~ 4095)."
+msgstr "配置芯片的 64 个多连接共享带宽限速组（单位 kbps，100000 = 100 Mbps；突发缓冲范围 1 ~ 4095）。"
+
+msgid "Shared Group ID (0 ~ 63)"
+msgstr "共享限速组号 (0 ~ 63)"
+
+msgid "Shared Committed Rate CIR (kbps)"
+msgstr "共享保证网速 (kbps)"
+
+msgid "Shared Peak Rate PIR (kbps)"
+msgstr "共享最高网速 (kbps)"
+
+msgid "Hardware Policer Channels & Shared Groups"
+msgstr "硬件限速通道与共享组"
+
+msgid "Monitor and pre-configure Airoha AN7581's 160 per-flow hardware policer channels and 64 multi-flow shared policer groups."
+msgstr "监控与预配置 Airoha AN7581 的 160 个单连接硬件限速通道及 64 个多连接共享限速组资源。"
+
+msgid "Control #%d"
+msgstr "控制表 #%d"
+
+msgid "Content #%d"
+msgstr "头模板 #%d"
+
+msgid "%d flow refs"
+msgstr "引用 %d 条流"
+
+msgid "Kernel Module"
+msgstr "内核模块"
+
+msgid "Loaded (ref %d)"
+msgstr "已加载 (ref %d)"
+
+msgid "Not loaded"
+msgstr "未加载"
+
+msgid "Missing"
+msgstr "缺失"
+
+msgid "Ready · Running"
+msgstr "就绪 · 运行中"
+
+msgid "Installed · Standby"
+msgstr "已安装 · 待命"
+
+msgid "Installed"
+msgstr "已安装"
+
+msgid "Userspace Tool"
+msgstr "用户态工具"
+
+msgid "Connected (%s)"
+msgstr "已连接 (%s)"
+
+msgid "Disconnected"
+msgstr "未连接"
+
+msgid "On-Chip HW Engine"
+msgstr "片内硬件引擎"
+
+msgid "Passed · Kernel Default"
+msgstr "通过 · 内核默认选用"
+
+msgid "Passed · Fallback"
+msgstr "通过 · 备用"
+
+msgid "What Is This? (Airoha AN7581 VPN Hardware Offload & Crypto Engine)"
+msgstr "这是什么？（Airoha AN7581 VPN 硬件加速与加密引擎）"
+
+msgid "2. If a tunnel negotiates MPPE encryption, CCP compression, VJ compression, or IPsec encapsulation, the kernel safely falls back to software processing without affecting connectivity."
+msgstr "2. 若隧道协商了 MPPE 加密、CCP 压缩、VJ 压缩或 IPsec 封装，内核会自动安全回退到软件处理，不会影响正常连通性。"
+
+msgid "L2TP / PPTP ASIC Offload"
+msgstr "L2TP / PPTP 芯片卸载"
+
+msgid "Enabled · Engine Ready"
+msgstr "已开启 · 引擎就绪"
+
+msgid "Control %d/%d · Content %d/%d"
+msgstr "控制表 %d/%d · 头模板 %d/%d"
+
+msgid "L2TP slots: %d · PPTP slots: %d · EIF active flow refs: %d · Clear on free: %s"
+msgstr "L2TP 槽位: %d · PPTP 槽位: %d · EIF 活跃引用流: %d · 释放清表: %s"
+
+msgid "Kernel Modules & Dialer Tools"
+msgstr "内核模块与拨号工具"
+
+msgid "All Ready"
+msgstr "全部就绪"
+
+msgid "Partially Missing"
+msgstr "部分缺失"
+
+msgid "Modules %d/%d · Tools %d/%d"
+msgstr "模块 %d/%d · 工具 %d/%d"
+
+msgid "xl2tpd status: %s"
+msgstr "xl2tpd 状态: %s"
+
+msgid "Not installed"
+msgstr "未安装"
+
+msgid "Running"
+msgstr "运行中"
+
+msgid "Installed (on-demand)"
+msgstr "已安装（按需启动）"
+
+msgid "Configured VPN Dialer Interfaces"
+msgstr "已配置 VPN 拨号接口"
+
+msgid "%d online"
+msgstr "%d 个在线"
+
+msgid "All Disconnected"
+msgstr "均未连接"
+
+msgid "Not configured"
+msgstr "尚未配置"
+
+msgid "%d / %d connected"
+msgstr "%d / %d 个已连接"
+
+msgid "0 interfaces"
+msgstr "0 个接口"
+
+msgid "Network → Interfaces"
+msgstr "网络 → 接口"
+
+msgid "to add an L2TP or PPTP interface; hardware offload activates automatically."
+msgstr "新建 L2TP 或 PPTP 拨号接口即可自动接入硬件卸载。"
+
+msgid "On-Chip Crypto Engine (1fb70000.crypto)"
+msgstr "片内加密引擎 (1fb70000.crypto)"
+
+msgid "Not ready"
+msgstr "未就绪"
+
+msgid "Priority 150 (fallback); IPsec/TLS defaults to faster CPU ARMv8 CE (priority 300)."
+msgstr "优先级 150（备用）；IPsec/TLS 默认走更快的 CPU ARMv8 CE（优先级 300）。"
+
+msgid "Live PPE2 Dual-Header Tunnel Hardware Slots"
+msgstr "PPE2 双头隧道硬件槽位实况"
+
+msgid "%d active hardware entries"
+msgstr "共 %d 条活跃硬件项"
+
+msgid "Idle (no active tunnels)"
+msgstr "空闲（无活跃隧道）"
+
+msgid "Hardware Slot"
+msgstr "硬件槽位"
+
+msgid "Type / Refs"
+msgstr "类型 / 引用"
+
+msgid "Owner"
+msgstr "归属"
+
+msgid "Hardware Register Readback / Params"
+msgstr "硬件寄存器回读 / 参数"
+
+msgid "No active L2TP / PPTP hardware offload slots. Once a plaintext L2TPv2 or PPTP tunnel connects and forwards traffic, allocated Control / Content / EIF slots appear here in real time."
+msgstr "当前没有活跃的 L2TP / PPTP 硬件卸载槽位。建立明文 L2TPv2 或 PPTP 隧道并产生转发流量后，此处会实时显示分配的控制表 / 头模板 / EIF 槽位。"
+
+msgid "Configured L2TP / PPTP Interfaces"
+msgstr "已配置的 L2TP / PPTP 接口"
+
+msgid "%d interfaces"
+msgstr "%d 个接口"
+
+msgid "Protocol"
+msgstr "协议"
+
+msgid "Peer Server"
+msgstr "对端服务器"
+
+msgid "System Netdev"
+msgstr "系统网卡"
+
+msgid "Connection Status"
+msgstr "连接状态"
+
+msgid "No L2TP or PPTP interfaces configured in /etc/config/network yet. Go to Network → Interfaces to add one with the L2TP or PPTP protocol."
+msgstr "尚未在 /etc/config/network 中配置 L2TP 或 PPTP 接口。请前往【网络 → 接口】添加新接口并选择 L2TP 或 PPTP 协议。"
+
+msgid "VPN Kernel Modules & Userspace Dialer Self-Check"
+msgstr "VPN 内核模块与用户态拨号工具自检"
+
+msgid "Live Check"
+msgstr "实时检测"
+
+msgid "Component"
+msgstr "组件"
+
+msgid "Description / Path"
+msgstr "说明 / 路径"
+
+msgid "Unable to read module and tool status."
+msgstr "未读取到模块与工具状态。"
+
+msgid "Crypto Algorithm Priority Comparison (On-Chip HW Engine vs CPU ARMv8 CE)"
+msgstr "加解密算法优先级对照（片内硬件引擎 vs CPU ARMv8 CE）"
+
+msgid "Algorithm"
+msgstr "算法"
+
+msgid "Driver"
+msgstr "驱动名称"
+
+msgid "Execution Unit"
+msgstr "执行单元"
+
+msgid "Priority"
+msgstr "优先级"
+
+msgid "Self-Test & Selection"
+msgstr "自检与选用状态"
+
+msgid "Unable to read /proc/crypto algorithm list."
+msgstr "未读取到 /proc/crypto 算法列表。"
+
+msgid "VPN Hardware Offload Switch"
+msgstr "VPN 硬件加速开关"
+
+msgid "Enable L2TPv2 / PPTP ASIC Tunnel Hardware Offload"
+msgstr "启用 L2TPv2 / PPTP 芯片硬件隧道卸载"
+
+msgid "Maps to kernel module parameter /sys/module/airoha_eth/parameters/vpn_offload. Offloads plaintext L2TPv2 (UDP/1701) and PPTP (GREv1) flows on the Airoha PPE2 / EIP-93 dataplane; encrypted/compressed tunnels automatically fall back to software."
+msgstr "对应内核模块参数 /sys/module/airoha_eth/parameters/vpn_offload。开启后由 Airoha PPE2 双头隧道 ASIC 直接卸载明文 L2TPv2（UDP/1701）与 PPTP（GREv1）数据流；加密/压缩隧道自动回退软件。"
+
+msgid "VPN Hardware Offload & Crypto Engine"
+msgstr "VPN 硬件加速与加密模块"
+
+msgid "Centrally manage Airoha AN7581 L2TPv2 / PPTP ASIC tunnel offload, dialer stack diagnostics, and on-chip crypto engine status."
+msgstr "集中管理 Airoha AN7581 的 L2TPv2 / PPTP ASIC 隧道硬件卸载、拨号工具栈自检及片内加解密引擎状态。"
+
+msgid "Control / DNS / ICMP"
+msgstr "控制面 / DNS / ICMP"
+
+msgid "Games / Voice / ACK"
+msgstr "游戏 / 语音 / 纯 ACK"
+
+msgid "Interactive / Remote"
+msgstr "交互 / 远程办公"
+
+msgid "Video / Web Fast"
+msgstr "视频 / 网页快通道"
+
+msgid "Web Balanced"
+msgstr "网页均衡通道"
+
+msgid "Default / Normal"
+msgstr "默认 / 普通流量"
+
+msgid "Elephant / CDN Bulk"
+msgstr "大象流 / CDN 大包"
+
+msgid "BT / P2P / Scavenger"
+msgstr "BT / P2P / 后台下载"
+
+msgid "Missing target ID"
+msgstr "缺少目标应用或分类 ID"
+
+msgid "Invalid app entry object"
+msgstr "无效的应用条目对象"
+
+msgid "App name cannot be empty"
+msgstr "应用名称不能为空"
+
+msgid "No app ID specified for deletion"
+msgstr "未指定要删除的应用 ID"
+
+msgid "Import payload is too large (4 MB limit per import)"
+msgstr "导入内容过大（单次上限 4 MB）"
+
+msgid "No apps array or valid app object found in JSON"
+msgstr "JSON 中未找到 apps 数组或有效应用对象"
+
+msgid "JSON root must be an object or an array of apps"
+msgstr "JSON 根节点须为对象或应用数组"
+
+msgid "No valid app signatures parsed"
+msgstr "未解析到任何有效应用特征"
+
+msgid "Replace import produced an empty result; cancelled to avoid clearing the catalog"
+msgstr "覆盖导入结果为空，已取消以防止清空特征库"
+
+msgid "Link Up"
+msgstr "已连接"
+
+msgid "HW RSS (%dQ)"
+msgstr "硬件 RSS（%d 队列）"
+
+msgid "HW 4-Queue RSS active (%d RX queues) · LAN RPS: 0x%s · PON RPS: 0x%s"
+msgstr "硬件多队列 RSS 已启用（%d RX 队列）· LAN RPS: 0x%s · PON RPS: 0x%s"
+
+msgid "OAF Priority"
+msgstr "OAF 优先命中"
+
+msgid "OAF"
+msgstr "OAF"
+
+msgid "Port Rule"
+msgstr "端口规则"
+
+msgid "DNS Set"
+msgstr "DNS 集合"
+
+msgid "SNI Domain"
+msgstr "SNI 域名"
+
+msgid "+%d more"
+msgstr "+%d 项"
+
+msgid "Loading live hit details…"
+msgstr "正在加载实时命中明细…"
+
+msgid "Matched Apps (%d)"
+msgstr "命中应用明细（%d）"
+
+msgid "Live Flows & Domains (%d)"
+msgstr "命中连接与域名（%d）"
+
+msgid "DNS Cached IPs (%d)"
+msgstr "DNS 缓存 IP（%d）"
+
+msgid "nftables Sub-Rules (%d/%d hit)"
+msgstr "nftables 子规则（%d/%d 命中）"
+
+msgid "nftables Sub-Rules (%d)"
+msgstr "nftables 子规则（%d）"
+
+msgid "%d byte/port sigs"
+msgstr "%d 条字节/端口特征"
+
+msgid "Matched first by custom_oaf.cfg rule sharing overlapping domains"
+msgstr "由 custom_oaf.cfg 中存在重叠域名的规则优先命中"
+
+msgid "Dynamic"
+msgstr "动态保护"
+
+msgid "%d DPI"
+msgstr "%d 次 DPI"
+
+msgid "%d port flows"
+msgstr "%d 条端口流"
+
+msgid "No matched apps fit the current search filter."
+msgstr "当前筛选条件下无匹配的应用命中记录。"
+
+msgid "No DPI app hits recorded for this rule yet. Traffic matched via DNS cache or ports can be checked in the adjacent tabs."
+msgstr "该规则暂未记录到 DPI 应用命中。通过 DNS 集合或端口规则命中的流量可在相邻标签页查看。"
+
+msgid "Engine"
+msgstr "识别引擎"
+
+msgid "Hits"
+msgstr "命中数"
+
+msgid "+%d"
+msgstr "+%d"
+
+msgid "Hit"
+msgstr "已命中"
+
+msgid "%d port"
+msgstr "%d 条端口"
+
+msgid "%d dom · %d port"
+msgstr "%d 域名 · %d 端口"
+
+msgid "No matching applications in this rule."
+msgstr "该规则内没有符合筛选条件的应用。"
+
+msgid "Rules"
+msgstr "特征数"
+
+msgid "Sample Domains"
+msgstr "示例域名"
+
+msgid "Recent %s"
+msgstr "近期 %s"
+
+msgid "Inspect ↗"
+msgstr "查看连接 ↗"
+
+msgid "No matching connections fit the current search filter."
+msgstr "当前筛选条件下无匹配的连接记录。"
+
+msgid "No active or recent connections matched this rule right now. Generate traffic for this app/rule and click Refresh."
+msgstr "当前暂无活跃或近期连接命中此规则，请产生对应应用流量后点击「刷新」。"
+
+msgid "Remote Endpoint / Matched App & SNI"
+msgstr "远端地址 / 命中应用与 SNI 域名"
+
+msgid "Queue / Match Way"
+msgstr "硬件队列 / 命中方式"
+
+msgid "%d active"
+msgstr "%d 条活跃"
+
+msgid "No DNS-learned IPs cached in this queue set yet (populated automatically when LAN clients resolve domains via dnsmasq)."
+msgstr "该队列 DNS 集合暂未缓存到 IP（局域网设备通过 dnsmasq 解析规则域名后会自动写入）。"
+
+msgid "Showing most recently refreshed %d IPv4 / %d IPv6 out of %d IPv4 / %d IPv6 cached entries."
+msgstr "已按最新活跃度展示 %d 条 IPv4 / %d 条 IPv6（共缓存 %d 条 IPv4 / %d 条 IPv6）。"
+
+msgid "Learned IP Address"
+msgstr "已学习 IP 地址"
+
+msgid "Family"
+msgstr "地址族"
+
+msgid "Active Flows"
+msgstr "活跃连接"
+
+msgid "Remaining TTL"
+msgstr "剩余有效期"
+
+msgid "No nftables sub-rules with non-zero hits yet. Uncheck \"Hits only\" to inspect all compiled rules."
+msgstr "暂无命中计数大于 0 的 nftables 子规则，取消勾选「仅看有命中」可查看全部已编译规则。"
+
+msgid "No nftables sub-rules bound directly to this item."
+msgstr "该条目未直接绑定独立 nftables 子规则。"
+
+msgid "nftables Match Expression"
+msgstr "nftables 匹配表达式"
+
+msgid "Filter apps, domains, IPs, ports, or LAN hosts…"
+msgstr "按应用名、SNI 域名、IP、端口或局域网设备筛选…"
+
+msgid "Hit Only (%d)"
+msgstr "仅看已命中（%d）"
+
+msgid "All Covered (%d)"
+msgstr "全部涵盖应用（%d）"
+
+msgid "Hits only"
+msgstr "仅看有命中"
+
+msgid "Kernel DPI Hits"
+msgstr "内核 DPI 命中"
+
+msgid "%d hits"
+msgstr "%d 次命中"
+
+msgid "nftables Sub-Rules"
+msgstr "nftables 子规则"
+
+msgid "Matched Apps"
+msgstr "命中应用数"
+
+msgid "Active rule instances"
+msgstr "已编译生效条数"
+
+msgid "Per-app breakdown"
+msgstr "按具体应用统计"
+
+msgid "Active & recent DPI flows"
+msgstr "活跃连接与近期 DPI 记录"
+
+msgid "nftables / DNS Cache"
+msgstr "nftables / DNS 缓存"
+
+msgid "%s · %d v4 / %d v6"
+msgstr "%s · %d v4 / %d v6"
+
+msgid "Updated %s"
+msgstr "更新于 %s"
+
+msgid "Auto 4s"
+msgstr "4秒自动刷新"
+
+msgid "Refreshing…"
+msgstr "刷新中…"
+
+msgid "Refresh"
+msgstr "刷新"
+
+msgid "Live hardware/kernel counters combine First-Packet DPI (/proc/net/airoha_dpi), conntrack, and fw4 nftables."
+msgstr "实时数据综合自内核首包 DPI (/proc/net/airoha_dpi)、连接追踪 (conntrack) 与 fw4 nftables 规则计数器。"
+
+msgid "Open Connection Inspector ↗"
+msgstr "前往实时连接审计 ↗"
+
+msgid "Failed to load hit details"
+msgstr "加载实时命中明细失败"
+
+msgid "Failed to load hit details: %s"
+msgstr "加载实时命中明细失败：%s"
+
+msgid "Live Rule Hit Details · %s"
+msgstr "规则实时命中明细 · %s"
+
+msgid "Details ▸"
+msgstr "明细 ▸"
+
+msgid "Click to inspect matched apps, domains, IPs, and active flows"
+msgstr "点击下钻查看具体命中应用、TLS SNI 域名、DNS 缓存 IP 与实时连接"
+
+msgid "%d pkts (DNS)"
+msgstr "%d 包 (DNS)"
+
+msgid "%d DPI (%d apps)"
+msgstr "%d 次 DPI（%d 应用）"
+
+msgid "%d IPv4 · %d IPv6 cached"
+msgstr "已缓存 %d 条 IPv4 · %d 条 IPv6"
+
+msgid "0 hits (click to inspect)"
+msgstr "0 命中（点击查看）"
+
+msgid "OpenAppFilter (feature.cfg)"
+msgstr "OpenAppFilter 特征引擎 (feature.cfg)"
+
+msgid "%d apps · %d domains · %d byte/port sigs"
+msgstr "%d 应用 · %d 域名 · %d 条字节/端口特征"
+
+msgid "Per-Rule @Q"
+msgstr "按规则 @Q"
+
+msgid "0 DPI hits"
+msgstr "0 次 DPI 命中"
+
+msgid "Dynamic DPI Protection (BT / Elephant / PPS)"
+msgstr "内核动态 DPI 保护（反 BT / 大象流 / 游戏限速保护）"
+
+msgid "Anti-BT %d · Elephant %d · PPS Guard %d · Manual %d"
+msgstr "反 BT %d · 大象流降级 %d · 游戏防刷 %d · 手动指定 %d"
+
+msgid "Click any rule row or \"Details ▸\" to drill down into matched apps, TLS SNI domains, DNS-cached IPs, live connections, and per-rule nftables hit counters."
+msgstr "点击任意规则行或右侧「明细 ▸」，即可下钻查看具体命中的应用、TLS SNI / HTTP 域名、DNS 缓存 IP、活跃连接与逐条 nftables 命中计数。"
+
+msgid "Match & Hit Preview"
+msgstr "匹配特征与实时命中预览"
+
+msgid "Hits / Packets"
+msgstr "命中 / 包数"
+
+msgid "BitTorrent / WebRTC / UDP P2P"
+msgstr "BT / WebRTC / UDP P2P 流量"
+
+msgid "Manual Cockpit Pin"
+msgstr "手动连接队列锁定"
+
+msgid "invalid queue cos"
+msgstr "无效的队列编号"
+
+msgid "app_rule section not found"
+msgstr "未找到对应的应用分级规则配置"
+
+msgid "console_game section not found"
+msgstr "未找到对应的主机游戏加速规则配置"
+
+msgid "classify section not found"
+msgstr "未找到对应的自定义分级规则配置"
+
+msgid "QUIC SNI"
+msgstr "QUIC SNI"
+
+msgid "Audit SNI"
+msgstr "通用 SNI"
+
+msgid "DNS Query"
+msgstr "DNS 解析"
+
+msgid "Group #%d"
+msgstr "分组 #%d"
+
+msgid "Unassigned"
+msgstr "未分组"
+
+msgid "Exported %d behavior audit events to CSV."
+msgstr "已导出 %d 条网络行为审计记录为 CSV。"
+
+msgid "CSV export failed: %s"
+msgstr "CSV 导出失败：%s"
+
+msgid "Kernel Offline"
+msgstr "内核未就绪"
+
+msgid "Live: ↑ %s · ↓ %s"
+msgstr "实时：↑ %s · ↓ %s"
+
+msgid "Cumulative: ↑ %s · ↓ %s · %d pkts"
+msgstr "累计：↑ %s · ↓ %s · %d 包"
+
+msgid "Audited ASIC Flows"
+msgstr "已绑定审计芯片流"
+
+msgid "%d / %d HW flows"
+msgstr "%d / %d 条硬件流"
+
+msgid "Behavior Audit Events"
+msgstr "网络行为审计日志"
+
+msgid "Capturing"
+msgstr "采集中"
+
+msgid "%d / %d in ring"
+msgstr "%d / %d 条（内存环）"
+
+msgid "Total captured: %d · %d devices · %d unique domains"
+msgstr "累计捕获：%d 条 · %d 台终端 · %d 个独立域名"
+
+msgid "TLS SNI %d · QUIC %d · HTTP %d · DNS %d"
+msgstr "TLS SNI %d · QUIC %d · HTTP %d · DNS %d"
+
+msgid "USB Disk Active"
+msgstr "USB 磁盘持久化中"
+
+msgid "RAM Only · USB Ready"
+msgstr "内存模式 · USB 可用"
+
+msgid "RAM Only (No USB)"
+msgstr "纯内存模式（无 USB）"
+
+msgid "Adaptive Log Storage"
+msgstr "机型自适应日志存储"
+
+msgid "USB JSONL + RAM"
+msgstr "USB 日志 + 内存环"
+
+msgid "RAM Ring Only"
+msgstr "仅内存环形缓冲"
+
+msgid "Path: %s · %d daily files (%s)"
+msgstr "路径：%s · %d 个按日归档（%s）"
+
+msgid "USB controller detected (%d writable mounts). Enable USB persistence below or export CSV anytime."
+msgstr "检测到本机带 USB 控制器（%d 个可写挂载点），可在下方开启 USB 持久化或随时导出 CSV。"
+
+msgid "Hardware model has no USB port — locked to RAM ring (~600 KiB, zero internal flash wear)."
+msgstr "当前机型无 USB 接口，自动锁定为纯内存环形缓冲（约 600 KiB，零闪存损耗）。"
+
+msgid "Behavior Audit Log (%d)"
+msgstr "网络行为审计日志（%d）"
+
+msgid "Per-Device Profiles (%d)"
+msgstr "单设备行为画像（%d）"
+
+msgid "Click to view audit events in this group"
+msgstr "点击查看该分组对应的行为审计日志"
+
+msgid "Logs ▸"
+msgstr "日志 ▸"
+
+msgid "0% Steady CPU · 31 Groups"
+msgstr "稳态 0% CPU · 31 个双向分组"
+
+msgid "Counts 100% of hardware-offloaded upload & download bytes directly inside the Airoha QDMA ASIC across 31 bidirectional category/app buckets (slots 1..31), completely orthogonal to per-device HostPol speed limits. Click any row to inspect matching domains and devices."
+msgstr "由 Airoha QDMA 硬件芯片在 31 个双向分类/应用槽位（1..31）中直接统计 100% 硬件卸载上下行真实字节数，与单设备 HostPol 限速完全正交独立。点击任意行可下钻查看对应域名与终端日志。"
+
+msgid "Category / App Group"
+msgstr "分类 / 应用分组"
+
+msgid "Live UL"
+msgstr "实时上行"
+
+msgid "Live DL"
+msgstr "实时下行"
+
+msgid "Total UL"
+msgstr "累计上行"
+
+msgid "Total DL"
+msgstr "累计下行"
+
+msgid "Total Traffic"
+msgstr "累计总流量"
+
+msgid "Share"
+msgstr "流量占比"
+
+msgid "Search domain / SNI, app, IP, MAC, or port…"
+msgstr "搜索域名 / SNI、应用名、IP、MAC 或端口…"
+
+msgid "All LAN Devices"
+msgstr "全部局域网设备"
+
+msgid "All Engines"
+msgstr "全部识别引擎"
+
+msgid "TLS SNI (Matched App)"
+msgstr "TLS SNI（已识别应用）"
+
+msgid "QUIC (HTTP/3) SNI"
+msgstr "QUIC (HTTP/3) SNI"
+
+msgid "General TLS SNI"
+msgstr "常规网页 TLS SNI"
+
+msgid "Full Ring Buffer"
+msgstr "内存环全部记录"
+
+msgid "Last 5 Minutes"
+msgstr "最近 5 分钟"
+
+msgid "Last 1 Hour"
+msgstr "最近 1 小时"
+
+msgid "Last 24 Hours"
+msgstr "最近 24 小时"
+
+msgid "Reset Filters"
+msgstr "重置筛选"
+
+msgid "Exporting…"
+msgstr "导出中…"
+
+msgid "Export CSV"
+msgstr "导出 CSV"
+
+msgid "Filter by this device"
+msgstr "仅查看该设备的行为记录"
+
+msgid "General Traffic"
+msgstr "常规上网流量"
+
+msgid "Loading audit events…"
+msgstr "正在加载行为审计记录…"
+
+msgid "No behavior audit events match the active filters."
+msgstr "当前筛选条件下没有匹配的行为审计记录。"
+
+msgid "No behavior audit events captured in the ring buffer yet. Browse any website or open an app to watch TLS SNI / QUIC / HTTP events appear immediately."
+msgstr "内存环形缓冲中暂无审计记录；打开任意网页、视频或 App 后即可实时看到 TLS SNI / QUIC / HTTP 访问记录。"
+
+msgid "Network Behavior Audit Log (TLS SNI / QUIC (HTTP/3) / HTTP / DNS)"
+msgstr "网络行为审计明细（TLS SNI / QUIC (HTTP/3) / HTTP / DNS）"
+
+msgid "%d matched / %d in ring"
+msgstr "匹配 %d 条 / 环形缓冲共 %d 条"
+
+msgid "Filter"
+msgstr "筛选"
+
+msgid "Time"
+msgstr "时间"
+
+msgid "LAN Device"
+msgstr "局域网终端"
+
+msgid "Domain (SNI/Host) & Remote Endpoint"
+msgstr "访问域名（SNI/Host）与远端地址"
+
+msgid "QoS"
+msgstr "队列"
+
+msgid "Showing %d–%d of %d matching events (4096-entry kernel ring buffer, newest first)."
+msgstr "当前显示第 %d–%d 条，共 %d 条匹配记录（4096 条内核环形缓冲，按最新倒序排列）。"
+
+msgid "← Previous"
+msgstr "← 上一页"
+
+msgid "Next →"
+msgstr "下一页 →"
+
+msgid "HostPol HW"
+msgstr "HostPol 硬件统计"
+
+msgid "Add to HostPol for HW bytes ↗"
+msgstr "加入单设备统计以查看硬件字节 ↗"
+
+msgid "View Logs ▸"
+msgstr "查看日志 ▸"
+
+msgid "No LAN devices seen in the audit ring buffer yet."
+msgstr "审计环形缓冲中暂未发现活跃局域网终端。"
+
+msgid "Per-Device Behavior Profiles"
+msgstr "单设备行为画像"
+
+msgid "%d devices"
+msgstr "%d 台设备"
+
+msgid "Aggregates recent accessed apps and domains per LAN client MAC/IP, paired with per-device ASIC HostPol byte counters when configured."
+msgstr "按局域网终端 MAC/IP 聚合最近访问的高频应用与域名，已加入单设备观察/限速的设备自动关联显示芯片真实字节统计。"
+
+msgid "Events / Last Seen"
+msgstr "审计条数 / 最近活跃"
+
+msgid "Device HW Traffic"
+msgstr "设备硬件累计流量"
+
+msgid "Top Apps"
+msgstr "高频访问应用"
+
+msgid "Top Domains / SNI"
+msgstr "高频域名 / SNI"
+
+msgid "RAM Ring Buffer Only (4096 events · Zero Flash Wear)"
+msgstr "仅内存环形缓冲（4096 条 · 零闪存损耗）"
+
+msgid "Persist to USB External Disk (Daily Rotated JSONL)"
+msgstr "持久化至外接 USB 磁盘（按日轮转 JSONL）"
+
+msgid "No writable USB partition mounted"
+msgstr "未检测到已挂载的可写 USB 分区"
+
+msgid "Log Storage Mode:"
+msgstr "日志存储方式："
+
+msgid "Retain days:"
+msgstr "保留天数："
+
+msgid "USB host controller detected on this board. USB mode writes daily rotated JSONL files under <usb>/airoha-audit/ and never touches internal NAND/NOR flash."
+msgstr "检测到本机型支持 USB 存储；开启 USB 模式后将按日轮转写入 <USB挂载点>/airoha-audit/，绝不写入机身闪存。"
+
+msgid "No USB Controller Detected"
+msgstr "未检测到 USB 控制器"
+
+msgid "Hardware-Adaptive Mode: RAM Ring Buffer Only (4096 events)"
+msgstr "机型自适应：纯内存环形缓冲模式（4096 条）"
+
+msgid "This router hardware does not expose a USB host port. To protect internal flash longevity, audit logs stay strictly in RAM (~600 KiB) and can be exported to CSV from the Behavior Audit Log tab anytime."
+msgstr "当前路由器机型无 USB 接口；为保护机身闪存寿命，审计日志仅保存在内存中（约 600 KiB），可随时在“网络行为审计日志”页一键导出 CSV。"
+
+msgid "Failed to save audit settings: %s"
+msgstr "保存审计配置失败：%s"
+
+msgid "unknown error"
+msgstr "未知错误"
+
+msgid "Hardware behavior audit settings saved and applied with zero connection drops."
+msgstr "硬件行为审计配置已保存并热生效（零断流）。"
+
+msgid "Save failed: %s"
+msgstr "保存失败：%s"
+
+msgid "Saving…"
+msgstr "保存中…"
+
+msgid "Save & Apply Audit Settings"
+msgstr "保存并应用审计配置"
+
+msgid "Behavior audit ring buffer cleared."
+msgstr "网络行为审计日志缓冲已清空。"
+
+msgid "Clear Audit Log"
+msgstr "清空审计日志"
+
+msgid "Audit Engine & Hardware-Adaptive Storage Settings"
+msgstr "审计引擎与机型自适应存储设置"
+
+msgid "Independent Service"
+msgstr "独立运行"
+
+msgid "Enable Hardware Behavior Audit"
+msgstr "启用硬件行为审计引擎"
+
+msgid "QUIC (HTTP/3) (HTTP/3 UDP/443) Initial SNI"
+msgstr "QUIC (HTTP/3)（HTTP/3 UDP/443）首包 SNI 解密"
+
+msgid "Decrypts RFC 9001 Initial ClientHello SNI using ARMv8 AES/SHA256 crypto extensions for YouTube, Bilibili, Douyin, and Chrome HTTP/3 traffic."
+msgstr "基于 ARMv8 AES/SHA256 指令解密 RFC 9001 Initial 首包 SNI，覆盖 B 站、抖音、YouTube 及 Chrome HTTP/3 流量。"
+
+msgid "Audit DNS Queries (UDP/53, 60s Dedup)"
+msgstr "记录 DNS 域名解析（UDP/53，60 秒去重）"
+
+msgid "Optionally logs deduplicated LAN DNS domain lookups into the behavior ring (useful for non-TLS/DoH clients)."
+msgstr "可选将局域网终端的明文 DNS 解析按 60 秒去重后记入审计日志环。"
+
+msgid "Hardware Behavior Audit"
+msgstr "硬件行为审计"
+
+msgid "Refresh Now"
+msgstr "立即刷新"
+
+msgid "Initial %s"
+msgstr "首包 %s"
+
+msgid "↑ %s · ↓ %s"
+msgstr "↑ %s · ↓ %s"
+
+msgid "Matched Apps / Flows"
+msgstr "命中应用 / 连接"
+
+msgid "%d/%d · %d flows"
+msgstr "%d/%d 款 · %d 条流"
+
+msgid "%d flows"
+msgstr "%d 条流"
+
+msgid "Hardware Audit ↗"
+msgstr "硬件行为审计 ↗"
+
+msgid "SNI %d · QUIC %d · HTTP %d · OAF %d · Anti-BT %d · Active nft: %d"
+msgstr "SNI %d · QUIC %d · HTTP %d · OAF %d · 防 BT %d · nft 规则 %d"
+
+msgid "SNI %d · QUIC %d · HTTP %d · OAF %d · Anti-BT %d"
+msgstr "SNI %d · QUIC %d · HTTP %d · OAF %d · 防 BT %d"
+
+msgid "Open Hardware Behavior Audit ↗"
+msgstr "打开硬件行为审计 ↗"
+
+msgid "BitTorrent / P2P"
+msgstr "BT / P2P 下载"
+
+msgid "Elephant Bulk Transfers"
+msgstr "大象流大文件传输"
+
+msgid "UDP PPS Guard"
+msgstr "UDP 超包率护栏"
+
+msgid "Manual Queue Pins"
+msgstr "手动指定队列"
+
+msgid "Console Gaming"
+msgstr "主机游戏"
+
+msgid "Custom Rules"
+msgstr "自定义规则"
+
+msgid "General / Other Web"
+msgstr "常规网页 / 其他"
+
+msgid "mobile_game"
+msgstr "手游"
+
+msgid "pc_game"
+msgstr "端游"
+
+msgid "voice_meeting"
+msgstr "语音与会议"
+
+msgid "remote_desk"
+msgstr "远程办公"
+
+msgid "education"
+msgstr "在线教育"
+
+msgid "im_chat"
+msgstr "即时通讯"
+
+msgid "video_live"
+msgstr "视频与直播"
+
+msgid "finance"
+msgstr "金融与证券"
+
+msgid "download_bulk"
+msgstr "下载与网盘"
+
+msgid "custom"
+msgstr "自定义应用"
+
+msgid "bt_dpi"
+msgstr "BT / P2P"
+
+msgid "elephant"
+msgstr "大象流"
+
+msgid "pps_guard"
+msgstr "超包率降级"
+
+msgid "manual"
+msgstr "手动固定"
+
+msgid "console_game"
+msgstr "主机游戏"
+
+msgid "classify_custom"
+msgstr "自定义规则"
+
+msgid "other"
+msgstr "常规 / 其他"
+
+msgid "Invalid storage mode"
+msgstr "无效的日志存储模式"
+
+msgid "This hardware model has no USB controller; RAM-only mode is enforced"
+msgstr "当前机型无 USB 控制器，仅允许使用纯内存模式"
+
+msgid "No writable USB storage mount detected"
+msgstr "未检测到可写的 USB 存储挂载点"
+
+msgid "Selected path is not a valid writable USB mount"
+msgstr "所选路径不是有效的可写 USB 挂载点"
+
+msgid "Device: %s ×"
+msgstr "设备：%s ×"
+
+msgid "Group: %s ×"
+msgstr "分组：%s ×"
+
+msgid "Engine: %s ×"
+msgstr "引擎：%s ×"
+
+msgid "Keyword: %s ×"
+msgstr "关键词：%s ×"
+
+msgid "Slice: %s–%s ×"
+msgstr "时段：%s–%s ×"
+
+msgid "Active Visual Filter:"
+msgstr "联动筛选中："
+
+msgid "Open Full Log (%d) ▸"
+msgstr "查看全部日志 (%d) ▸"
+
+msgid "Clear All"
+msgstr "清除全部"
+
+msgid "Visual Audit Studio"
+msgstr "可视化总览"
+
+msgid "↓ Download: %s"
+msgstr "↓ 下行：%s"
+
+msgid "↑ Upload: %s"
+msgstr "↑ 上行：%s"
+
+msgid "Top active: %s (%s)"
+msgstr "当前主力：%s（%s）"
+
+msgid "Active now:"
+msgstr "实时增速："
+
+msgid "Peak ↓ %s"
+msgstr "峰值 ↓ %s"
+
+msgid "Download: %s"
+msgstr "下行：%s"
+
+msgid "Upload: %s"
+msgstr "上行：%s"
+
+msgid "Hover curve for exact sample"
+msgstr "悬停曲线查看采样明细"
+
+msgid "Waiting"
+msgstr "等待流量"
+
+msgid "Other Groups (%d)"
+msgstr "其他分组（%d）"
+
+msgid "Total ASIC"
+msgstr "芯片总流量"
+
+msgid "%d active groups"
+msgstr "%d 个活跃分组"
+
+msgid "Total: %s"
+msgstr "合计：%s"
+
+msgid "↑ UL: %s · ↓ DL: %s"
+msgstr "↑ 上行：%s · ↓ 下行：%s"
+
+msgid "Click Slice to Filter"
+msgstr "点击扇区联动筛选"
+
+msgid "Device ↔ App Behavior Flow Map"
+msgstr "终端 ↔ 应用/分类 行为流向桑基图"
+
+msgid "No Flows Yet"
+msgstr "暂无流向"
+
+msgid "No LAN device-to-app behavior events captured in the ring buffer yet."
+msgstr "环形缓冲中暂未捕获局域网终端到应用的行为流向。"
+
+msgid "%d audit events"
+msgstr "%d 条行为事件"
+
+msgid "Click ribbon to filter this device + target"
+msgstr "点击连线同时按该终端与目标联动筛选"
+
+msgid "%d audit events · Click to filter device"
+msgstr "%d 条行为事件 · 点击筛选该终端"
+
+msgid "%d audit events · Click to filter"
+msgstr "%d 条行为事件 · 点击联动筛选"
+
+msgid "Hover Highlight · Click Filter"
+msgstr "悬停高亮 · 点击筛选"
+
+msgid "Total: %d events (%d matched apps)"
+msgstr "共 %d 条事件（命中应用 %d 条）"
+
+msgid "TLS %d · QUIC %d · HTTP %d · DNS %d"
+msgstr "TLS %d · QUIC %d · HTTP %d · DNS %d"
+
+msgid "Click bar to filter this time window"
+msgstr "点击柱状条筛选该时间片事件"
+
+msgid "Click to filter domain %s"
+msgstr "点击联动筛选域名 %s"
+
+msgid "%d · %dd"
+msgstr "%d 次 · %d 设备"
+
+msgid "No visited domains captured yet."
+msgstr "暂未捕获访问域名。"
+
+msgid "Event Activity Timeline & Top Domains"
+msgstr "行为事件时间轴、协议占比与高频域名"
+
+msgid "Click Bar or Domain"
+msgstr "点击柱条或域名筛选"
+
+msgid "Top Accessed Domains / SNI (hits · devices):"
+msgstr "高频访问域名 / SNI 排行（次数 · 终端数）："
+
+msgid "Filtered Behavior Events (Linked Preview)"
+msgstr "联动筛选结果（即时预览）"
+
+msgid "Latest Behavior Audit Stream"
+msgstr "实时行为审计流（最新动态）"
+
+msgid "%d events"
+msgstr "%d 条事件"
+
+msgid "Open Full Behavior Log (%d) ▸"
+msgstr "前往完整审计明细表 (%d) ▸"
+
+msgid "Alias"
+msgstr "自定义"
+
+msgid "DHCP"
+msgstr "DHCP"
+
+msgid "Auto"
+msgstr "自动识别"
+
+msgid "Vendor"
+msgstr "厂商"
+
+msgid "Rename LAN Device"
+msgstr "设置终端备注名称"
+
+msgid "Rename device"
+msgstr "修改终端名称"
+
+msgid "Custom Device Name"
+msgstr "自定义设备名称"
+
+msgid "e.g., Living Room TV, Dad Phone, Work PC"
+msgstr "如：客厅电视、书房台式机、主力手机"
+
+msgid "Saved persistently across reboots and applied immediately across charts, Sankey flows, audit logs, and CSV exports. Clear the name to revert to DHCP / automatic fingerprint detection."
+msgstr "保存后永久生效（重启不丢失），并立即同步至桑基图、行为日志、终端画像与 CSV 导出。清空名称即可恢复 DHCP / 域名指纹自动识别。"
+
+msgid "Restore Auto Name"
+msgstr "恢复自动识别"
+
+msgid "Save Name"
+msgstr "保存名称"
+
+msgid "Device name updated: %s"
+msgstr "已更新终端名称：%s"
+
+msgid "Custom alias cleared; restored automatic device naming."
+msgstr "已清除自定义备注，恢复自动识别名称。"
+
+msgid "Failed to rename device: %s"
+msgstr "修改终端名称失败：%s"
+
+msgid "Rename"
+msgstr "重命名"
+
+msgid "Source: %s"
+msgstr "识别来源：%s"
+
+msgid "Aggregates recent accessed apps and domains per LAN client MAC/IP, paired with per-device ASIC HostPol byte counters when configured. Names resolve automatically via custom alias → DHCP hostname → domain fingerprint → MAC vendor, and can be renamed with one click."
+msgstr "按局域网终端 MAC/IP 聚合近期访问的应用与高频域名，并关联 ASIC HostPol 硬件流量统计。终端名称按「自定义备注 → DHCP 主机名 → 域名指纹 → MAC 厂商」自动识别，支持一键重命名。"
+
+msgid "Invalid MAC address"
+msgstr "无效的 MAC 地址"
+
+msgid "Narwal Vacuum"
+msgstr "云鲸扫地机"
+
+msgid "Roborock Vacuum"
+msgstr "石头扫地机"
+
+msgid "Ecovacs Vacuum"
+msgstr "科沃斯扫地机"
+
+msgid "Dreame Vacuum"
+msgstr "追觅扫地机"
+
+msgid "XiaoAi Speaker"
+msgstr "小爱音箱"
+
+msgid "XiaoAi Device"
+msgstr "小爱设备"
+
+msgid "Xiaomi Router/AP"
+msgstr "小米路由/AP"
+
+msgid "Xiaomi TV"
+msgstr "小米电视"
+
+msgid "Mi Home IoT"
+msgstr "米家设备"
+
+msgid "Aqara Smart Home"
+msgstr "绿米 Aqara"
+
+msgid "Yeelight Lamp"
+msgstr "Yeelight 灯具"
+
+msgid "Tuya Smart IoT"
+msgstr "涂鸦智能设备"
+
+msgid "EZVIZ Camera"
+msgstr "萤石摄像头"
+
+msgid "TP-Link Device"
+msgstr "TP-Link 设备"
+
+msgid "Haier Appliance"
+msgstr "海尔家电"
+
+msgid "Midea Appliance"
+msgstr "美的家电"
+
+msgid "Gree Appliance"
+msgstr "格力家电"
+
+msgid "UGREEN NAS"
+msgstr "绿联 NAS"
+
+msgid "Synology NAS"
+msgstr "群晖 NAS"
+
+msgid "QNAP NAS"
+msgstr "威联通 NAS"
+
+msgid "fnOS NAS"
+msgstr "飞牛 NAS"
+
+msgid "ZSpace NAS"
+msgstr "极空间 NAS"
+
+msgid "PlayStation Console"
+msgstr "PlayStation 主机"
+
+msgid "Nintendo Switch"
+msgstr "Switch 主机"
+
+msgid "Xbox Console"
+msgstr "Xbox 主机"
+
+msgid "vivo Phone"
+msgstr "vivo 手机"
+
+msgid "OPPO/OnePlus Phone"
+msgstr "OPPO/一加手机"
+
+msgid "Huawei Device"
+msgstr "华为/鸿蒙设备"
+
+msgid "Honor Device"
+msgstr "荣耀设备"
+
+msgid "Samsung Device"
+msgstr "三星设备"
+
+msgid "Xiaomi Device"
+msgstr "小米设备"
+
+msgid "Xiaomi Phone"
+msgstr "小米手机"
+
+msgid "Apple Device"
+msgstr "Apple 设备"
+
+msgid "Windows PC"
+msgstr "Windows 电脑"
+
+msgid "Intel Host"
+msgstr "Intel 主机"
+
+msgid "UGREEN Device"
+msgstr "绿联设备"
+
+msgid "Narwal Smart Device"
+msgstr "云鲸智能设备"
+
+msgid "Smart IoT Device"
+msgstr "智能物联网设备"
+
+msgid "Raspberry Pi"
+msgstr "树莓派"
+
+msgid "ASIX USB NIC"
+msgstr "ASIX USB 网卡"
+
+msgid "Realtek Host"
+msgstr "Realtek 主机"
+
+msgid "ASUS Device"
+msgstr "ASUS 设备"
+
+msgid "Smart Client"
+msgstr "智能终端"
+
+msgid "Mobile Device"
+msgstr "移动终端"
+
+msgid "Upload Limit (Mbps)"
+msgstr "上行限速（Mbps）"
+
+msgid "Download Limit (Mbps)"
+msgstr "下行限速（Mbps）"
+
+msgid "%d dropped"
+msgstr "限流丢包 %d"
+
+msgid "HW limits: %d groups (%d dropped pkts)"
+msgstr "硬件应用限速：%d 组生效（限流丢包 %d 包）"
+
+msgid "Rate must be 0..32767999 kbps"
+msgstr "速率范围须为 0..32767999 kbps"
+
+msgid "0 = unlimited"
+msgstr "0 = 不限速"
+
+msgid "%d / %d slots used"
+msgstr "已用 %d / %d 个通道"
+
+msgid "%d domains · %d ports"
+msgstr "%d 个域名 · %d 个端口"
+
+msgid "%s (%d apps)"
+msgstr "%s（%d 款应用）"
+
+msgid "%s · %d domains / %d ports"
+msgstr "%s · %d 域名 / %d 端口"
+
+msgid "+ Add App / Domain Limit"
+msgstr "+ 新增应用 / 域名限速"
+
+msgid "0 = unlimited (e.g. 2)"
+msgstr "0 = 不限速（例如 2）"
+
+msgid "0 = unlimited (e.g. 20)"
+msgstr "0 = 不限速（例如 20）"
+
+msgid "Add App / Domain Hardware Rate Limit"
+msgstr "新增应用 / 域名硬件限速"
+
+msgid "App & Domain Limits ↗"
+msgstr "应用与域名限速 ↗"
+
+msgid "App & Domain Rate Limiting"
+msgstr "应用限速与拉黑"
+
+msgid "App / Combo"
+msgstr "应用 / 组合"
+
+msgid "Applies a shared hardware cap to all apps in this category without consuming any of the 14 custom app/domain slots."
+msgstr "对该大类下所有应用共享同一芯片带宽上限，不占用 14 个自定义应用/域名专属通道。"
+
+msgid "Applying…"
+msgstr "下发中…"
+
+msgid "BitTorrent / P2P Limit"
+msgstr "BT / P2P 硬件限速"
+
+msgid "Clear Counters"
+msgstr "清零统计"
+
+msgid "Cloud Drive & Xunlei Bulk Limit"
+msgstr "网盘与迅雷限速（百度网盘 / 迅雷）"
+
+msgid "Custom App / Domain Hardware Slots"
+msgstr "专属应用 / 域名硬件通道"
+
+msgid "Custom Category"
+msgstr "自定义分类"
+
+msgid "Custom Domain"
+msgstr "自定义域名"
+
+msgid "Custom Domain Limit"
+msgstr "单个 / 自定义域名限速"
+
+msgid "Custom Domain(s)"
+msgstr "自定义域名"
+
+msgid "Delete app/domain rate limit \"%s\"?"
+msgstr "确定删除应用/域名限速规则“%s”吗？"
+
+msgid "Download Limit (Mbps) · 0 = Unlimited"
+msgstr "下行限速 (Mbps) · 0 = 不限速"
+
+msgid "Dynamic (BT / Elephant)"
+msgstr "动态识别（BT / 大象流）"
+
+msgid "Dynamic DPI"
+msgstr "动态识别"
+
+msgid "Edit App / Domain Hardware Rate Limit"
+msgstr "编辑应用 / 域名硬件限速"
+
+msgid "Enter one or more domains (e.g., iqiyi.com, youku.com, v.qq.com, mirrors.tuna.tsinghua.edu.cn)."
+msgstr "请输入一个或多个域名（例如 iqiyi.com、youku.com、v.qq.com、mirrors.tuna.tsinghua.edu.cn）。"
+
+msgid "Extra Custom Domains (Optional)"
+msgstr "补充自定义域名（可选，同池限速）"
+
+msgid "HW dropped: %d pkts (↑%d / ↓%d)"
+msgstr "硬件限速丢包：%d 包（↑%d / ↓%d）"
+
+msgid "Hardware rate limit updated live in ASIC (<5 ms, zero disconnection)."
+msgstr "芯片硬件限速速率已毫秒级热更新（不断线、零中断）。"
+
+msgid "Invalid application category"
+msgstr "无效的应用分类"
+
+msgid "Invalid dynamic traffic type"
+msgstr "无效的动态识别类型"
+
+msgid "Invalid match_type (expected domain, apps, category, or dynamic)"
+msgstr "无效的匹配类型（支持 domain / apps / category / dynamic）"
+
+msgid "Live Speed"
+msgstr "实时速率"
+
+msgid "Master QoS Service is Disabled: "
+msgstr "QoS 总开关未开启："
+
+msgid "Missing rule ID"
+msgstr "缺少规则 ID"
+
+msgid "No apps selected yet. Check one or more apps below (e.g., iQiyi + Youku + Tencent Video)."
+msgstr "尚未勾选应用，请在下方搜索并勾选一个或多个应用（例如同时勾选爱奇艺 + 优酷视频 + 腾讯视频）。"
+
+msgid "No matching applications found."
+msgstr "未找到匹配的应用。"
+
+msgid "One per line or space/comma separated, e.g.:\niqiyi.com\nyouku.com\nv.qq.com"
+msgstr "每行一个或用空格/逗号分隔，例如：\niqiyi.com\nyouku.com\nv.qq.com"
+
+msgid "Optional: add extra CDN/PCDN domains to share the same rate-limit pool (e.g., 71.am, v.smtcdns.com)"
+msgstr "可选：补充该应用的其他 CDN / PCDN 域名并入同一硬件限速池（例如 71.am、v.smtcdns.com）"
+
+msgid "Parsed %d valid domain suffixes (auto-matches all subdomains)."
+msgstr "已解析 %d 个有效域名后缀（自动匹配全部子域名）。"
+
+msgid "Per-Device Limits ↗"
+msgstr "按设备限速 ↗"
+
+msgid "Please enter at least one valid domain (e.g. iqiyi.com)"
+msgstr "请至少输入一个有效域名（例如 iqiyi.com）"
+
+msgid "Please enter at least one valid domain (e.g., iqiyi.com)."
+msgstr "请至少输入一个有效域名（例如 iqiyi.com）。"
+
+msgid "Please select at least one application or enter a custom domain"
+msgstr "请至少勾选一个应用或输入自定义域名"
+
+msgid "Please select at least one application or enter a custom domain."
+msgstr "请至少勾选一个应用或输入自定义域名。"
+
+msgid "QoS App & Domain Limits ↗"
+msgstr "前往 QoS 配置限速 ↗"
+
+msgid "QoS Limit"
+msgstr "QoS 限速"
+
+msgid "Rate-limits dynamically detected BT/P2P or large bulk flows directly in hardware (does not consume the 14 custom slots)."
+msgstr "对内核动态识别出的 BT/P2P 或大象流直接进行芯片硬件限速（不占用 14 个自定义通道）。"
+
+msgid "Remove"
+msgstr "移除"
+
+msgid "Removed rate limit \"%s\" from ASIC."
+msgstr "已从芯片移除限速规则“%s”。"
+
+msgid "Rule & Matched Apps / Domains"
+msgstr "规则名称与匹配应用 / 域名"
+
+msgid "Rule Name (Optional — auto-generated if empty)"
+msgstr "规则名称（可选，留空自动生成）"
+
+msgid "Rule not found"
+msgstr "未找到该限速规则"
+
+msgid "Save & Apply to ASIC"
+msgstr "保存并立即生效"
+
+msgid "Search apps, e.g., 爱奇艺 / 优酷 / 腾讯视频 / 抖音 / 百度网盘…"
+msgstr "搜索应用，例如：爱奇艺 / 优酷 / 腾讯视频 / 抖音 / 百度网盘…"
+
+msgid "Select Apps (Multi-Select)"
+msgstr "选择应用（支持多选组合）"
+
+msgid "Short Video (Douyin / Kuaishou / Bilibili)"
+msgstr "短视频限速（抖音 / 快手 / B站）"
+
+msgid "Showing first 80 of %d matches — type to narrow down."
+msgstr "当前仅显示前 80 条（共匹配 %d 款），请输入关键字缩小范围。"
+
+msgid "Target Domains (TLS SNI / QUIC SNI / HTTP Host Suffix)"
+msgstr "目标域名（TLS SNI / QUIC SNI / HTTP Host 后缀匹配）"
+
+msgid "Target Kernel Dynamic DPI Engine"
+msgstr "目标内核动态 DPI 识别引擎"
+
+msgid "Toggle failed: %s"
+msgstr "切换状态失败：%s"
+
+msgid "Total Traffic & Drops"
+msgstr "累计流量与限速丢包"
+
+msgid "Upload Limit (Mbps) · 0 = Unlimited"
+msgstr "上行限速 (Mbps) · 0 = 不限速"
+
+msgid "Waiting Apply"
+msgstr "等待生效"
+
+msgid "e.g., iQiyi/Youku/Tencent UL 2M, or Baidu Cloud Limit"
+msgstr "例如：爱优腾上行限速、百度网盘限速"
+
+msgid "iQiyi / Youku / Tencent Video UL 2M"
+msgstr "爱优腾上行 2M（爱奇艺/优酷/腾讯）"
+
+msgid "%d / 31 slots used"
+msgstr "已用 %d / 31 槽位"
+
+msgid "%d active policers"
+msgstr "已激活 %d 条限速器"
+
+msgid "1. In Global Mode, all hardware-offloaded flows are mirrored to the selected LAN port; in Selective (Per-Flow) Mode, only flows marked with MRR_EN (or matched by an L3 CLS TCAM mirror=1 rule) are mirrored."
+msgstr "1. 在全局模式下，所有进入硬件流表的转发流量都会镜像到目标 LAN 口；在选择性（单流）模式下，仅镜像标记了 MRR_EN（或命中 L3 CLS TCAM mirror=1 规则）的流。"
+
+msgid "1. With \"L2TPv2 / PPTP Hardware Offload\" enabled, plaintext PPP-encapsulated L2TPv2 (UDP 1701) and PPTP (GREv1) data planes are encapsulated/decapsulated directly by the Airoha PPE2 / EIP-93 dataplane, sharply reducing CPU usage."
+msgstr "1. 开启“L2TPv2 / PPTP 硬件卸载”后，明文 PPP 封装的 L2TPv2（UDP 1701）与 PPTP（GREv1）数据面由 Airoha PPE2 双头隧道硬件直接封装/解封装，显著降低 CPU 占用。"
+
+msgid "2. Switch MIRE provides 4 independent L2 ingress/egress port-mirror sessions (0..3) directly on physical ports (e.g., mirror PON ingress port 7 to LAN1 port 6 for Wireshark capture)."
+msgstr "2. Switch MIRE 提供 4 组独立二层入/出向端口镜像会话（0..3），可直接在物理口级捕获流量（如将 PON 7 口入向镜像至 LAN1 6 口供 Wireshark 抓包）。"
+
+msgid "2.5G 2.5G 802.1Qbb PFC (Priority Flow Control)"
+msgstr "2.5G 2.5G 802.1Qbb PFC（优先级流控）"
+
+msgid "256-Entry L3 CLS TCAM (HW ACL / PBR / CIDR / OpenNPU Redirect)"
+msgstr "256 条 L3 CLS TCAM 硬件引擎（ACL / 策略路由 / CIDR / OpenNPU 牵引）"
+
+msgid "3. The on-chip crypto engine 1fb70000.crypto supports zero-copy scatter-gather DMA, NIST-KAT-guarded runtime clock scaling (div_crypto_clk 50–400 MHz), and exclusive OpenNPU handover (ATU[7]) for zero-CPU OpenNPU IPsec ESP offload."
+msgstr "3. 片上密码引擎 1fb70000.crypto 支持零拷贝分散聚合 DMA（dma_map_sg）、带 NIST KAT 自动回滚保护的实时调频（div_crypto_clk 50–400 MHz），以及供 OpenNPU 独占接管（ATU[7]）的零 CPU 硬件 IPsec ESP 卸载。"
+
+msgid "4 HW Sessions"
+msgstr "4 组硬件会话"
+
+msgid "4. When OpenNPU owns the crypto engine for hardware IPsec ESP, ARM Linux crypto requests transparently fall back to ARMv8 AES-CE / NEON-BS instructions with zero interruption."
+msgstr "4. 当 OpenNPU 独占密码引擎执行硬件 IPsec ESP 时，ARM Linux 侧加密请求会自动无缝回退至 ARMv8 AES-CE / NEON-BS 指令，业务零中断。"
+
+msgid "ARP Filter: %s (%s / %s) · Last L2 Type: %d"
+msgstr "ARP 硬件过滤: %s（%s / %s）· 最近二层特殊报文类型: %d"
+
+msgid "ARP HW Filter Active"
+msgstr "ARP 硬件过滤已启用"
+
+msgid "Accumulated Bytes"
+msgstr "累积字节"
+
+msgid "Action / Target"
+msgstr "动作 / 目标"
+
+msgid "Active special-packet overrides: L2=%d · L3=%d (PON spb=7 and OAM/MPCP/UDF0 are strictly kernel-isolated)."
+msgstr "已生效特殊控制报文策略：L2=%d · L3=%d（PON spb=7 与 OAM/MPCP/UDF0 受内核严格隔离保护）。"
+
+msgid "Applied 15 ms PIE target latency across all 16 VoQs."
+msgstr "已为全部 16 个 PIE VoQ 应用 15 ms 目标排队延迟。"
+
+msgid "Applied 5 ms low-latency PIE target across all 16 VoQs."
+msgstr "已为全部 16 个 PIE VoQ 应用 5 ms 电竞低延迟目标。"
+
+msgid "Applied L2 CLE_IGR TCAM rule."
+msgstr "已下发 L2 CLE_IGR 二层 TCAM 规则。"
+
+msgid "Applied L3 CLS TCAM rule."
+msgstr "已下发 L3 CLS TCAM 硬件规则。"
+
+msgid "Applied special-packet / ARP hardware rule."
+msgstr "已应用特殊报文 / ARP 硬件规则。"
+
+msgid "Applied storm control policer."
+msgstr "已应用硬件风暴抑制限速器。"
+
+msgid "Arm VXLAN UDP/4789"
+msgstr "启用 VXLAN UDP/4789"
+
+msgid "Armed VXLAN UDP/4789 hardware parser."
+msgstr "已启用 VXLAN UDP/4789 硬件解析。"
+
+msgid "Awaiting updated kernel"
+msgstr "等待新内核固件生效"
+
+msgid "Capture Target"
+msgstr "镜像抓包口"
+
+msgid "Cleared all L2 CLE_IGR TCAM rules."
+msgstr "已清空所有 L2 CLE_IGR 二层 TCAM 规则。"
+
+msgid "Command failed: %s"
+msgstr "指令执行失败: %s"
+
+msgid "Configured PIE service/peak rate (1000 / 2500 Mbps)."
+msgstr "已配置 PIE 服务/峰值速率（1000 / 2500 Mbps）。"
+
+msgid "Crypto command failed: %s"
+msgstr "密码引擎指令失败: %s"
+
+msgid "Direct ASIC RX Ring (L3QM EPP_FIFO 4/5)"
+msgstr "ASIC 硬件直通收包环路 (L3QM EPP_FIFO 4/5)"
+
+msgid "Direction"
+msgstr "方向"
+
+msgid "Disable"
+msgstr "关闭"
+
+msgid "Disable 6RD DIP-Remap"
+msgstr "关闭 6RD DIP 重映射"
+
+msgid "Disable ECN Decap Check"
+msgstr "关闭隧道解封 ECN 检查"
+
+msgid "Disable Hardware PIE"
+msgstr "关闭硬件 PIE AQM"
+
+msgid "Disabled Switch MIRE session #%d."
+msgstr "已关闭 Switch MIRE 会话 #%d。"
+
+msgid "Disabled QDMA Hardware PIE AQM."
+msgstr "已关闭 QDMA 硬件 PIE AQM。"
+
+msgid "Enable 6RD DIP-Remap (/32)"
+msgstr "启用 6RD DIP 重映射 (/32)"
+
+msgid "Enable ECN Decap Check"
+msgstr "启用隧道解封 ECN 透传"
+
+msgid "Enable Hardware PIE AQM"
+msgstr "启用硬件 PIE AQM"
+
+msgid "Enable VXLAN / DS-Lite / 6rd / MAP-T Hardware Tunnel Offload"
+msgstr "启用 VXLAN / DS-Lite / 6rd / MAP-T 完整硬件隧道流卸载"
+
+msgid "Enables full PPE2 dual-header hardware flow installation for VXLAN (IPv4/IPv6), DS-Lite (IPv4-in-IPv6), 6rd (with DIP_REMAP), and MAP-T (RFC 7599 stateless translation) with ECN decap pass-through."
+msgstr "启用完整 PPE2 双头硬件隧道流卸载，支持 VXLAN（IPv4/IPv6）、DS-Lite（IPv4-in-IPv6）、6rd（含 DIP_REMAP）与 MAP-T（RFC 7599 无状态转换）及隧道解封 ECN 透传。"
+
+msgid "Flow Mirror Scope"
+msgstr "硬件流镜像模式"
+
+msgid "Flush All"
+msgstr "清空全部"
+
+msgid "Flushed all user L3 CLS TCAM rules."
+msgstr "已清空所有用户 L3 CLS TCAM 规则。"
+
+msgid "Global (mirror all hardware-offloaded flows)"
+msgstr "全局模式（镜像全部硬件流表流量）"
+
+msgid "Global Flow Mirror Active"
+msgstr "全局硬件流镜像生效中"
+
+msgid "Hardware ACL / Storm / Special-Packet / L2 TCAM Live Controls"
+msgstr "硬件 ACL TCAM / 风暴抑制 / 特殊报文 / 二层 TCAM 实时控制台"
+
+msgid "Hardware DoS, ACL TCAM & L2 Security"
+msgstr "硬件防攻击、ACL TCAM 与二层安全"
+
+msgid "Hardware IPsec ESP Offload (OpenNPU + 0x1fb70000)"
+msgstr "OpenNPU 硬件 IPsec ESP 卸载 (0x1fb70000)"
+
+msgid "Hardware PIE AQM Active"
+msgstr "硬件 PIE AQM 生效中"
+
+msgid "Hardware SRv6 (End / H.Encaps / End.DX)"
+msgstr "OpenNPU 硬件 SRv6 分段路由 (End / 封装 / 解封)"
+
+msgid "Hardware zero-copy RX-to-TX inner loop (PPE2 -> L3QM EPP_FIFO 4/5 -> OpenNPU -> DMA LSO VP) bypassing Cortex-A55 completely"
+msgstr "打通 PPE2 -> L3QM EPP_FIFO 4/5 -> OpenNPU -> DMA LSO VP 硬件零拷贝内环，完全绕过 Cortex-A55"
+
+msgid "Hash AQM Flow-Size Classifier: set=%s · mid=%d B · big=%d B · Mapped VoQs: %d"
+msgstr "Hash AQM 流大小分类器: set=%s · 中流阈值=%d B · 大流阈值=%d B · 已映射 VoQ=%d"
+
+msgid "How to Use (Hardware Traffic Mirroring, Per-Flow MRR_EN & Switch MIRE)"
+msgstr "使用说明（硬件流量镜像、单流 MRR_EN 与 Switch MIRE）"
+
+msgid "L2 CLE_IGR:"
+msgstr "二层 CLE_IGR:"
+
+msgid "L2/L3 Hardware Storm Control & Drop Counters"
+msgstr "L2/L3 硬件广播/未知单播风暴抑制与丢包统计"
+
+msgid "Switch CLE_IGR Hardware TCAM (Slots 1 ~ 31)"
+msgstr "Switch CLE_IGR 二层硬件 TCAM（槽位 1 ~ 31）"
+
+msgid "Switch MIRE Hardware Port Mirror Sessions (0 ~ 3)"
+msgstr "Switch MIRE 二层硬件端口镜像会话（0 ~ 3）"
+
+msgid "L3 CLS TCAM:"
+msgstr "L3 CLS TCAM:"
+
+msgid "PPE2 Tunnel & NAT66 Offload (VXLAN / DS-Lite / 6RD / MAP-T)"
+msgstr "PPE2 隧道与 NAT66 硬件卸载（VXLAN / DS-Lite / 6RD / MAP-T）"
+
+msgid "Live Queue Delay"
+msgstr "实时排队延迟"
+
+msgid "Manage Airoha AN7581 16-type hardware DoS blocking, 256-entry L3 CLS TCAM ACL/PBR/CIDR rules, L2/L3 storm control, special-packet guard, and L2 CLE_IGR TCAM."
+msgstr "管理 Airoha AN7581 16 类硬件防攻击拦截、256 条 L3 CLS TCAM 硬件防火墙/策略路由、L2/L3 风暴抑制、特殊控制报文防护及二层 CLE_IGR TCAM。"
+
+msgid "Match (CIDR / L4)"
+msgstr "匹配条件（CIDR / 端口）"
+
+msgid "Match Port"
+msgstr "源/目的匹配口"
+
+msgid "Mirror PON→LAN1"
+msgstr "镜像 PON→LAN1"
+
+msgid "Mirror command failed: %s"
+msgstr "镜像指令失败: %s"
+
+msgid "Mirroring Active (%s)"
+msgstr "镜像生效中 (%s)"
+
+msgid "Mode: %s · ECN: %s"
+msgstr "模式: %s · ECN: %s"
+
+msgid "Mode: %s · Marked flows: %d · Use L3 CLS TCAM mirror=1 or flow <hidx> 1 in selective mode."
+msgstr "模式: %s · 已标记流数: %d · 选择性模式下可配合 L3 CLS TCAM mirror=1 或单流 MRR_EN 精准镜像。"
+
+msgid "NAT66 %s · Dual-Header %s · ECN Decap %s"
+msgstr "NAT66 %s · 双头隧道 %s · 解封 ECN %s"
+
+msgid "No L3 CLS TCAM rules active (rows 0..15 & 128..143 reserved for tunnels)."
+msgstr "当前无生效的 L3 CLS TCAM 规则（0..15 与 128..143 行保留给隧道引擎）。"
+
+msgid "No active L2 CLE_IGR rules (slot 0 reserved by kernel)."
+msgstr "当前无生效的 L2 CLE_IGR 规则（0 号槽位由内核保留）。"
+
+msgid "No active broadcast/multicast/unknown-unicast storm limits."
+msgstr "当前未配置广播 / 未知组播 / 未知单播硬件风暴限速。"
+
+msgid "On-chip crypto NIST CBC/GCM KAT passed."
+msgstr "片上密码引擎 NIST AES-CBC/GCM 标准向量自检通过。"
+
+msgid "OpenNPU Coprocessor Tunnel / IPsec Offload"
+msgstr "OpenNPU 协处理器 IPsec ESP / SRv6 / 直通收包卸载"
+
+msgid "OpenNPU Exclusive Mode"
+msgstr "OpenNPU 独占接管中"
+
+msgid "PFC Enabled"
+msgstr "PFC 已启用"
+
+msgid "PFC Off"
+msgstr "关闭 PFC"
+
+msgid "PFC On (TX+RX)"
+msgstr "开启 PFC (收+发)"
+
+msgid "PFC command failed: %s"
+msgstr "PFC 指令失败: %s"
+
+msgid "PIE Active (cm_sel=1)"
+msgstr "PIE 生效中 (cm_sel=1)"
+
+msgid "PIE VoQ"
+msgstr "PIE 队列"
+
+msgid "PIE command failed: %s"
+msgstr "PIE 指令失败: %s"
+
+msgid "Preset: 15ms Target"
+msgstr "预设：15ms 通用"
+
+msgid "Preset: 5ms Esports"
+msgstr "预设：5ms 电竞低延迟"
+
+msgid "Profile / Slot"
+msgstr "方向 / 槽位"
+
+msgid "RX Only"
+msgstr "仅接收 (RX)"
+
+msgid "Rate Limit"
+msgstr "限速阈值"
+
+msgid "Rate: 1G / 2.5G"
+msgstr "速率：1G / 2.5G"
+
+msgid "Ready (PON OAM/MPCP Protected)"
+msgstr "就绪（PON OAM/MPCP 已隔离保护）"
+
+msgid "Removed L3 CLS TCAM rule."
+msgstr "已删除 L3 CLS TCAM 硬件规则。"
+
+msgid "Reset"
+msgstr "重置"
+
+msgid "Reset Defaults"
+msgstr "恢复默认"
+
+msgid "Reset QDMA PIE hardware defaults."
+msgstr "已恢复 QDMA PIE 硬件默认参数。"
+
+msgid "Reset all storm policers."
+msgstr "已重置所有硬件风暴限速器。"
+
+msgid "Run NIST KAT"
+msgstr "执行 NIST 自检"
+
+msgid "Scaled crypto clock to %d MHz (10x NIST KAT verified)."
+msgstr "已将密码引擎主频调整至 %d MHz（已通过 10 次 NIST KAT 校验）。"
+
+msgid "Scope / Port / Type"
+msgstr "层级 / 端口 / 类型"
+
+msgid "Selective (per-flow MRR_EN & L3 CLS TCAM mirror=1 only)"
+msgstr "选择性模式（仅镜像单流 MRR_EN 或 L3 CLS TCAM mirror=1 命中流）"
+
+msgid "Selective Per-Flow (%d flows marked)"
+msgstr "单流精准镜像（已标记 %d 条流）"
+
+msgid "Session"
+msgstr "会话"
+
+msgid "SpecPkt / ARP:"
+msgstr "特殊报文 / ARP:"
+
+msgid "Special-Packet Guard & Hardware ARP Filter"
+msgstr "特殊控制报文防护与硬件 ARP 过滤"
+
+msgid "State"
+msgstr "状态"
+
+msgid "Storm Control:"
+msgstr "风暴抑制:"
+
+msgid "TX %s · RX %s · 802.3x Pause %s/%s"
+msgstr "发送 %s · 接收 %s · 802.3x Pause %s/%s"
+
+msgid "TX Only"
+msgstr "仅发送 (TX)"
+
+msgid "Target Delay"
+msgstr "目标延迟"
+
+msgid "Total / Dropped Pkts"
+msgstr "总报文 / 硬件丢包"
+
+msgid "Tunnel decap ECN pass-through set to %d."
+msgstr "隧道解封装 ECN 透传检查已设为 %d。"
+
+msgid "Updated 6RD DIP-Remap hardware config."
+msgstr "已更新 6RD 目的 IP 硬件重映射配置。"
+
+msgid "Updated 2.5G 802.1Qbb PFC mode: %s"
+msgstr "已更新 2.5G 802.1Qbb PFC 模式: %s"
+
+msgid "VXLAN UDP dport: %d (sport hash %d..%d) · 6RD DIP-Remap: %s (pre=%d, suf=%d) · MAP-T: pre=%d, FMR=%d"
+msgstr "VXLAN 目的端口: %d（源端口熵范围 %d..%d）· 6RD DIP 重映射: %s (前缀=%d, 偏移=%d) · MAP-T: 前缀=%d, FMR=%d"
+
+msgid "WAN %d/%d · LAN %d/%d"
+msgstr "WAN %d/%d · LAN %d/%d"
+
+msgid "When enabled, the ASIC copies matching hardware-offloaded flow packets to the target capture port selected below. Keep disabled during normal operation."
+msgstr "开启后，硬件芯片会将命中的硬件流表转发报文实时镜像复制到下方目标抓包网口。日常使用请保持关闭。"
+
+msgid "Zero-CPU IPsec ESP (AES-GCM-16 / AES-CBC) via L3QM Direct-RX (LDPID 0x14/0x15), exclusive ATU[7] 0x1fb70000 Crypto DMA, and DMA LSO VP TX"
+msgstr "经 L3QM 直通收包 (LDPID 0x14/0x15) + ATU[7] 独占 0x1fb70000 硬件密码 DMA + DMA LSO VP 实现零 ARM 占用 IPsec ESP (AES-GCM-16 / AES-CBC)"
+
+msgid "Zero-CPU IPv6 Segment Routing (End SL-decrement, H.Encaps SRH push, End.DX decap) via L3QM Direct-RX and DMA LSO VP direct TX"
+msgstr "经 L3QM 直通收包与 DMA LSO VP 硬件直发实现零 CPU 占用 IPv6 分段路由（End 指针递减、H.Encaps 压入 SRH、End.DX 解封装）"
+
+msgid "Bit-Exact Pass"
+msgstr "逐字节通过"
+
+msgid "Mismatch"
+msgstr "校验不一致"
+
+msgid "Hybrid HW+CPU"
+msgstr "混合溢流 (硬件+CPU)"
+
+msgid "HW First"
+msgstr "硬件优先"
+
+msgid "CPU Only"
+msgstr "仅 CPU"
+
+msgid "Mode: %s (min %d B, Q=%d, prio %d) · SG/Bounce: %d/%d · CPU Small/Overflow/NPU-FB: %d/%d/%d · KAT: %s (%d us) · kTLS: %s (TX %d / RX %d)"
+msgstr "模式：%s（门槛 %d B，队列 %d，优先级 %d）· SG/中转：%d/%d · CPU 小包/溢流/PE回退：%d/%d/%d · KAT：%s（%d µs）· kTLS：%s（TX %d / RX %d）"
+
+msgid "Hybrid Overflow"
+msgstr "混合溢流"
+
+msgid "HW Always"
+msgstr "强制硬件"
+
+msgid "Switched crypto scheduling mode to %s."
+msgstr "已切换片上加密调度模式为：%s。"
+
+msgid "Completed 1K–64K AES-128-GCM benchmark & TLS 1.3 16385B verification."
+msgstr "已完成 1K–64K AES-128-GCM 实机测速与 TLS 1.3（16385 B）逐字节校验。"
+
+msgid "Run 1K–64K Bench"
+msgstr "运行 1K–64K 测速"
+
+msgid "On-Chip Crypto Benchmark (AES-128-GCM, HW vs CPU ARMv8-CE / NEON-BS)"
+msgstr "片上加密引擎吞吐测速（AES-128-GCM：硬件 DMA 对比 CPU ARMv8-CE / NEON-BS）"
+
+msgid "@ %d MHz · TLS 1.3 16385B: %s"
+msgstr "@ %d MHz · TLS 1.3 16385B：%s"
+
+msgid "Pass"
+msgstr "通过"
+
+msgid "Fail"
+msgstr "失败"
+
+msgid "Not run yet"
+msgstr "尚未测速"
+
+msgid "Block Size"
+msgstr "数据块大小"
+
+msgid "HW Polled (DMA SG)"
+msgstr "硬件轮询 (零拷贝 SG)"
+
+msgid "HW IRQ (DMA SG)"
+msgstr "硬件中断 (零拷贝 SG)"
+
+msgid "CPU ARMv8-CE / NEON-BS (1 Core)"
+msgstr "CPU ARMv8-CE / NEON-BS (单核)"
+
+msgid "Cross-Check"
+msgstr "交叉校验"
+
+msgid "Click \"Run 1K–64K Bench\" above to measure real throughput at the current clock frequency and verify multi-segment TLS 1.3 (16385 B) output byte-for-byte against ARMv8-CE."
+msgstr "点击上方「运行 1K–64K 测速」即可在当前频率下实测真实吞吐，并与 ARMv8-CE 逐字节比对多段 TLS 1.3（16385 B）密文与 GHASH 标签。"
+
+msgid "Not Applicable"
+msgstr "不适用"
+
+msgid "No 2.5G port on this board (2.5G uses GE Port 4)"
+msgstr "本机型无 2.5G 端口（2.5G 网口使用 GE Port 4）"
+
+msgid "tc not installed"
+msgstr "未安装 tc"
+
+msgid "8-VoQ ETS (%d SP + WRR) + HW Shaper %s"
+msgstr "8-VoQ ETS（%d 严格 + WRR）+ 硬件整形 %s"
+
+msgid "8-VoQ Strict Priority + HW Shaper %s"
+msgstr "8-VoQ 严格优先级 + 硬件整形 %s"
+
+msgid "HW Shaper %s (burst %s)"
+msgstr "硬件端口整形 %s（突发 %s）"
+
+msgid "Monitors reflector ping ΔRTT and automatically adapts OpenNPU FQ-CoDel (preferred) or WAN TBF shaping rate (preserving child 8-VoQ ETS) to eliminate ISP variable-rate bufferbloat."
+msgstr "实时探测反射节点 Ping ΔRTT，自动调节 OpenNPU FQ-CoDel（优先）或 WAN 口 TBF 硬件整形速率（保留下级 8-VoQ ETS 队列调度），消除运营商浮动带宽下的缓冲膨胀。"
+
+msgid "Hardware Port Shaper + 8-VoQ Usage Advice"
+msgstr "硬件端口整形 + 8-VoQ 使用建议"
+
+msgid "Recommended for Ethernet WAN"
+msgstr "推荐在电口做 WAN 时使用"
+
+msgid "Recommended when using an Ethernet port (lan1–lan4) as WAN:"
+msgstr "推荐在电口（lan1–lan4）做 WAN 时启用："
+
+msgid "When an upstream ONT in bridge mode connects to an Ethernet WAN port on this device, enable the egress hardware port shaper (90%–95% of contracted bandwidth) to pull the congestion bottleneck back into the local 8-VoQ hardware queues without breaking PPE2 hardware flow offload."
+msgstr "当上级桥接光猫接入本机电口 WAN 时，建议开启出方向硬件端口整形并设为签约带宽的 90%–95%，将拥塞点主动拉回本机 8-VoQ 硬件队列内排队，且全程不破坏 PPE2 硬件流表卸载。"
+
+msgid "Direct PON optical WAN (pon0):"
+msgstr "光纤直连 PON 口（pon0）做 WAN："
+
+msgid "Upstream traffic is already co-scheduled by OLT DBA grants and the on-chip PUC 8-VoQ queues, so keep 0 (unlimited) in normal use. Only enable on demand if measured ISP burst buffering causes jitter, or on LAN ports to actively cap downstream bufferbloat."
+msgstr "上行已由 OLT DBA 授权与片上 PUC 8-VoQ 协同调度，常规保持 0（不限速）即可；仅在实测运营商突发缓冲导致上行抖动，或在 LAN 口主动压制下行缓冲膨胀时按需开启。"
+
+msgid "Default policy:"
+msgstr "默认策略："
+
+msgid "All ports default to 0 (unlimited). Entering a non-zero rate cascades hardware port shaping with 8-VoQ ETS/SP (QDMA on Ethernet ports, PUC aggregate shaper on pon0) and supports hitless online rate changes."
+msgstr "所有端口默认均为 0（不限速）。填写非零速率后自动与 8-VoQ ETS/SP 级联并存（电口双写 QDMA，pon0 写 PUC 聚合整形），并支持在线无损改速。"
+
+msgid "Hardware port egress shaper can coexist with 8-VoQ ETS/SP without disabling PPE2 offload. Recommended mainly when using an Ethernet port (lan1–lan4) as WAN (90%–95% of contracted bandwidth); keep 0 (unlimited) for direct PON WAN unless ISP burst buffering causes jitter."
+msgstr "出方向硬件端口整形可与 8-VoQ ETS/SP 级联并存，且不关闭 PPE2 硬件卸载。主要推荐在电口（lan1–lan4）做 WAN 时开启（建议设为签约带宽的 90%–95%）；光纤直连 PON 口常规保持 0（不限速），仅实测突发抖动时按需启用。"
+
+msgid "Egress 8-VoQ Mode"
+msgstr "出向 8-VoQ 调度模式"
+
+msgid "None (No 8-VoQ)"
+msgstr "无（不启用 8-VoQ）"
+
+msgid "HW Port Shaper (kbps)"
+msgstr "硬件端口整形 (kbps)"
+
+msgid "0 = Unlimited (default). Coexists with 8-VoQ ETS/SP. Recommended when using an Ethernet port as WAN (set to 90%–95% of contracted speed); keep 0 for direct PON WAN in normal use."
+msgstr "0 = 不限速（默认）。可与 8-VoQ ETS/SP 并存。推荐在电口做 WAN 时使用（建议设为签约带宽的 90%–95%）；直连 PON 光口常规保持 0 即可。"
+
+msgid "Shaper Burst (Bytes)"
+msgstr "整形突发缓冲 (Bytes)"
+
+msgid "Token bucket burst buffer (default 65536, min 16384 for TSO/GSO safety). Applied only when HW Port Shaper > 0."
+msgstr "令牌桶突发缓冲（默认 65536，最小 16384 以保障 TSO/GSO 帧不丢包）。仅在硬件端口整形 > 0 时生效。"
+
+msgid "Configure hardware 8-VoQ ETS/SP schedulers, coexisting hardware port shapers (Ethernet QDMA & PON PUC), ingress policers, and dynamic RTT autorate."
+msgstr "配置硬件 8-VoQ ETS/SP 调度器、级联并存的硬件端口整形（电口 QDMA 与光口 PUC）、入向限速以及动态 RTT 自适应限速。"
+
+msgid "SW fallback (update kernel for HW shaper)"
+msgstr "软件回退（需更新内核以启用硬件整形）"
+
+msgid "8-VoQ ETS (%d SP + WRR) + Shaper %s"
+msgstr "8-VoQ ETS（%d 严格 + WRR）+ 整形 %s"
+
+msgid "8-VoQ Strict Priority + Shaper %s"
+msgstr "8-VoQ 严格优先级 + 整形 %s"
+
+msgid "Shaper %s (burst %s)"
+msgstr "整形 %s（突发 %s）"
+
+msgid "Kernel Update Needed for HW Cascade"
+msgstr "需更新内核以支持硬件级联"
+
+msgid "Legacy kernel detected:"
+msgstr "检测到旧版内核："
+
+msgid "Current kernel does not expose /sys/kernel/debug/airoha_qos/shaper. Single-qdisc 8-VoQ ETS/SP continues working normally in hardware; hardware port shaper + 8-VoQ cascade offload requires updating the Airoha AN7581 kernel driver."
+msgstr "当前内核未提供 /sys/kernel/debug/airoha_qos/shaper（旧版 ni_qos/pon 驱动）。单独 8-VoQ ETS/SP 硬件调度不受影响；硬件端口整形与 8-VoQ 级联并存需要更新 Airoha AN7581 内核驱动。"
+
+msgid "WAN Multicast Dropped (HW)"
+msgstr "WAN 组播已硬件丢弃"
+
+msgid "Unused WAN IPTV Multicast Dropped in PPE2"
+msgstr "未使用 WAN IPTV 组播已在 PPE2 硬件丢弃"
+
+msgid "Drop Unused WAN IPTV Multicast in Hardware (PPE2 CLS)"
+msgstr "硬件丢弃未使用的 WAN IPTV 组播（PPE2 CLS）"
+
+msgid "Installs a hardware PPE2 TCAM drop rule on WAN for IPv4 UDP multicast (224.0.0.0/4) when IPTV is not in use, preventing OLT broadcast IPTV streams from waking the CPU. Disable when watching IPTV."
+msgstr "未观看 IPTV 时在 PPE2 硬件 TCAM 上直接丢弃 WAN 侧 IPv4 UDP 组播（224.0.0.0/4），防止 OLT 广播的 IPTV 流持续唤醒 CPU 软中断；需要看 IPTV 时关闭即可。"
+
+msgid "Audit"
+msgstr "仅审计"
+
+msgid "Blocked"
+msgstr "已拉黑"
+
+msgid "Blocked by App / Domain Blacklist (dropped by kernel DPI)"
+msgstr "已被应用/域名黑名单拦截（内核 DPI 直接丢弃）"
+
+msgid "e.g., Block Douyin Mall, or Block Short Videos"
+msgstr "例如：拉黑抖音商城、屏蔽短视频应用"
+
+msgid "Blacklist / Block App (DPI Drop)"
+msgstr "拉黑拦截 (DPI 丢弃)"
+
+msgid "Optional: add extra domains to block together with the selected apps"
+msgstr "可选：补充需要一并拉黑拦截的自定义域名"
+
+msgid "Selected Apps to Block (Multi-Select)"
+msgstr "已选要拉黑的应用（支持多选）"
+
+msgid "Failed to save rule"
+msgstr "保存规则失败"
+
+msgid "App/domain block rule activated in kernel DPI and existing sessions flushed."
+msgstr "应用/域名拉黑规则已在内核 DPI 生效，已自动切断匹配中的现有连接。"
+
+msgid "Save & Block Now"
+msgstr "保存并立即拉黑"
+
+msgid "Kernel DPI First-Packet Blocking: "
+msgstr "内核 DPI 首包拦截："
+
+msgid "Policy Action"
+msgstr "策略动作"
+
+msgid "Edit App / Domain Block Rule"
+msgstr "编辑应用 / 域名拉黑规则"
+
+msgid "Block App / Domain (Blacklist)"
+msgstr "新增应用 / 域名拉黑（黑名单）"
+
+msgid "App & domain hardware rate limits and block rules are paused while Master Smart SQM is off. Enable it in Live SQM Cockpit or Per-Device Rate Limiting."
+msgstr "智能硬件流控 总开关关闭期间，应用/域名硬件限速与拉黑拦截规则会暂停生效。请在实时驾驶舱或单设备限速页开启总开关。"
+
+msgid "Kernel DPI Module Upgrade Needed: "
+msgstr "需要更新内核 DPI 模块："
+
+msgid "Active block rules require kmod-airoha-dpi (DPI block build). Please upgrade the package or firmware so DPI blocking takes effect."
+msgstr "拉黑拦截功能需要 kmod-airoha-dpi .2.0 及以上版本，请升级内核模块或刷新固件以生效。"
+
+msgid "Active App Limits & Blacklist"
+msgstr "生效中的限速与拉黑规则"
+
+msgid "%d limited · %d blocked (%d total)"
+msgstr "%d 条限速 · %d 条拉黑（共 %d 条）"
+
+msgid "DPI rules: %d domains (%d blocked) · %d sigs (%d blocked) · QUIC SNI: %s"
+msgstr "DPI 规则：%d 域名（%d 条拉黑）· %d 特征（%d 条拉黑）· QUIC SNI：%s"
+
+msgid "Throttled Traffic & Blocked Drops"
+msgstr "限速实时流量与拦截统计"
+
+msgid "+ Block App / Domain"
+msgstr "+ 拉黑应用 / 域名"
+
+msgid "Quick Rate-Limit & Block Presets"
+msgstr "常用限速与拉黑快捷预设"
+
+msgid "Click any preset to pre-fill apps/domains, click \"+ Block App / Domain\" to blacklist any app or domain immediately, or click \"+ Add App / Domain Limit\" for custom speed caps."
+msgstr "点击快捷预设可自动填充规则，点击「+ 拉黑应用 / 域名」可一键拉黑任意应用或域名，或点击「+ 新增应用/域名限速」自定义速率上限。"
+
+msgid "DPI Block"
+msgstr "DPI 拦截"
+
+msgid "Group #%d blocked"
+msgstr "已拦截分组 #%d"
+
+msgid "DPI blocked: %d pkts (%s)"
+msgstr "DPI 已拦截：%d 包（%s）"
+
+msgid "0 pkts blocked"
+msgstr "暂未触发拦截（0 包）"
+
+msgid "Remove block rule \"%s\" and restore traffic?"
+msgstr "确认删除拉黑规则「%s」并恢复访问吗？"
+
+msgid "Removed block rule \"%s\" and restored access."
+msgstr "已移除拉黑规则「%s」并恢复连接访问。"
+
+msgid "No app or domain rate-limit or block rules configured yet. Click \"+ Block App / Domain\" to blacklist an app, or pick a quick preset above."
+msgstr "暂未配置应用/域名限速或拉黑规则。点击上方「+ 拉黑应用 / 域名」可直接拉黑指定应用，或选用快捷预设配置限速。"
+
+msgid "App & Domain Rate-Limit & Blacklist Rules"
+msgstr "应用与域名限速 / 拉黑规则列表"
+
+msgid "Engine / Pool"
+msgstr "执行引擎 / 槽位"
+
+msgid "Upload Policy"
+msgstr "上行策略"
+
+msgid "Download Policy"
+msgstr "下行策略"
+
+msgid "How to Use (App & Domain Rate Limiting & Blacklist)"
+msgstr "使用说明（应用与域名硬件限速 / 拉黑拦截）"
+
+msgid "3. Instant Effect & Reversibility: Enabling a block rule immediately flushes matching offloaded sessions to cut off active connections; toggling it off or deleting it restores access within seconds."
+msgstr "3. 即时生效与秒级恢复：启用拉黑时会自动刷新硬件流表切断既有连接；关闭开关或删除规则后秒级恢复访问，无 DNS 负缓存残留。"
+
+msgid "App & Domain Rate Limiting & Blacklist"
+msgstr "应用与域名限速 / 拉黑"
+
+msgid "Block Apps (Blacklist)"
+msgstr "拉黑指定应用"
+
+msgid "Block BitTorrent / P2P"
+msgstr "拉黑 BT / P2P 流量"
+
+msgid "Enabled MIRE #%d: PON (7) -> LAN1 (%s)."
+msgstr "已启用镜像通道 #%d：PON (7) → LAN1 (%s)。"
+
+msgid "LAN Port #0 (GbE)"
+msgstr "LAN 端口 #0 (千兆)"
+
+msgid "LAN Port #1 (GbE)"
+msgstr "LAN 端口 #1 (千兆)"
+
+msgid "LAN Port #2 (GbE)"
+msgstr "LAN 端口 #2 (千兆)"
+
+msgid "LAN Port #3 (GbE)"
+msgstr "LAN 端口 #3 (千兆)"
+
+msgid "LAN1 Port (2.5G · Port #4)"
+msgstr "LAN1 端口 (2.5G · 端口 #4)"
+
+msgid "Ready"
+msgstr "就绪"
+
+msgid "%d tracked IPs"
+msgstr "%d 个追踪 IP"
+
+msgid "Guarantees smooth voice/remote ports and balanced multi-tab browsing across Q4/Q3/Q2 in pure hardware QoS mode."
+msgstr "在纯硬件流控模式下优先保障语音/远程桌面端口，并通过 Q4/Q3/Q2 均衡多标签网页浏览。"
+
+msgid "Hardware-Only Mode: DNS nftset + %d port rules · %s"
+msgstr "纯硬件模式：DNS nftset + %d 条端口规则 · %s"
+
+msgid "Hardware-Only Mode: applying rules feeds dnsmasq nftset and nftables port rules (%d apps · %d ports). Install kmod-airoha-dpi to add first-packet TLS/QUIC SNI and OAF DPI."
+msgstr "纯硬件模式：下发规则后将联动 dnsmasq nftset 与 nftables 端口规则（%d 款应用 · %d 组端口）。如需首包 TLS/QUIC SNI 与 OAF 深度识别，请安装 kmod-airoha-dpi。"
+
+msgid "OpenAppFilter byte signatures require kmod-airoha-dpi (not installed in pure hardware QoS mode)."
+msgstr "OpenAppFilter 字节特征规则依赖 kmod-airoha-dpi（当前为纯硬件流控模式，未安装该内核模块）。"
+
+msgid "Pure Hardware QoS Mode (No Kernel DPI): "
+msgstr "纯硬件流控模式（无内核 DPI）："
+
+msgid "Tip: Pure hardware QoS mode (kmod-airoha-dpi not loaded). Use Game boost or Limit for hardware console UDP priority and ASIC MAC Host Policing."
+msgstr "提示：当前为纯硬件流控模式（未加载 kmod-airoha-dpi）。可直接使用「游戏」一键主机 UDP 加速或「限速」配置 ASIC 硬件 MAC 限速。"
+
+msgid "kmod-airoha-dpi is not loaded (pure hardware QoS mode)"
+msgstr "未加载 kmod-airoha-dpi（当前为纯硬件流控模式）"
+
+msgid "Please select a valid network port"
+msgstr "请选择有效的网络端口"
+
+msgid "A configuration rule already exists for this port; please edit the existing row"
+msgstr "该端口已存在配置规则，请直接编辑现有条目"
+
+msgid "Global UDP Upload Cap"
+msgstr "全局 UDP 上行限速"
+
+msgid "Custom Port Range Limit"
+msgstr "自定义端口段限速"
+
+msgid "Protocol / Ports"
+msgstr "协议 / 端口"
+
+msgid "Protocol / Ports (UDP)"
+msgstr "协议 / 端口（全局 UDP）"
+
+msgid "Invalid port or range: %s (valid: 1–65535, e.g. 443 or 2400-2499)."
+msgstr "无效的端口或端口段：%s（有效范围 1–65535，例如 443 或 2400-2499）。"
+
+msgid "Too many port ranges (max 32)."
+msgstr "端口段数量过多（最多 32 项）。"
+
+msgid "Global UDP Fallback: matches all unclassified UDP traffic (including unknown QUIC/P2P/PCDN) while automatically exempting DNS (53), DHCP, NTP, IPsec, VoIP/SRTP, consoles, exempt IPs, and recognized apps."
+msgstr "全局 UDP 兜底：对所有未识别的 UDP 流量（含未知 QUIC/P2P/PCDN）生效，同时自动放行 DNS (53)、DHCP、NTP、IPsec、VoIP/SRTP、游戏主机、白名单 IP 及已识别应用。"
+
+msgid "Enter at least one port or port range for TCP (wildcard all-TCP is disabled for safety)."
+msgstr "请为 TCP 至少输入一个端口或端口段（为防止误拦常规网页浏览，已禁止全 TCP 通配）。"
+
+msgid "UDP (All Unclassified UDP or Specific Ports)"
+msgstr "UDP（留空 = 全局 UDP 兜底，或指定端口段）"
+
+msgid "TCP (Specific Ports / Ranges)"
+msgstr "TCP（指定端口 / 端口段）"
+
+msgid "TCP + UDP (Specific Ports / Ranges)"
+msgstr "TCP + UDP（指定端口 / 端口段）"
+
+msgid "Leave empty for Global UDP Cap, or enter ports e.g. 443, 3478-3497, 8000-8999"
+msgstr "留空即全局 UDP 限速，或填端口如 443, 3478-3497, 8000-8999"
+
+msgid "Required for TCP, e.g. 443, 2400-2499, 7700-7799"
+msgstr "TCP 需填写端口，如 443, 2400-2499, 7700-7799"
+
+msgid "Transport Protocol"
+msgstr "传输层协议"
+
+msgid "Target Ports / Ranges (Leave Empty = Global UDP)"
+msgstr "目标端口 / 端口段（留空 = 全局 UDP 兜底）"
+
+msgid "Target Ports / Ranges (Comma or Space Separated)"
+msgstr "目标端口 / 端口段（逗号或空格分隔）"
+
+msgid "Invalid port or range: %s"
+msgstr "无效的端口或端口段：%s"
+
+msgid "Please enter at least one port or range for TCP (e.g., 2400-2499, 7700-7799)."
+msgstr "请为 TCP 至少输入一个端口或端口段（例如 2400-2499, 7700-7799）。"
+
+msgid "All UDP (Unclassified)"
+msgstr "全局 UDP（未识别兜底）"
+
+msgid "Auto-Exempt: DNS/NTP/VoIP/Apps"
+msgstr "自动放行 DNS/NTP/VoIP/已识别应用"
+
+msgid "Please enter at least one port or range for TCP (e.g. 2400-2499, 7700-7799)"
+msgstr "请为 TCP 至少输入一个端口或端口段（例如 2400-2499, 7700-7799）"
+
+msgid "A Global UDP rule already exists; edit the existing rule instead"
+msgstr "已存在全局 UDP 规则，请直接编辑现有规则"
+
+msgid "Invalid protocol (expected udp, tcp, or tcp_udp)"
+msgstr "无效的协议类型（应为 udp、tcp 或 tcp_udp）"
+
+msgid "Too many port ranges (max 32)"
+msgstr "端口段数量过多（最多 32 项）"
+
+msgid "Remote audit logs · Syslog"
+msgstr "远程审计日志 · Syslog"
+
+msgid "Enter a server IP, valid UDP port and at least one event type."
+msgstr "请填写服务器 IP 和有效的 UDP 端口，并至少选择一种事件。"
+
+msgid "Syslog operation failed. Check the system log."
+msgstr "Syslog 操作失败，请检查系统日志。"
+
+msgid "Install ucode-mod-socket to enable Syslog forwarding."
+msgstr "请安装 ucode-mod-socket 后再开启 Syslog 外发。"
+
+msgid "Syslog forwarding was disabled. Invalid changes were not saved."
+msgstr "已关闭 Syslog 外发。无效的修改未保存。"
+
+msgid "Cannot send the test datagram. Check Syslog settings and the route to the receiver."
+msgstr "测试日志发送失败，请检查 Syslog 配置和到接收端的路由。"
+
+msgid "Syslog settings saved."
+msgstr "Syslog 设置已保存。"
+
+msgid "Test datagram sent locally. Confirm receipt on the Syslog server."
+msgstr "测试报文已从本机发出，请在 Syslog 服务器上确认是否收到。"
+
+msgid "Counter reset requested."
+msgstr "已请求重置外发计数器。"
+
+msgid "Forward new audit events over UDP"
+msgstr "通过 UDP 外发新增审计事件"
+
+msgid "Use a trusted network. UDP is unencrypted and delivery is not confirmed. Changes apply only to this exporter."
+msgstr "请使用可信网络。UDP 明文传输，无法确认远端是否收到。此处的更改只应用于日志外发服务。"
+
+msgid "Server IPv4 or IPv6 address"
+msgstr "服务器 IPv4 或 IPv6 地址"
+
+msgid "UDP port"
+msgstr "UDP 端口"
+
+msgid "Router identifier"
+msgstr "路由器标识"
+
+msgid "System hostname"
+msgstr "系统主机名"
+
+msgid "Message format"
+msgstr "日志格式"
+
+msgid "RFC 3164 · Text"
+msgstr "RFC 3164 · 文本"
+
+msgid "Facility"
+msgstr "日志设施（Facility）"
+
+msgid "Severity"
+msgstr "日志级别（Severity）"
+
+msgid "Read interval"
+msgstr "采集间隔"
+
+msgid "Event types"
+msgstr "外发事件类型"
+
+msgid "DNS events also require DNS auditing above. Only events present in the DPI ring are exported."
+msgstr "如需外发 DNS 事件，请同时在上方启用 DNS 审计。仅外发 DPI 缓冲区实际记录的事件。"
+
+msgid "Optional fields"
+msgstr "可选字段"
+
+msgid "Source IP"
+msgstr "源 IP"
+
+msgid "Destination IP"
+msgstr "目标 IP"
+
+msgid "Device name"
+msgstr "设备名称"
+
+msgid "Full domain"
+msgstr "完整域名"
+
+msgid "Fixed group category"
+msgstr "固定审计组分类"
+
+msgid "Application names, IDs, ports and event metadata are included. Enable identifying fields only when needed."
+msgstr "默认包含应用名称、应用 ID、端口和事件元数据。仅按需开启可识别设备或访问内容的字段。"
+
+msgid "Save Syslog settings"
+msgstr "保存并应用外发设置"
+
+msgid "Send test log"
+msgstr "发送测试日志"
+
+msgid "Reset export counters"
+msgstr "重置外发统计"
+
+msgid "Audit unavailable"
+msgstr "审计不可用"
+
+msgid "Enable behavior audit and load the DPI module first."
+msgstr "请先加载 DPI 模块并启用行为审计。"
+
+msgid "Sent locally"
+msgstr "本机已发送"
+
+msgid "Send errors"
+msgstr "发送失败次数"
+
+msgid "Queued"
+msgstr "待发送"
+
+msgid "Dropped"
+msgstr "已丢弃"
+
+msgid "Sequence gaps"
+msgstr "缺失序号数"
+
+msgid "Filtered"
+msgstr "已过滤"
+
+msgid "Malformed"
+msgstr "异常记录"
+
+msgid "Read errors"
+msgstr "读取失败次数"
+
+msgid "Last sequence"
+msgstr "最近事件序号"
+
+msgid "Last local send"
+msgstr "上次本机发送时间"
+
+msgid "Cannot read the audit ring. Retrying."
+msgstr "无法读取审计缓冲区，正在重试。"
+
+msgid "Local UDP send failed. Retrying with backoff."
+msgstr "本机 UDP 发送失败，正在逐步延长重试间隔。"
+
+msgid "Cannot read Syslog status"
+msgstr "无法读取 Syslog 状态"
+
+msgid "Enter a unicast IPv4 or IPv6 address."
+msgstr "请输入单播 IPv4 或 IPv6 地址。"
+
+msgid "Enter a UDP port from 1 to 65535."
+msgstr "请输入 1 至 65535 之间的 UDP 端口。"
+
+msgid "Invalid Syslog hostname."
+msgstr "Syslog 主机名无效。"
+
+msgid "Invalid Syslog format, priority or interval."
+msgstr "Syslog 日志格式、优先级或采集间隔无效。"
+
+msgid "Invalid event selection."
+msgstr "事件类型选择无效。"
+
+msgid "Select at least one event type."
+msgstr "请至少选择一种事件类型。"
+
+msgid "Cannot open Syslog configuration."
+msgstr "无法打开 Syslog 配置。"
+
+msgid "Cannot save Syslog configuration."
+msgstr "无法保存 Syslog 配置。"
+
+msgid "Cannot save audit configuration."
+msgstr "无法保存审计配置。"
+
+msgid "Events per second"
+msgstr "每秒发送事件数"
+
+msgid "Queued bytes"
+msgstr "队列字节数"
+
+msgid "RAM Buffer & Scheduled NAS Archival (WebDAV)"
+msgstr "可调 RAM 缓冲池与 NAS 定时归档（WebDAV）"
+
+msgid "Exceeds recommended %d"
+msgstr "超出内存推荐上限 %d"
+
+msgid "Estimated tmpfs footprint: ≈ %s (%d entries · gzipped cold segments, zero flash wear)"
+msgstr "预计 tmpfs 内存占用：约 %s（%d 条 · 冷段 Gzip 压缩，零闪存磨损）"
+
+msgid "RAM buffer size must be between 4096 and 524288 entries."
+msgstr "RAM 缓冲条数须在 4096 至 524288 条之间。"
+
+msgid "Enter a valid WebDAV HTTP/HTTPS URL before enabling NAS archival."
+msgstr "开启 NAS 定时归档前，请先填写有效的 WebDAV HTTP/HTTPS 地址。"
+
+msgid "NAS archive operation failed."
+msgstr "NAS 归档操作失败。"
+
+msgid "RAM buffer & NAS archival settings saved and applied."
+msgstr "RAM 缓冲池与 NAS 定时归档设置已保存并生效。"
+
+msgid "WebDAV NAS connection & write test succeeded (HTTP %d)."
+msgstr "WebDAV NAS 连接与写入权限测试通过（HTTP %d）。"
+
+msgid "RAM buffer is currently empty — no new audit events to archive (NAS was not woken)."
+msgstr "当前 RAM 缓冲为空，暂无新审计日志需要归档（未唤醒 NAS）。"
+
+msgid "pruned %d expired"
+msgstr "已清理 %d 个过期归档"
+
+msgid "Archived %d events (%s) to NAS: %s"
+msgstr "已归档 %d 条日志（%s）至 NAS：%s"
+
+msgid "NAS archiver counters reset requested."
+msgstr "已请求重置 NAS 归档统计计数。"
+
+msgid "Daily at fixed time (Best for HDD sleep)"
+msgstr "每天定点批量归档（最利 NAS 硬盘休眠）"
+
+msgid "Periodic interval (Every N hours)"
+msgstr "按固定小时间隔归档"
+
+msgid "Daily archive time (HH:MM)"
+msgstr "每日归档时间（HH:MM）"
+
+msgid "Archive interval"
+msgstr "归档间隔"
+
+msgid "Every %d hour(s)"
+msgstr "每 %d 小时"
+
+msgid "JSONL + Gzip (.jsonl.gz · Recommended)"
+msgstr "JSONL + Gzip 压缩（.jsonl.gz · 推荐）"
+
+msgid "CSV + Gzip (.csv.gz · Excel)"
+msgstr "CSV + Gzip 压缩（.csv.gz · 适配 Excel）"
+
+msgid "Plain JSONL (.jsonl)"
+msgstr "纯文本 JSONL（.jsonl）"
+
+msgid "Plain CSV (.csv)"
+msgstr "纯文本 CSV（.csv）"
+
+msgid "Monthly folders (YYYY-MM/)"
+msgstr "按月自动建目录（YYYY-MM/）"
+
+msgid "Daily folders (YYYY-MM-DD/)"
+msgstr "按日自动建目录（YYYY-MM-DD/）"
+
+msgid "Flat (single folder)"
+msgstr "平铺单目录"
+
+msgid "(Saved — leave blank to keep)"
+msgstr "（已保存密码，留空则保持不变）"
+
+msgid "Optional WebDAV password"
+msgstr "可选 WebDAV 密码"
+
+msgid "1. Memory-Adaptive RAM Buffer Capacity"
+msgstr "1. 内存自适应 RAM 缓冲容量"
+
+msgid "RAM: %d MiB total · %d MiB available · Safe max %d"
+msgstr "系统内存：共 %d MiB · 当前可用 %d MiB · 安全推荐 ≤ %d 条"
+
+msgid "Custom max entries:"
+msgstr "自定义最大缓冲条数："
+
+msgid "2. Scheduled WebDAV NAS Archival (Disk-Sleep Friendly)"
+msgstr "2. NAS 定时批量压缩归档（不实时写盘，节能护盘）"
+
+msgid "Enable scheduled batch archive upload to NAS via WebDAV"
+msgstr "开启 WebDAV NAS 定时批量归档"
+
+msgid "Buffers events silently in compressed RAM tmpfs and uploads ONE consolidated archive per schedule window — avoiding continuous NAS disk wakeups to save power and HDD lifespan."
+msgstr "审计日志先静默缓冲在路由器压缩 RAM 池中，仅在定时窗口一次性上传单个归档文件，避免频繁写盘唤醒 NAS 硬盘，节约能耗并延长硬盘寿命。"
+
+msgid "WebDAV Base URL"
+msgstr "WebDAV 目标目录 URL"
+
+msgid "WebDAV Username"
+msgstr "WebDAV 用户名"
+
+msgid "Optional"
+msgstr "可选"
+
+msgid "WebDAV Password"
+msgstr "WebDAV 密码"
+
+msgid "Schedule Mode"
+msgstr "归档调度方式"
+
+msgid "Archive Format"
+msgstr "归档文件格式"
+
+msgid "NAS Archive Directory Layout"
+msgstr "NAS 自动归档目录结构"
+
+msgid "Auto-Prune on NAS (days, 0 = forever)"
+msgstr "NAS 过期自动清理（天，0 = 永久保留）"
+
+msgid "Router Identifier (Filename Prefix)"
+msgstr "路由器标识（归档文件名前缀）"
+
+msgid "Early flush when RAM buffer reaches"
+msgstr "高水位防溢出：RAM 缓冲达到以下比例时提前落盘"
+
+msgid "Ignore self-signed HTTPS TLS certificate"
+msgstr "忽略自签名 HTTPS TLS 证书校验"
+
+msgid "Clear saved password"
+msgstr "清除已保存密码"
+
+msgid "Uncheck early flush if you strictly never want bursts to wake NAS disks ahead of schedule (oldest buffered records roll over in RAM). Retention pruning runs automatically inside the same upload window."
+msgstr "若希望严格仅在定时点访问 NAS、绝不提前唤醒硬盘，可取消勾选高水位提前落盘（超出上限时将在内存中滚动覆盖最旧记录）。过期清理与定时上传在同一唤醒窗口内顺带完成，不额外唤醒硬盘。"
+
+msgid "Event Categories & Privacy Fields (Optional Filter)"
+msgstr "事件类别与隐私字段过滤（可选展开）"
+
+msgid "Archived fields"
+msgstr "归档包含字段"
+
+msgid "Save & Apply NAS / RAM Settings"
+msgstr "保存并应用 RAM / NAS 设置"
+
+msgid "Test NAS Connection"
+msgstr "测试 NAS 连接与写入"
+
+msgid "Archive to NAS Now"
+msgstr "立即归档到 NAS"
+
+msgid "Reset Archiver Counters"
+msgstr "重置归档统计"
+
+msgid "Upload Warning"
+msgstr "上传异常提醒"
+
+msgid "NAS Scheduled Active"
+msgstr "NAS 定时归档运行中"
+
+msgid "Extended RAM Buffer (%s)"
+msgstr "扩展 RAM 缓冲中（%s）"
+
+msgid "RAM Buffer Ready"
+msgstr "RAM 缓冲已就绪"
+
+msgid "Default 4K Ring"
+msgstr "默认 4K 环缓冲"
+
+msgid "curl binary is not installed; install curl to enable WebDAV NAS uploads."
+msgstr "系统未安装 curl，请安装 curl 后启用 WebDAV NAS 上传。"
+
+msgid "Last NAS upload error: %s"
+msgstr "上次 NAS 上传错误：%s"
+
+msgid "RAM Buffered"
+msgstr "RAM 当前缓冲"
+
+msgid "RAM Spool Used"
+msgstr "RAM 实际占用"
+
+msgid "Next NAS Archive"
+msgstr "下次计划归档"
+
+msgid "RAM Buffer Only"
+msgstr "仅 RAM 扩展缓冲"
+
+msgid "Archived Files"
+msgstr "已归档文件数"
+
+msgid "Archived Events"
+msgstr "累计归档条数"
+
+msgid "Uploaded Volume"
+msgstr "累计上传体积"
+
+msgid "Last Archive"
+msgstr "上次归档时间"
+
+msgid "Failed / Rolled"
+msgstr "上传失败 / 滚动覆盖"
+
+msgid "Last uploaded archive:"
+msgstr "最近上传归档文件："
+
+msgid "Cannot read NAS archive status"
+msgstr "无法读取 NAS 归档状态"
+
+msgid "%d / %d in RAM"
+msgstr "%d / %d 条（RAM 缓冲）"
+
+msgid "Showing %d–%d of %d matching events (%d-entry RAM buffer, newest first)."
+msgstr "当前显示第 %d–%d 条，共 %d 条匹配记录（%d 条 RAM 缓冲池，最新优先）。"
+
+msgid "RAM Buffer Only (Configurable Capacity · Zero Flash Wear)"
+msgstr "仅 RAM 内存缓冲（容量可调 · 零闪存磨损）"
+
+msgid "Hardware-Adaptive Mode: RAM Buffer (%d events · Zero Flash Wear)"
+msgstr "硬件自适应模式：RAM 内存缓冲（%d 条 · 零闪存磨损）"
+
+msgid "This router hardware does not expose a USB host port. Audit logs stay strictly in RAM to protect internal flash longevity — adjust buffer capacity or schedule compressed NAS archival below."
+msgstr "当前设备无 USB 主控口，审计日志严格留存在内存中以保护内置闪存寿命；可在下方按剩余内存自定义缓冲条数，或开启 NAS 定时压缩归档。"
+
+msgid "Enter a valid RAM buffer entry count."
+msgstr "请输入有效的 RAM 缓冲条数。"
+
+msgid "Enter a valid WebDAV HTTP/HTTPS URL (without embedded credentials or query strings)."
+msgstr "请输入有效的 WebDAV HTTP/HTTPS 地址（不要在 URL 中嵌入账号密码或查询参数）。"
+
+msgid "Invalid WebDAV username."
+msgstr "WebDAV 用户名格式无效。"
+
+msgid "Invalid WebDAV password."
+msgstr "WebDAV 密码包含非法字符。"
+
+msgid "Invalid schedule mode."
+msgstr "无效的归档调度模式。"
+
+msgid "Daily archive time must be HH:MM (00:00–23:59)."
+msgstr "每日归档时间须为 HH:MM（00:00–23:59）。"
+
+msgid "Interval must be 1, 3, 6, 12, or 24 hours."
+msgstr "归档间隔须为 1、3、6、12 或 24 小时。"
+
+msgid "High-watermark threshold must be 70%–95%."
+msgstr "高水位阈值须在 70%–95% 之间。"
+
+msgid "Invalid archive file format."
+msgstr "无效的归档文件格式。"
+
+msgid "Invalid archive directory layout."
+msgstr "无效的归档目录结构。"
+
+msgid "Retention days must be 0–3650 (0 = keep forever)."
+msgstr "保留天数须在 0–3650 之间（0 表示永久保留）。"
+
+msgid "Invalid router identifier."
+msgstr "无效的路由器标识（仅允许字母、数字及 _.-）。"
+
+msgid "Install curl to enable WebDAV NAS archival."
+msgstr "请先安装 curl 以启用 WebDAV NAS 归档。"
+
+msgid "Cannot open NAS archive configuration."
+msgstr "无法打开 NAS 归档配置。"
+
+msgid "Cannot save NAS archive configuration."
+msgstr "无法保存 NAS 归档配置。"
+
+msgid "WebDAV URL is not configured."
+msgstr "尚未配置 WebDAV 目标地址。"
+
+msgid "Could not resolve NAS host."
+msgstr "无法解析 NAS 主机名。"
+
+msgid "Failed to connect to NAS WebDAV port."
+msgstr "无法连接到 NAS WebDAV 端口。"
+
+msgid "Connection to NAS timed out."
+msgstr "连接 NAS 超时。"
+
+msgid "TLS certificate verification failed (enable Ignore self-signed TLS if needed)."
+msgstr "HTTPS TLS 证书校验失败（如使用自签名证书请勾选「忽略自签名 HTTPS TLS 证书校验」）。"
+
+msgid "HTTP 401 Unauthorized — check WebDAV username and password."
+msgstr "HTTP 401 认证失败，请检查 WebDAV 用户名和密码。"
+
+msgid "HTTP 403 Forbidden — check NAS WebDAV folder write permissions."
+msgstr "HTTP 403 权限不足，请检查 NAS WebDAV 目录写入权限。"
+
+msgid "HTTP 404 Not Found — check WebDAV base path on NAS."
+msgstr "HTTP 404 路径不存在，请检查 NAS 上的 WebDAV 根目录。"
+
+msgid "HTTP 409 Conflict — parent WebDAV directory does not exist on NAS."
+msgstr "HTTP 409 父目录不存在，请先在 NAS WebDAV 中创建上级共享目录。"
+
+msgid "HTTP 507 Insufficient Storage on NAS."
+msgstr "HTTP 507 NAS 存储空间不足。"
+
+msgid "Every day"
+msgstr "每天"
+
+msgid "Weekdays"
+msgstr "工作日"
+
+msgid "Weekends"
+msgstr "周末"
+
+msgid "Mon"
+msgstr "一"
+
+msgid "Tue"
+msgstr "二"
+
+msgid "Wed"
+msgstr "三"
+
+msgid "Thu"
+msgstr "四"
+
+msgid "Fri"
+msgstr "五"
+
+msgid "Sat"
+msgstr "六"
+
+msgid "Sun"
+msgstr "日"
+
+msgid "All day"
+msgstr "全天"
+
+msgid "Please select at least one day of the week for the schedule"
+msgstr "请至少选择定时生效的星期（周一至周日）"
+
+msgid "Schedule start and end times must be in HH:MM format (00:00-23:59)"
+msgstr "定时起止时间须为 HH:MM 格式（00:00-23:59）"
+
+msgid "Enable Scheduled Time Window"
+msgstr "启用定时生效时段"
+
+msgid "Off = always active 24/7"
+msgstr "关闭 = 全天候 24 小时持续生效"
+
+msgid "Night 22:00–07:00"
+msgstr "夜间 22:00–07:00"
+
+msgid "Evening 19:00–23:00"
+msgstr "晚间 19:00–23:00"
+
+msgid "Daytime 08:00–18:00"
+msgstr "白天 08:00–18:00"
+
+msgid "Overnight window: active from %s on selected days until %s the next morning. Outside this window the rule pauses automatically."
+msgstr "跨日时段：所选星期从 %s 开始持续生效至次日 %s，其余时段规则自动暂停并释放硬件资源。"
+
+msgid "Full-day window: active 24 hours on selected days only."
+msgstr "全天时段：仅在所选星期全天 24 小时生效，其余日期自动暂停。"
+
+msgid "Daily window: active from %s to %s on selected days. Outside this window the rule pauses automatically."
+msgstr "当日时段：所选星期的 %s 至 %s 生效，其余时段规则自动暂停。"
+
+msgid "Scheduled rule saved (%s–%s); currently waiting for active time window."
+msgstr "定时规则已保存（%s–%s），当前未到生效时段，已自动待机。"
+
+msgid "Router time: %s"
+msgstr "路由器时间：%s"
+
+msgid "%d waiting schedule"
+msgstr "%d 条定时待机"
+
+msgid "Waiting Schedule"
+msgstr "定时待机"
+
+msgid "Night Silent Blackhole (22:00–07:00)"
+msgstr "夜间静默丢包拉黑 (22:00–07:00)"
+
+msgid "Immediate Silent Blackhole (24/7)"
+msgstr "立即静默丢包拉黑 (全天)"
+
+msgid "Mobile / TV Cap (20M / 50M)"
+msgstr "手机 / 电视限速 (20M / 50M)"
+
+msgid "PC / NAS Cap (100M / 300M)"
+msgstr "电脑 / NAS 限速 (100M / 300M)"
+
+msgid "Traffic Monitor Only (Unlimited)"
+msgstr "仅流量监控 (不限速)"
+
+msgid "Hardware Rate Limit / Monitor (ASIC)"
+msgstr "硬件限速 / 监控（ASIC 零 CPU）"
+
+msgid "Silent Blacklist (Drop All Packets)"
+msgstr "静默拉黑（全量丢包不踢下线）"
+
+msgid "— Pick an online LAN device (optional) —"
+msgstr "— 选择在线局域网设备（可选）—"
+
+msgid "e.g., Living Room TV / Kid iPad / Study PC"
+msgstr "例如：客厅电视 / 孩子 iPad / 书房电脑"
+
+msgid "0 = unlimited (stats only)"
+msgstr "0 = 不限速（仅流量统计）"
+
+msgid "Silent Packet Blackhole (No Disconnect / No Reject): "
+msgstr "静默全量丢包黑洞（不踢下线 / 不回拒绝包）："
+
+msgid "Upload Limit (Mbps) · 0 = Unlimited (Stats Only)"
+msgstr "上传限速 (Mbps) · 0 = 不限速（仅统计）"
+
+msgid "Download Limit (Mbps) · 0 = Unlimited (Stats Only)"
+msgstr "下载限速 (Mbps) · 0 = 不限速（仅统计）"
+
+msgid "Enforced directly in the Airoha QDMA Host Policing at 0% CPU. Setting 0/0 monitors live speed and cumulative bytes without consuming a hardware limiter."
+msgstr "由 Airoha QDMA Host Policing 硬件 ASIC 零 CPU 直接限速；设为 0/0 可持续监控实时速率与累计流量，且不占用硬件限速器。"
+
+msgid "Failed to save device rule"
+msgstr "保存设备规则失败"
+
+msgid "Scheduled device rule saved (%s–%s); currently waiting for active time window."
+msgstr "设备定时规则已保存（%s–%s），当前未到生效时段，已自动待机。"
+
+msgid "Silent packet blackhole activated for %s and existing offloaded flows flushed."
+msgstr "已为设备 %s 开启静默全量丢包，并已清理既有硬件卸载流。"
+
+msgid "Per-device hardware rate limit applied immediately for %s."
+msgstr "设备 %s 的硬件限速规则已立即生效。"
+
+msgid "Save & Silent Drop"
+msgstr "保存并静默丢包"
+
+msgid "Select Online LAN Device"
+msgstr "选择在线局域网设备"
+
+msgid "Device Remark Name (Optional)"
+msgstr "设备备注名称（可选）"
+
+msgid "Edit Device Silent-Blackhole Rule"
+msgstr "编辑设备静默拉黑规则"
+
+msgid "Edit Per-Device Rate Limit"
+msgstr "编辑单设备限速规则"
+
+msgid "Silent-Block Device (Drop All Packets)"
+msgstr "新增设备静默拉黑（全量丢包）"
+
+msgid "Add Per-Device Hardware Rate Limit"
+msgstr "添加单设备硬件限速"
+
+msgid "All per-device hardware rate limits and silent-block blackholes are paused while Master Smart SQM is off."
+msgstr "Smart SQM 总开关处于关闭状态，所有单设备硬件限速与静默拉黑规则均已暂停。"
+
+msgid "Enable Master QoS"
+msgstr "启用 QoS 总开关"
+
+msgid "Active Device Limits & Blacklist"
+msgstr "生效中设备限速与拉黑"
+
+msgid "HostPol active: %d / %d devices"
+msgstr "HostPol 硬件生效：%d / %d 台设备"
+
+msgid "Each non-zero upload or download limit consumes 1 hardware limiter; 0 (stats only), silent-block rules, and sleeping schedules consume 0 hardware limiters."
+msgstr "每个非零上传/下载限速各占用 1 个硬件限速器；0（仅统计）、静默拉黑规则与定时待机规则均不占用硬件限速器。"
+
+msgid "Cleared cumulative traffic and silent-drop counters for all devices."
+msgstr "已清零所有设备的累计流量与静默丢包计数。"
+
+msgid "Silent Drops & Hardware Flows"
+msgstr "静默丢包与硬件流表"
+
+msgid "%d pkts dropped (%s)"
+msgstr "已静默丢弃 %d 包（%s）"
+
+msgid "Active hardware-offloaded flows: %d total · %d bound to per-device policing/accounting (IPv4 & IPv6 bidirectional)."
+msgstr "活跃硬件卸载流：共 %d 条 · %d 条已绑定单设备硬件限速/统计（IPv4/IPv6 双向）。"
+
+msgid "+ Block Device (Silent Drop)"
+msgstr "+ 拉黑设备（静默丢包）"
+
+msgid "+ Add Device Rate Limit"
+msgstr "+ 添加设备限速"
+
+msgid "Quick Per-Device Rate-Limit & Silent-Blackhole Presets"
+msgstr "一键常用设备限速 / 静默拉黑预设"
+
+msgid "Pick a preset or click \"+ Block Device (Silent Drop)\" to silently drop all packets for a LAN MAC (with optional weekly/overnight schedule) without kicking it off Wi-Fi or sending TCP RST/ICMP Reject."
+msgstr "可点击下方预设或「+ 拉黑设备（静默丢包）」，对指定局域网 MAC 执行静默全量丢包（支持按星期/跨夜定时），不断开 Wi-Fi/网线且不发送 TCP RST/ICMP 拒绝包。"
+
+msgid "0 limiters used"
+msgstr "不占限速器"
+
+msgid "Silent Drop"
+msgstr "静默丢包"
+
+msgid "Pre + Bridge + DPI"
+msgstr "入站 + 桥接 + DPI 三层丢包"
+
+msgid "Pre + Bridge"
+msgstr "入站 + 桥接双层丢包"
+
+msgid "Silent dropped: %d pkts (%s)"
+msgstr "静默丢包：%d 包（%s）"
+
+msgid "0 pkts dropped"
+msgstr "0 包丢弃"
+
+msgid "Drop All"
+msgstr "全量丢包"
+
+msgid "Cleared counters for device %s."
+msgstr "已清零设备 %s 的流量与丢包计数。"
+
+msgid "Clear"
+msgstr "清零"
+
+msgid "Remove silent-block rule for \"%s\" (%s) and restore network access?"
+msgstr "确定删除设备「%s」（%s）的静默拉黑规则并恢复联网？"
+
+msgid "Delete rate limit for \"%s\" (%s)?"
+msgstr "确定删除设备「%s」（%s）的限速规则？"
+
+msgid "Removed silent-block rule for %s and restored access."
+msgstr "已移除设备 %s 的静默拉黑规则并恢复联网。"
+
+msgid "Removed rate limit for %s from ASIC."
+msgstr "已从硬件 ASIC 移除设备 %s 的限速规则。"
+
+msgid "No per-device rate-limit or silent-block rules configured yet. Click \"+ Block Device (Silent Drop)\" to blackhole a LAN device, or \"+ Add Device Rate Limit\" for ASIC bandwidth capping."
+msgstr "暂未配置单设备限速或静默拉黑规则。可点击右上角「+ 拉黑设备（静默丢包）」静默丢弃指定设备流量，或点击「+ 添加设备限速」进行硬件限速。"
+
+msgid "Disable Master Smart SQM service? All hardware rate limits and silent-block rules will pause."
+msgstr "确定关闭 Smart SQM 总开关？关闭后所有硬件限速与静默拉黑规则都将暂停。"
+
+msgid "Master QoS: On"
+msgstr "QoS 总开关：已开启"
+
+msgid "Master QoS: Off"
+msgstr "QoS 总开关：已关闭"
+
+msgid "Per-Device Rate-Limit & Silent-Blackhole Rules"
+msgstr "单设备限速与静默拉黑规则列表"
+
+msgid "Device Name / MAC / Schedule"
+msgstr "设备名称 / MAC / 定时"
+
+msgid "Engine / Mode"
+msgstr "执行引擎 / 模式"
+
+msgid "How to Use (Per-Device Rate Limiting, Silent Blacklist & Schedules)"
+msgstr "使用说明（单设备限速、静默拉黑与定时）"
+
+msgid "1. Hardware Rate Limit / Monitor: Click \"+ Add Device Rate Limit\" to cap a LAN MAC's upload/download speed in the Airoha AN7581 at 0% CPU (set 0/0 for unlimited traffic monitoring only)."
+msgstr "1. 硬件限速 / 监控：点击「+ 添加设备限速」通过 Airoha AN7581 零 CPU 限制指定 MAC 的上传/下载速率（设为 0/0 可仅统计流量不限速）。"
+
+msgid "3. Scheduled Windows: Both rate limits and silent-block rules support weekly schedules (including overnight ranges like 22:00–07:00). Outside the scheduled window, access/speed is restored automatically."
+msgstr "3. 定时时段：设备限速与静默拉黑均支持按星期 + 时间段定时（支持 22:00–07:00 跨夜时段）；非生效时段自动恢复正常联网与带宽。"
+
+msgid "Per-Device Rate Limiting & Silent Blacklist"
+msgstr "单设备限速与静默拉黑"
+
+msgid "Configure per-MAC ASIC upload/download rate limits or silent packet-drop blackholes (keeps Wi-Fi/LAN link alive, drops all data packets) with optional weekly & overnight schedules."
+msgstr "按 MAC 地址配置硬件 ASIC 上传/下载限速，或配置静默全量丢包黑洞（保持 Wi-Fi/网线不断联、直接静默丢包），两者均支持按星期与跨夜定时生效。"
+
+msgid "Invalid unicast MAC address"
+msgstr "无效的单播 MAC 地址"
+
+msgid "TLS"
+msgstr "TLS"
+
+msgid "QUIC"
+msgstr "QUIC"
+
+msgid "HTTP"
+msgstr "HTTP"
+
+msgid "SNI"
+msgstr "SNI"
+
+msgid "DNS"
+msgstr "DNS"
+
+msgid "BT"
+msgstr "BT"
+
+msgid "Bulk"
+msgstr "大流量"
+
+msgid "Port"
+msgstr "端口"
+
+msgid "%d domains"
+msgstr "%d 个域名"
+
+msgid "No LAN devices match the active filters."
+msgstr "当前筛选条件下没有匹配的局域网设备。"
+
+msgid "Matching LAN Devices (Click to Drill Down)"
+msgstr "匹配的局域网设备（点击下钻明细）"
+
+msgid "Recent Activity by LAN Device"
+msgstr "近期活跃设备汇总"
+
+msgid "%d devices · %d events"
+msgstr "%d 台设备 · %d 条事件"
+
+msgid "Top Apps & Domains"
+msgstr "热门应用与域名"
+
+msgid "Latest Access"
+msgstr "最近一次访问"
+
+msgid "Selected Device Recent Events (Linked Preview)"
+msgstr "所选设备近期明细（联动预览）"
+
+msgid "Open Device Drill-Down (%d) ▸"
+msgstr "进入该设备完整明细 (%d) ▸"
+
+msgid "By Device"
+msgstr "按设备聚合"
+
+msgid "Flat Stream"
+msgstr "全部时间流水"
+
+msgid "Most Recent"
+msgstr "按最近活跃"
+
+msgid "Most Events"
+msgstr "按事件数"
+
+msgid "Drill down into %s on this device"
+msgstr "下钻查看该设备的 %s 明细"
+
+msgid "events"
+msgstr "条事件"
+
+msgid "Last: %s"
+msgstr "最近：%s"
+
+msgid "By Domain"
+msgstr "按域名汇总"
+
+msgid "Network Behavior Audit Log (Aggregated by LAN Device)"
+msgstr "网络行为审计日志（按局域网设备聚合）"
+
+msgid "%d devices · %d matched / %d in ring"
+msgstr "%d 台设备 · 命中 %d / 缓冲 %d 条"
+
+msgid "Grouped by LAN device to eliminate repetitive raw streams. Click any device row (or an app/domain chip) to drill down into that device's detailed timeline or deduplicated domain summary."
+msgstr "默认按局域网设备聚合展示，避免大量重复明细刷屏。点击任意设备行（或应用/域名标签）即可下钻查看该设备的逐条时间线或按域名/应用去重汇总。"
+
+msgid "Matching Events / Engines"
+msgstr "命中事件 / 引擎分布"
+
+msgid "Accessed Apps & Top Domains"
+msgstr "访问过的应用与热门域名"
+
+msgid "Drill-Down"
+msgstr "下钻查看"
+
+msgid "Aggregated across %d matching events (%d-entry RAM buffer). Click a device row to inspect full per-event details."
+msgstr "已从 %d 条命中事件（%d 条内存环形缓冲）按设备聚合；点击任意设备行即可下钻查看逐条明细。"
+
+msgid "← All Devices"
+msgstr "← 返回设备列表"
+
+msgid "%d unique domains"
+msgstr "%d 个独立域名"
+
+msgid "Timeline (%d)"
+msgstr "时间明细 (%d)"
+
+msgid "By Domain / App (%d)"
+msgstr "按域名/应用汇总 (%d)"
+
+msgid "+ %d more endpoints"
+msgstr "及另外 %d 个远端节点"
+
+msgid "Timestamps ▸"
+msgstr "查看时间点 ▸"
+
+msgid "No matching events for this device."
+msgstr "该设备在当前筛选条件下无匹配记录。"
+
+msgid "Device Behavior Audit Detail (Deduplicated by Domain / App)"
+msgstr "单设备行为审计明细（按域名 / 应用去重汇总）"
+
+msgid "%d unique targets · %d events"
+msgstr "%d 个目标 · 共 %d 条事件"
+
+msgid "Hits / Sampled Traffic"
+msgstr "命中次数 / 采样流量"
+
+msgid "Active Window"
+msgstr "活跃时段"
+
+msgid "Detail"
+msgstr "明细"
+
+msgid "Drill down into this device"
+msgstr "下钻查看该设备明细"
+
+msgid "Device Behavior Audit Detail (Timeline)"
+msgstr "单设备行为审计明细（时间线）"
+
+msgid "Network Behavior Audit Log (Flat Chronological Stream)"
+msgstr "网络行为审计日志（全部时间流水）"
+
+msgid "No timeline data available for this device under the active filters."
+msgstr "当前筛选条件下该设备暂无时间线数据。"
+
+msgid "TLS App"
+msgstr "TLS 应用"
+
+msgid "SNI / DNS"
+msgstr "SNI / DNS"
+
+msgid "BT / Bulk"
+msgstr "BT / 大流量"
+
+msgid "Total: %d events"
+msgstr "合计：%d 条事件"
+
+msgid "Top: %s (%d)"
+msgstr "最活跃：%s (%d)"
+
+msgid "Click bar to zoom into this time slice"
+msgstr "点击柱条可放大查看该时间切片"
+
+msgid "%d hits total · click to filter"
+msgstr "共 %d 次访问 · 点击筛选"
+
+msgid "%d hits in this slice · click to filter"
+msgstr "该时段命中 %d 次 · 点击筛选"
+
+msgid "Reset Time Slice"
+msgstr "还原时段缩放"
+
+msgid "Activity Timeline & Top %d App/Domain Swimlanes"
+msgstr "活跃度时间线与 Top %d 应用 / 域名泳道图"
+
+msgid "Activity Timeline (Click any bar to zoom)"
+msgstr "活跃度时间线（点击柱条可缩放时段）"
+
+msgid "Collapse"
+msgstr "收起"
+
+msgid "×%d burst · expand"
+msgstr "×%d 连续突发 · 展开"
+
+msgid "Filter by domain %s"
+msgstr "按域名 %s 筛选"
+
+msgid "(and %d more)"
+msgstr "（另含 %d 条同类）"
+
+msgid "Timeline Chart"
+msgstr "时间线图"
+
+msgid "List (%d)"
+msgstr "明细列表 (%d)"
+
+msgid "Device Behavior Audit Detail (Timeline Chart)"
+msgstr "单设备行为审计明细（时间线图）"
+
+msgid "Activity Pulse"
+msgstr "活跃脉冲"
+
+msgid "hits"
+msgstr "次"
+
+msgid "App / Domain"
+msgstr "应用 / 域名"
+
+msgid "Hits / Span"
+msgstr "次数 / 时长"
+
+msgid "Hits: %d · Duration: %s"
+msgstr "命中：%d 次 · 持续：%s"
+
+msgid "Click Gantt bar to inspect logs in this window"
+msgstr "点击甘特条直接查看该时段的明细记录"
+
+msgid "%d hits total · active %s"
+msgstr "共 %d 次访问 · 累计活跃 %s"
+
+msgid "Click to open filtered logs for this target"
+msgstr "点击查看该目标的全部明细日志"
+
+msgid "Application Activity Gantt Chart (Top %d)"
+msgstr "应用 / 域名活跃甘特图（Top %d）"
+
+msgid "Each horizontal bar represents a continuous activity session. Click any Gantt bar to jump to its detailed logs, or click a pulse column to zoom into a time slice."
+msgstr "每条横杠代表该应用/域名的一段连续活跃时段；点击任意甘特条可直达对应时段的明细列表，点击顶部脉冲柱可缩放时段。"
+
+msgid "Gantt Chart"
+msgstr "甘特图"
+
+msgid "Device Behavior Audit Detail (Gantt Chart)"
+msgstr "单设备行为审计明细（甘特图）"
+
+msgid "OpenNPU Core"
+msgstr "OpenNPU 核心"
+
+msgid "Assigned Role"
+msgstr "分配角色"
+
+msgid "Mailbox"
+msgstr "邮箱状态"
+
+msgid "OpenNPU role update failed: %s"
+msgstr "OpenNPU 角色更新失败：%s"
+
+msgid "OpenNPU %s · %d Hart(s)"
+msgstr "OpenNPU %s · %d 个核心"
+
+msgid "Online · %s"
+msgstr "在线 · %s"
+
+msgid "HB %d"
+msgstr "心跳 %d"
+
+msgid "Fault (%d)"
+msgstr "故障 (%d)"
+
+msgid "%d timeouts"
+msgstr "%d 次超时"
+
+msgid "0 timeouts"
+msgstr "0 次超时"
+
+msgid "Supervisor"
+msgstr "监控调度"
+
+msgid "Wi-Fi RX (WFO)"
+msgstr "Wi-Fi 接收加速 (WFO)"
+
+msgid "Wi-Fi TX (WFO)"
+msgstr "Wi-Fi 发送加速 (WFO)"
+
+msgid "xPON DBA"
+msgstr "xPON DBA"
+
+msgid "Tunnel"
+msgstr "隧道加速"
+
+msgid "IPTV M2U"
+msgstr "IPTV 组播转单播"
+
+msgid "SQM FQ-CoDel"
+msgstr "SQM FQ-CoDel"
+
+msgid "TR-471 Speedtest"
+msgstr "TR-471 测速"
+
+msgid "Unknown"
+msgstr "未知"
+
+msgid "Hardware Rate Limit / Monitor (QDMA)"
+msgstr "硬件限速 / 监控 (QDMA)"
+
+msgid "PPE2 Flow Table & fw4 Offload"
+msgstr "PPE2 流表与 fw4 卸载"
+
+msgid "PPE2 Active"
+msgstr "PPE2 已激活"
+
+msgid "SRAM %d / %d · DRAM %d / %d"
+msgstr "SRAM %d / %d · DRAM %d / %d"
+
+msgid "fw4 ft: %s · fb: %s · srcmac: %s"
+msgstr "fw4 ft：%s · fb：%s · srcmac：%s"
+
+msgid "EIP-93 Hardware Crypto Engine (1fb70000.crypto)"
+msgstr "EIP-93 硬件加解密引擎 (1fb70000.crypto)"
+
+msgid "Airoha EIP-93 hardware crypto (1fb70000.crypto) with ARMv8 AES-CE / NEON-BS fallback for WireGuard and IPsec."
+msgstr "Airoha EIP-93 硬件加解密 (1fb70000.crypto)，WireGuard 与 IPsec 支持 ARMv8 AES-CE / NEON-BS 自动回退。"
+
+msgid "Platform capability notice:"
+msgstr "平台能力说明："
+
+msgid "ASIC-level flood/TCAM counters are not exposed on Airoha AN7581 hardware. Standard nftables firewall SYN/ICMP flood protection remains active via Network → Firewall."
+msgstr "Airoha AN7581 硬件未提供 ASIC 级泛洪/TCAM 计数器；常规 nftables 防火墙 SYN/ICMP 泛洪防护仍在「网络 → 防火墙」中正常工作。"
+
+msgid "ASIC flow mirroring registers are not exposed on Airoha AN7581 hardware. Use tcpdump or nftables tee on the router when packet capture is needed."
+msgstr "Airoha AN7581 硬件未提供 ASIC 流镜像寄存器；需要抓包时可在路由器端使用 tcpdump 或 nftables tee。"
+
+msgid "1. Centrally manage Airoha AN7581 PPE2 (16K SRAM / 56K DRAM), fw4 flowtables (ft/fb), FullCone NAT, and NIC offload features, kept separate from QoS shaping and queueing."
+msgstr "1. 集中管理 Airoha AN7581 PPE2 (16K SRAM / 56K DRAM)、fw4 流表 (ft/fb)、FullCone NAT 及网卡卸载能力，与 QoS 队列整形解耦。"
+
+msgid "Hardware QoS"
+msgstr "硬件流控"
+
+msgid "App & Domain Limits"
+msgstr "应用与域名限速"
+
+msgid "Behavior Audit"
+msgstr "行为审计"
+
+msgid "Traffic Mirroring"
+msgstr "流量镜像"
+
+msgid "Traffic Rules & DPI"
+msgstr "流控规则与 DPI"
+
+msgid "Audit only (tracked by kmod-airoha-dpi group stats & logs without overriding VoQ priority)"
+msgstr "仅记录审计（由 kmod-airoha-dpi 分组统计与日志跟踪，不覆盖 VoQ 队列优先级）"
+
+msgid "1. Token-Bucket Rate Limit: Click a Quick Preset or \"+ Add App / Domain Limit\" to cap upload/download speed of any domain, single app, or multi-app combo via the kmod-airoha-dpi kernel token-bucket meter."
+msgstr "1. 令牌桶限速：点击快捷预设或「+ 新增应用/域名限速」，即可通过 kmod-airoha-dpi 内核令牌桶对任意域名、单应用或多应用组合限制上下行速率。"
+
+msgid "2. App / Domain Blacklist (Block): Click \"+ Block App / Domain\" (or switch Policy Action to Blacklist in the editor) to immediately block any app, custom domain, entire app category, or BT/P2P at the first packet via kernel DPI (DoH-proof, supports TLS & QUIC (HTTP/3) SNI, zero custom meter slots consumed)."
+msgstr "2. 应用 / 域名拉黑：点击「+ 拉黑应用 / 域名」（或在编辑器中将策略动作切换为拉黑），即可在内核首包 DPI 层立即拦截指定应用、自定义域名、整个分类或 BT/P2P（无视 DoH，支持 TLS 与 QUIC (HTTP/3) SNI，不占用自定义限速槽位）。"
+
+msgid "4. Scheduled Windows: Both rate limits and block rules support weekly time schedules (including overnight ranges like 22:00–07:00). Outside the scheduled window, rules pause automatically and free their meter slot."
+msgstr "4. 定时时段：限速与拉黑规则均支持按星期与时间段定时（支持如 22:00–07:00 的跨夜时段）；非生效时段规则自动暂停并释放令牌桶槽位。"
+
+msgid "App/domain rate-limit rule saved and synced to kmod-airoha-dpi meter."
+msgstr "应用/域名限速规则已保存，并已同步至 kmod-airoha-dpi 令牌桶。"
+
+msgid "BT / WebRTC / UDP P2P Auto-Detection (Group #25)"
+msgstr "BT / WebRTC / UDP P2P 自动识别（分组 #25）"
+
+msgid "Cleared kmod-airoha-dpi group traffic, drop, and block counters."
+msgstr "已清零 kmod-airoha-dpi 分组流量、限速丢包与 DPI 拦截计数。"
+
+msgid "Custom App / Domain Meter Slots"
+msgstr "自定义应用/域名限速槽位"
+
+msgid "DPI Meter"
+msgstr "DPI 令牌桶"
+
+msgid "DPI Meter Active"
+msgstr "DPI 令牌桶运行中"
+
+msgid "DPI Meter Offline"
+msgstr "DPI 令牌桶离线"
+
+msgid "DPI Token-Bucket Limit"
+msgstr "DPI 令牌桶限速"
+
+msgid "Each custom rate-limit rule gets 1 dedicated bidirectional kmod-airoha-dpi meter pool (UL + DL). Block rules, categories, and BT/Elephant do not consume these 14 slots."
+msgstr "每条自定义限速规则分配 1 个独立双向 kmod-airoha-dpi 令牌桶（上行 + 下行）；拉黑规则、分类和 BT/大象流不占用这 14 个槽位。"
+
+msgid "Elephant Bulk Transfers Auto-Detection (Group #26)"
+msgstr "大象流大文件传输自动识别（分组 #26）"
+
+msgid "Enforced by the kmod-airoha-dpi kernel token-bucket meter (/proc/airoha_dpi/group_stats). Active connections are updated seamlessly without dropping TCP/QUIC sessions."
+msgstr "由 kmod-airoha-dpi 内核令牌桶（/proc/airoha_dpi/group_stats）执行限速，已建立的 TCP/QUIC 会话可平滑更新且不断开。"
+
+msgid "Group Meter"
+msgstr "分组令牌桶"
+
+msgid "Groups #11 – #24"
+msgstr "分组 #11 – #24"
+
+msgid "Matched connections (TLS SNI, QUIC (HTTP/3) SNI, HTTP Host, port/byte signatures, or dynamic BT/Elephant) are dropped immediately in kernel DPI (DoH-proof), existing offloaded sessions are cut off on apply, and none of the 14 custom group meter slots are consumed."
+msgstr "命中 TLS SNI、QUIC (HTTP/3) SNI、HTTP Host、端口/特征字节或动态 BT/大象流的连接会在内核 DPI 首包直接丢弃（无视 DoH），应用时切断既有卸载会话，且不占用 14 个自定义分组槽位。"
+
+msgid "Meter dropped: %d pkts (↑%d / ↓%d)"
+msgstr "令牌桶丢弃：%d 包（↑%d / ↓%d）"
+
+msgid "Meter rate drops: %d pkts · DPI blocked: %d pkts (%s) · Metered flows: %d / %d"
+msgstr "令牌桶限速丢包：%d 包 · DPI 拦截：%d 包（%s）· 计速流：%d / %d"
+
+msgid "No meter slot used"
+msgstr "不占限速槽位"
+
+msgid "Parsed %d port range(s) — enforced by kmod-airoha-dpi meter (overrides passive category groups 1–10)."
+msgstr "已解析 %d 组端口范围 — 由 kmod-airoha-dpi 令牌桶执行（优先级高于被动分类分组 1–10）。"
+
+msgid "Rate-limit any domain or app combo via kmod-airoha-dpi token-bucket meters (/proc/airoha_dpi/group_stats), or blacklist/block unwanted apps, domains, categories, and BT/P2P directly in kernel first-packet DPI."
+msgstr "通过 kmod-airoha-dpi 令牌桶（/proc/airoha_dpi/group_stats）对域名或应用组合限速，或在内核首包 DPI 层拉黑指定应用、域名、分类与 BT/P2P。"
+
+msgid "Removed rate limit \"%s\"."
+msgstr "已移除限速规则「%s」。"
+
+msgid "Save & Apply"
+msgstr "保存并应用"
+
+msgid "Selected Apps (Share One Group Meter Pool)"
+msgstr "已选应用（共享同一分组令牌桶）"
+
+msgid "Target Application Category (Uses Built-in Groups 1–10)"
+msgstr "目标应用分类（使用内置分组 1–10）"
+
+msgid "kmod-airoha-dpi is not installed or loaded. App/domain rate limiting, DPI blocking, and behavior auditing are disabled; PPE2/QDMA 8-VoQ queues, Port Shaper, and Netfilter DoS remain active."
+msgstr "未安装或未加载 kmod-airoha-dpi。应用/域名限速、DPI 阻断与行为审计已停用；PPE2/QDMA 8-VoQ 队列、端口整形与 Netfilter DoS 防护正常运行。"
+
+msgid "Activates kmod-airoha-dpi group traffic counting and kernel TLS/HTTP/QUIC behavior ring. Runs independently even when QoS shaping is disabled."
+msgstr "启用 kmod-airoha-dpi 分组流量统计与内核 TLS/HTTP/QUIC 行为日志环；即使关闭 QoS 整形仍可独立运行。"
+
+msgid "Add Host Limit for bytes ↗"
+msgstr "添加终端限速以统计字节 ↗"
+
+msgid "Aggregates recent accessed apps and domains per LAN client MAC/IP, paired with per-device kmod-airoha-dpi host byte counters when configured. Names resolve automatically via custom alias → DHCP hostname → domain fingerprint → MAC vendor, and can be renamed with one click."
+msgstr "按局域网终端 MAC/IP 汇总近期访问的应用与域名，配置终端限速后可联动显示 kmod-airoha-dpi 字节计数；设备名按自定义别名 → DHCP 主机名 → 域名指纹 → MAC 厂商自动解析，支持一键重命名。"
+
+msgid "Airoha AN7581 DPI Audit · kmod-airoha-dpi Group Stats + QUIC/TLS First-Packet DPI"
+msgstr "Airoha AN7581 DPI 审计 · kmod-airoha-dpi 分组统计 + QUIC/TLS 首包 DPI"
+
+msgid "Airoha AN7581 per-category/app traffic auditing (/proc/airoha_dpi/group_stats) paired with first-packet TLS SNI, QUIC (HTTP/3), HTTP Host, and optional DNS behavior logging."
+msgstr "基于 /proc/airoha_dpi/group_stats 的 Airoha AN7581 分应用/分类流量审计，结合首包 TLS SNI、QUIC (HTTP/3)、HTTP Host 与可选 DNS 行为记录。"
+
+msgid "All Groups"
+msgstr "全部分组"
+
+msgid "App / Meter Group"
+msgstr "应用 / 分组"
+
+msgid "Clear Meter Counters"
+msgstr "清零统计计数"
+
+msgid "Click to filter events in Group #%d"
+msgstr "点击筛选分组 #%d 的事件"
+
+msgid "Domain / App / Meter Group"
+msgstr "域名 / 应用 / 分组"
+
+msgid "Group #%d (UL %d / DL %d)"
+msgstr "分组 #%d（上行 %d / 下行 %d）"
+
+msgid "Group Meter Total Traffic"
+msgstr "分组累计总流量"
+
+msgid "Group Traffic Breakdown"
+msgstr "分组流量构成"
+
+msgid "Group Traffic Ranking (%d)"
+msgstr "分组流量排行（%d）"
+
+msgid "Group meter traffic counters cleared."
+msgstr "分组流量统计计数已清零。"
+
+msgid "Host Limit"
+msgstr "终端限速"
+
+msgid "Independent of per-device host limits (%d active host flows). Works even when QoS shaping is paused."
+msgstr "独立于单设备限速（当前 %d 条终端流），即使暂停 QoS 整形仍可正常工作。"
+
+msgid "Kernel DPI group stats interface (/proc/airoha_dpi/group_stats) is not available on this kernel."
+msgstr "当前内核未提供 DPI 分组统计接口（/proc/airoha_dpi/group_stats）。"
+
+msgid "Live Group Meter Throughput Curve"
+msgstr "分组实时吞吐曲线"
+
+msgid "No group meter traffic recorded yet. Classified internet traffic tracked by kmod-airoha-dpi will increment per-category counters automatically."
+msgstr "暂未记录到分组流量；经 kmod-airoha-dpi 识别的流量会自动按分类累加。"
+
+msgid "No group meter traffic recorded yet. Once connections are classified by kmod-airoha-dpi, interactive category slices will appear here."
+msgstr "暂未记录到分组流量；连接经 kmod-airoha-dpi 识别后，此处将显示分类占比环形图。"
+
+msgid "Real-Time Group Traffic Ranking (/proc/airoha_dpi/group_stats)"
+msgstr "实时分组流量排行（/proc/airoha_dpi/group_stats）"
+
+msgid "Sampling live group meter throughput (next tick in 4s)…"
+msgstr "正在采样分组实时吞吐（4 秒后更新）…"
+
+msgid "Total Meter"
+msgstr "总流量"
+
+msgid "Tracks upload & download bytes via kmod-airoha-dpi group meters across 31 bidirectional category/app buckets (groups 1..31), independent of per-device host limits. Click any row to inspect matching domains and devices."
+msgstr "通过 kmod-airoha-dpi 在 31 个双向分类/应用分组（1..31）中统计上下行字节，独立于终端限速；点击任意行可查看匹配域名与设备。"
+
+msgid "%d shapers"
+msgstr "%d 个整形器"
+
+msgid "%s / %s free"
+msgstr "%s / %s 空闲"
+
+msgid "2-SP · ETS + Voice/Remote & Web Hash"
+msgstr "2-SP · ETS + 语音/远程与网页哈希"
+
+msgid "3-SP · ETS + Port & DNS Rules + ACK"
+msgstr "3-SP · ETS + 端口与 DNS 规则 + ACK"
+
+msgid "Drops Observed"
+msgstr "发现丢包"
+
+msgid "Explicit CoS %d · High(Q5-7) %d · Normal(Q2-4) %d · Bulk(Q0-1) %d · Metered %d"
+msgstr "显式 CoS %d · 高优(Q5-7) %d · 普通(Q2-4) %d · 低优(Q0-1) %d · 计速 %d"
+
+msgid "FE / QDMA Pipeline Health"
+msgstr "FE / QDMA 流水线健康度"
+
+msgid "GDMA2 RX drops %d · IQ p2/total %d/%d"
+msgstr "GDMA2 接收丢包 %d · IQ p2/总计 %d/%d"
+
+msgid "Group Meter Traffic (%s total):"
+msgstr "分组流量统计（累计 %s）："
+
+msgid "Hardware QoS mode active: PPE2/QDMA 8-VoQ queues, dnsmasq nftset, Port Shaper, and Netfilter DoS run at wire speed with zero DPI overhead."
+msgstr "纯硬件 QoS 模式运行中：PPE2/QDMA 8-VoQ 队列、dnsmasq nftset、端口整形与 Netfilter DoS 均在零 DPI 开销下运行。"
+
+msgid "Host limits: %d/%d · DPI rules: %d · IFC VIP/User: %d/%d"
+msgstr "终端限速：%d/%d · DPI 规则：%d · IFC VIP/用户：%d/%d"
+
+msgid "Pipeline Healthy"
+msgstr "流水线正常"
+
+msgid "Prioritizes game/voice ports, dnsmasq app domains, and pure ACKs into Q6 on Airoha QDMA 8-VoQ queues."
+msgstr "在 Airoha QDMA 8-VoQ 队列上将游戏/语音端口、dnsmasq 应用域名与纯 ACK 优先调度至 Q6。"
+
+msgid "Prioritizes mobile/PC/console games, voice, and pure ACKs into Q6 while demoting BT/P2P & large downloads to Q0/Q1."
+msgstr "将手游/端游/主机游戏、语音及纯 ACK 优先调度至 Q6，并将 BT/P2P 与大文件下载降级至 Q0/Q1。"
+
+msgid "QDMA Active"
+msgstr "QDMA 运行中"
+
+msgid "Scenario \"%s\" applied to DPI, nftables, and 8-VoQ scheduler."
+msgstr "场景「%s」已应用至 DPI、nftables 与 8-VoQ 调度器。"
+
+msgid "%d / 8 Active"
+msgstr "%d / 8 已启用"
+
+msgid "1. All 8 protection rules execute in the nftables chain \"inet fw4 airoha_qos_dos\" at prerouting, before connection tracking and hardware flow offload."
+msgstr "1. 全部 8 条防护规则运行于 nftables 的 inet fw4 airoha_qos_dos 链（prerouting 阶段，早于连接跟踪与硬件流卸载）。"
+
+msgid "2. Malformed scan and fragment checks drop matching packets immediately; SYN, FIN, and ICMP flood checks enforce configurable packet-rate thresholds."
+msgstr "2. 畸形扫描与分片规则命中即丢弃；SYN、FIN、ICMP 洪水规则按可配置的包速率阈值限流丢弃。"
+
+msgid "3. If speed tests or local diagnostics trigger false positives, exempt individual rules or raise the flood thresholds below."
+msgstr "3. 若测速或内网诊断出现误报，可在下方豁免单条规则或调高洪水阈值。"
+
+msgid "All 8 rules are active when DoS protection is enabled. Select any individual rule here to exempt it if false positives occur."
+msgstr "启用 DoS 防护后默认激活全部 8 条规则；如发生误报，可在此单独勾选豁免。"
+
+msgid "Backend: %s · Prerouting before conntrack and flow offload."
+msgstr "后端：%s · 位于连接跟踪与流卸载之前的 prerouting 阶段。"
+
+msgid "Blat Attack (source port equals destination port)"
+msgstr "Blat 同源端口伪造攻击（源端口等于目的端口）"
+
+msgid "Clean"
+msgstr "正常"
+
+msgid "Configure the 8 nftables prerouting rules in inet fw4 airoha_qos_dos executed before connection tracking and hardware offload."
+msgstr "配置运行于 inet fw4 airoha_qos_dos（早于连接跟踪与硬件流卸载）的 8 条 nftables prerouting 防护规则。"
+
+msgid "DoS & Flood Protection (Netfilter)"
+msgstr "DoS 与洪水防护（Netfilter）"
+
+msgid "Dropped Bytes"
+msgstr "丢弃字节"
+
+msgid "Dropped Packets"
+msgstr "丢弃包数"
+
+msgid "Drops Logged"
+msgstr "已记录丢包"
+
+msgid "Enable Netfilter DoS & Flood Protection"
+msgstr "启用 Netfilter DoS 与洪水防护"
+
+msgid "Exempted"
+msgstr "已豁免"
+
+msgid "How Netfilter DoS & Flood Protection Works"
+msgstr "Netfilter DoS 与洪水防护说明"
+
+msgid "ICMP Flood (rate-limited ping request bursts)"
+msgstr "ICMP 洪水（限速 Ping 请求突发）"
+
+msgid "ICMP Flood Threshold (1–65535 pkt/s)"
+msgstr "ICMP 洪水阈值（1–65535 包/秒）"
+
+msgid "ICMP Fragment Attack (fragmented ICMP packets)"
+msgstr "ICMP 分片攻击（分片 ICMP 报文）"
+
+msgid "Installs the 8 nftables prerouting rules in \"inet fw4 airoha_qos_dos\" before connection tracking and hardware flow offload."
+msgstr "在连接跟踪与硬件流卸载前向 inet fw4 airoha_qos_dos 安装 8 条 nftables prerouting 防护规则。"
+
+msgid "Live Netfilter DoS Rules (8 Rules)"
+msgstr "实时 Netfilter DoS 规则状态（8 条）"
+
+msgid "Maximum allowed ICMP rate before flood packets are dropped (leave blank for default 1000)."
+msgstr "超出该速率的 ICMP 洪水包将被丢弃（留空默认 1000）。"
+
+msgid "Maximum allowed TCP FIN rate before flood packets are dropped (leave blank for default 2000)."
+msgstr "超出该速率的 TCP FIN 洪水包将被丢弃（留空默认 2000）。"
+
+msgid "Maximum allowed TCP SYN rate before flood packets are dropped (leave blank for default 2000)."
+msgstr "超出该速率的 TCP SYN 洪水包将被丢弃（留空默认 2000）。"
+
+msgid "Monitoring"
+msgstr "监控中"
+
+msgid "Netfilter DoS & Flood Protection Settings"
+msgstr "Netfilter DoS 与洪水防护设置"
+
+msgid "Netfilter DoS drop counters reset."
+msgstr "Netfilter DoS 丢包计数已重置。"
+
+msgid "Protection Check"
+msgstr "防护检查项"
+
+msgid "Protection Engine"
+msgstr "防护引擎"
+
+msgid "Reset failed: %s"
+msgstr "重置失败：%s"
+
+msgid "Rule ID"
+msgstr "规则 ID"
+
+msgid "TCP FIN Flood (rate-limited teardown bursts)"
+msgstr "TCP FIN 洪水（限速断开报文突发）"
+
+msgid "TCP FIN Flood Threshold (1–65535 pkt/s)"
+msgstr "TCP FIN 洪水阈值（1–65535 包/秒）"
+
+msgid "TCP NULL Scan (all TCP flags zero)"
+msgstr "TCP NULL 隐蔽扫描（所有 TCP 标志位为零）"
+
+msgid "TCP SYN Flood (rate-limited half-open bursts)"
+msgstr "TCP SYN 洪水（限速半连接请求突发）"
+
+msgid "TCP SYN Flood Threshold (1–65535 pkt/s)"
+msgstr "TCP SYN 洪水阈值（1–65535 包/秒）"
+
+msgid "TCP SYN+FIN Scan (illegal combined flags)"
+msgstr "TCP SYN+FIN 扫描（非法组合标志位）"
+
+msgid "TCP Xmas Scan (FIN+URG+PSH flags set)"
+msgstr "TCP Xmas 扫描（同时置位 FIN+URG+PSH）"
+
+msgid "Thresholds: ICMP %s · SYN %s · FIN %s (pkt/s)"
+msgstr "阈值：ICMP %s · SYN %s · FIN %s（包/秒）"
+
+msgid "Total Dropped Packets"
+msgstr "累计丢弃包数"
+
+msgid "inet fw4 airoha_qos_dos"
+msgstr "inet fw4 airoha_qos_dos"
+
+msgid "1. Rate Limit / Monitor: Click \"+ Add Device Rate Limit\" to cap a LAN MAC's upload/download speed via kmod-airoha-dpi (/proc/airoha_dpi/host_limits); set 0/0 for unlimited traffic monitoring only."
+msgstr "1. 限速/监控：点击「+ 新增终端限速」可通过 kmod-airoha-dpi（/proc/airoha_dpi/host_limits）限制指定局域网 MAC 的上下行速率（填 0/0 仅监控不限速）。"
+
+msgid "Active Host Limiter Slots"
+msgstr "活跃终端限速槽位"
+
+msgid "Configure per-MAC kmod-airoha-dpi upload/download rate limits or silent packet-drop blackholes (keeps Wi-Fi/LAN link alive, drops all data packets) with optional weekly & overnight schedules."
+msgstr "基于 kmod-airoha-dpi 配置单 MAC 上下行限速或静默丢包黑洞（保持 Wi-Fi/有线连接不断开，静默丢弃全部数据包），支持按星期与跨夜定时。"
+
+msgid "DPI Host Limit active: %d / %d devices"
+msgstr "DPI 终端限速活跃：%d / %d 台设备"
+
+msgid "DPI Host Rate Limit / Monitor"
+msgstr "DPI 终端限速 / 监控"
+
+msgid "Each non-zero upload or download limit uses 1 kmod-airoha-dpi host limiter; 0 (stats only), silent-block rules, and sleeping schedules use 0 limiters."
+msgstr "每项非零上行或下行限速占用 1 个 kmod-airoha-dpi 终端限速槽位；0（仅统计）、静默拉黑及非生效定时规则占用 0 个槽位。"
+
+msgid "Enforced by the kmod-airoha-dpi host limiter (/proc/airoha_dpi/host_limits). Setting 0/0 monitors live speed and cumulative bytes without enforcing a speed cap."
+msgstr "由 kmod-airoha-dpi 终端限速器（/proc/airoha_dpi/host_limits）执行；设为 0/0 时仅统计实时速率与累计字节，不限制网速。"
+
+msgid "No per-device rate-limit or silent-block rules configured yet. Click \"+ Block Device (Silent Drop)\" to blackhole a LAN device, or \"+ Add Device Rate Limit\" for per-MAC bandwidth capping."
+msgstr "尚未配置终端限速或静默拉黑规则。可点击「+ 拉黑终端（静默丢包）」或「+ 新增终端限速」。"
+
+msgid "Removed rate limit for %s."
+msgstr "已移除 %s 的终端限速规则。"
+
+msgid "Silent Drops & Meter Flows"
+msgstr "静默丢包与计速流"
+
+msgid "kmod-airoha-dpi"
+msgstr "kmod-airoha-dpi"
+
+msgid "%d source port(s)"
+msgstr "%d 个源端口"
+
+msgid "1. Mirrors traffic from selected switch ports (lan1–lan4) to a single target monitor port using MT7530 hardware-offloaded tc mirred rules (in_hw)."
+msgstr "1. 使用 MT7530 硬件卸载的 tc mirred（in_hw）规则，将所选交换机端口（lan1–lan4）的流量镜像至单个监控端口。"
+
+msgid "2. MT7530 hardware supports one monitor port at a time. The selected target port is automatically excluded from source ports to prevent loopback storms."
+msgstr "2. MT7530 硬件同时仅支持一个监控端口；所选目标监控端口会自动从源端口列表中排除，避免环路风暴。"
+
+msgid "3. Disable mirroring or click \"Clear Mirror Rules\" after packet capture to avoid consuming monitor port bandwidth."
+msgstr "3. 抓包完成后请关闭镜像或点击「清除镜像规则」，以免持续占用监控端口带宽。"
+
+msgid "Active Hardware Mirror Rules"
+msgstr "当前硬件镜像规则"
+
+msgid "Assigned"
+msgstr "已指定"
+
+msgid "Backend: %s"
+msgstr "后端：%s"
+
+msgid "Clear Mirror Rules"
+msgstr "清除镜像规则"
+
+msgid "Cleared MT7530 hardware mirror rules."
+msgstr "已清除 MT7530 硬件镜像规则。"
+
+msgid "Connect your capture host running Wireshark or tcpdump to this switch port."
+msgstr "请将运行 Wireshark 或 tcpdump 的抓包主机连接至此交换机端口。"
+
+msgid "Egress (TX)"
+msgstr "出向 (TX)"
+
+msgid "Egress (TX) only"
+msgstr "仅出向 (TX)"
+
+msgid "Enable MT7530 Hardware Port Mirroring"
+msgstr "启用 MT7530 硬件端口镜像"
+
+msgid "HW Offload (MT7530)"
+msgstr "硬件卸载 (MT7530)"
+
+msgid "How MT7530 Switch Hardware Port Mirroring Works"
+msgstr "MT7530 交换机硬件端口镜像说明"
+
+msgid "Ingress (RX)"
+msgstr "入向 (RX)"
+
+msgid "Ingress (RX) only"
+msgstr "仅入向 (RX)"
+
+msgid "Ingress + Egress (RX + TX)"
+msgstr "入向 + 出向 (RX + TX)"
+
+msgid "Installs hardware-offloaded tc mirred rules on the MT7530 switch to copy selected LAN port frames to the target monitor port."
+msgstr "在 MT7530 交换机上安装硬件卸载的 tc mirred 规则，将所选 LAN 端口数据帧复制至目标监控端口。"
+
+msgid "MT7530 Hardware Port Mirroring Settings"
+msgstr "MT7530 硬件端口镜像设置"
+
+msgid "MT7530 Switch Hardware Port Mirroring"
+msgstr "MT7530 交换机硬件端口镜像"
+
+msgid "MT7530 supports one monitor port. Packets copied from source ports are transmitted out of this port and it is automatically excluded from sources."
+msgstr "MT7530 仅支持一个监控端口；来自源端口的镜像报文从此端口发出，且该端口会自动从源端口中排除。"
+
+msgid "Mirror Direction"
+msgstr "镜像方向"
+
+msgid "Mirror Session Status"
+msgstr "镜像会话状态"
+
+msgid "Mirror selected MT7530 LAN switch ports (lan1–lan4) to a dedicated monitor port via hardware-offloaded tc mirred rules."
+msgstr "通过硬件卸载的 tc mirred 规则将所选 MT7530 LAN 端口（lan1–lan4）镜像至指定监控端口。"
+
+msgid "No active MT7530 tc mirred rules installed."
+msgstr "当前未安装任何 MT7530 tc mirred 镜像规则。"
+
+msgid "None"
+msgstr "无"
+
+msgid "Offload"
+msgstr "卸载状态"
+
+msgid "Select one or more LAN switch ports to mirror. The target monitor port is automatically excluded from sources."
+msgstr "选择一个或多个需要镜像的 LAN 交换机端口；目标监控端口会自动从源端口中排除。"
+
+msgid "SW Path"
+msgstr "软件路径"
+
+msgid "Source Port"
+msgstr "源端口"
+
+msgid "Source Ports to Mirror"
+msgstr "待镜像源端口"
+
+msgid "Target Monitor Port"
+msgstr "目标监控端口"
+
+msgid "Target Port"
+msgstr "目标端口"
+
+msgid "%d / %d on · %s"
+msgstr "%d / %d 已开启 · %s"
+
+msgid "%s / %s"
+msgstr "%s / %s"
+
+msgid "%s entries"
+msgstr "%s 条表项"
+
+msgid "1. Displays live read-only telemetry from Airoha AN7581 PPE1/PPE2 flow tables (%s SRAM / %s DRAM entries), fw4 flowtable flags, and SRCMAC offload entries."
+msgstr "1. 实时展示 Airoha AN7581 PPE1/PPE2 流表（%s SRAM / %s DRAM 表项）、fw4 流表开关与 SRCMAC 卸载表项。"
+
+msgid "10G / 2.5G PCS Link & FE / QDMA Waterline"
+msgstr "10G / 2.5G PCS 链路与 FE / QDMA 水位"
+
+msgid "2. NIC offload flags reflect live ethtool -k state directly from the Ethernet driver rather than synthetic configuration switches."
+msgstr "2. 网卡卸载特性直接读取以太网驱动的实时 ethtool -k 状态，不提供无效的模拟开关。"
+
+msgid "3. PCS link telemetry, FE/QDMA descriptor pools, and RX IRQ/RPS/RFS affinity report actual hardware state for diagnosing throughput and packet drops."
+msgstr "3. PCS 链路遥测、FE/QDMA 描述符池与 RX IRQ/RPS/RFS 亲和性均来自真实硬件状态，用于诊断吞吐与丢包。"
+
+msgid "AN7581 Hardware Offload Telemetry Overview"
+msgstr "AN7581 硬件卸载遥测概览"
+
+msgid "Device"
+msgstr "接口"
+
+msgid "Digital Resets"
+msgstr "数字复位次数"
+
+msgid "Down"
+msgstr "断开"
+
+msgid "FE telemetry unavailable"
+msgstr "FE 遥测不可用"
+
+msgid "Feature"
+msgstr "特性名称"
+
+msgid "Firewall"
+msgstr "防火墙"
+
+msgid "GDMA2 RX OK / Drop"
+msgstr "GDMA2 接收正常 / 丢包"
+
+msgid "Generic Receive Offload"
+msgstr "通用接收聚合 (GRO)"
+
+msgid "Generic Segmentation Offload"
+msgstr "通用分段卸载 (GSO)"
+
+msgid "Hardware Pipeline"
+msgstr "硬件流水线"
+
+msgid "IPTV"
+msgstr "IPTV"
+
+msgid "IQ p2 / total: %s / %s"
+msgstr "IQ p2 / 总计：%s / %s"
+
+msgid "IRQ Affinity: %s · Global RFS Flow Entries: %s"
+msgstr "IRQ 亲和性：%s · 全局 RFS 流表项：%s"
+
+msgid "Key"
+msgstr "键值"
+
+msgid "Link"
+msgstr "链路"
+
+msgid "Live Airoha AN7581 PPE1/PPE2 flow table, ethtool NIC offload features, 10G/2.5G PCS link, FE/QDMA descriptor waterline, and RX IRQ steering telemetry."
+msgstr "实时查看 Airoha AN7581 PPE1/PPE2 流表、ethtool 网卡卸载特性、10G/2.5G PCS 链路、FE/QDMA 描述符水位与 RX IRQ 亲和性遥测。"
+
+msgid "Live NIC Offload Features (ethtool -k)"
+msgstr "实时网卡卸载特性 (ethtool -k)"
+
+msgid "No PCS ports reported."
+msgstr "未检测到 PCS 端口数据。"
+
+msgid "No RX steering interfaces reported."
+msgstr "未检测到 RX 分流接口数据。"
+
+msgid "PCS Port"
+msgstr "PCS 端口"
+
+msgid "PCS link telemetry is not available on this kernel."
+msgstr "当前内核未提供 PCS 链路遥测数据。"
+
+msgid "PPE1 / PPE2 Active"
+msgstr "PPE1 / PPE2 运行中"
+
+msgid "PPE1: %s · PPE2: %s · SRAM %s / %s · DRAM %s / %s"
+msgstr "PPE1：%s · PPE2：%s · SRAM %s / %s · DRAM %s / %s"
+
+msgid "PPE2 Hardware Flow Table & fw4 Offload"
+msgstr "PPE2 硬件流表与 fw4 卸载"
+
+msgid "QDMA0 Free Descriptors"
+msgstr "QDMA0 空闲描述符"
+
+msgid "QDMA1 Free Descriptors"
+msgstr "QDMA1 空闲描述符"
+
+msgid "RFS %s"
+msgstr "RFS %s"
+
+msgid "RFS Off"
+msgstr "RFS 关闭"
+
+msgid "RPS CPUs Mask"
+msgstr "RPS CPU 掩码"
+
+msgid "RPS Flow Count"
+msgstr "RPS 流表数"
+
+msgid "RX Checksum Offload"
+msgstr "接收校验和卸载 (RX CSUM)"
+
+msgid "RX IRQ Affinity & RPS / RFS Steering"
+msgstr "RX IRQ 亲和性与 RPS / RFS 分流"
+
+msgid "Rate Adaptation"
+msgstr "速率适配"
+
+msgid "Scatter-Gather"
+msgstr "分散聚集 (SG)"
+
+msgid "Speed"
+msgstr "速率"
+
+msgid "TCP Segmentation Offload (IPv4)"
+msgstr "IPv4 TCP 分段卸载 (TSO)"
+
+msgid "TCP Segmentation Offload (IPv6)"
+msgstr "IPv6 TCP 分段卸载 (TSO6)"
+
+msgid "TX Checksum Offload"
+msgstr "发送校验和卸载 (TX CSUM)"
+
+msgid "Telemetry Live"
+msgstr "遥测在线"
+
+msgid "Up"
+msgstr "已连接"
+
+msgid "VPN & Crypto"
+msgstr "VPN 与硬件加密"
+
+msgid "fw4 ft: %s · bridge fb: %s · FullCone: %s · Unbind age: %s · SRCMAC: %s"
+msgstr "fw4 ft：%s · bridge fb：%s · FullCone：%s · 解绑老化：%s · SRCMAC：%s"
+
+msgid "Detects BitTorrent/DHT/uTP, WebRTC DataChannel P2P (exempts SRTP voice/video), and multi-peer bulk UDP P2P swarms, demoting them to the BT/P2P queue and Group #25 cap."
+msgstr "识别 BitTorrent/DHT/uTP、WebRTC DataChannel P2P（豁免 SRTP 语音视频）及多节点大流量 UDP P2P，降级至 BT/P2P 队列并套用分组 #25 限速。"
+
+msgid "Group Meter Traffic"
+msgstr "分组流量统计"
+
+msgid "kmod-airoha-dpi group meter bytes (↑ %s / ↓ %s)"
+msgstr "kmod-airoha-dpi 分组统计字节（↑ %s / ↓ %s）"
+
+msgid "%d / 64"
+msgstr "%d / 64"
+
+msgid "%d shapers · %d rules"
+msgstr "%d 个整形器 · %d 条规则"
+
+msgid "%d slots"
+msgstr "%d 个槽位"
+
+msgid "%d visible"
+msgstr "%d 条可见"
+
+msgid "1. Monitors the Airoha AN7581 forwarding pipeline directly: PPE2 SRAM/DRAM flow capacity, QDMA 8-queue packet counters, and active per-channel hardware shapers."
+msgstr "1. 直接监控 Airoha AN7581 转发流水线：PPE2 SRAM/DRAM 流表容量、QDMA 8 队列包计数及活跃通道硬件整形器。"
+
+msgid "2. Descriptor pool health reports live free descriptors on QDMA0 and QDMA1 (out of 16,384) along with FE input queue counts and GDMA2 RX drops."
+msgstr "2. 描述符池健康度展示 QDMA0 与 QDMA1 的实时空闲描述符（各 16,384 个），以及 FE 输入队列计数与 GDMA2 接收丢包。"
+
+msgid "3. IFC slots 0–7 reserve the control-plane VIP cage; user slots hold host/DPI classification entries with per-slot packet and byte counters."
+msgstr "3. IFC 槽位 0–7 预留给控制面 VIP 通道；用户槽位保存终端/DPI 分类规则及其包/字节计数。"
+
+msgid "AN7581 Hardware Pipeline & QDMA / IFC Telemetry"
+msgstr "AN7581 硬件流水线与 QDMA / IFC 遥测"
+
+msgid "Active queue preset: %s"
+msgstr "当前队列预设：%s"
+
+msgid "Bytes"
+msgstr "字节数"
+
+msgid "Channel"
+msgstr "通道"
+
+msgid "Configured Hardware Shapers (%d)"
+msgstr "已配置的硬件整形器（%d）"
+
+msgid "FE / QDMA Descriptor Pool & Buffer Health"
+msgstr "FE / QDMA 描述符池与缓冲健康度"
+
+msgid "Free"
+msgstr "空闲"
+
+msgid "GDMA2 RX Drop"
+msgstr "GDMA2 接收丢包"
+
+msgid "GDMA2 RX OK"
+msgstr "GDMA2 接收正常"
+
+msgid "HW Forwarded Packets"
+msgstr "硬件转发包数"
+
+msgid "Hardware Acceleration & Offload"
+msgstr "硬件加速与卸载"
+
+msgid "Hardware Pipeline & QDMA / IFC Telemetry"
+msgstr "硬件流水线与 QDMA / IFC 遥测"
+
+msgid "Healthy"
+msgstr "健康"
+
+msgid "IFC 64-Slot Control-Plane VIP Cage & User Rules"
+msgstr "IFC 64 槽位控制面 VIP 与用户规则"
+
+msgid "IFC 64-slot telemetry is not exposed by the current kernel."
+msgstr "当前内核未提供 IFC 64 槽位遥测数据。"
+
+msgid "IFC Active Slots"
+msgstr "IFC 活跃槽位"
+
+msgid "Live Cockpit"
+msgstr "实时驾驶舱"
+
+msgid "Live telemetry for Airoha AN7581 PPE2 entries, QDMA 8-queue hardware counters, descriptor pools, and the 64-slot IFC VIP cage."
+msgstr "实时查看 Airoha AN7581 PPE2 表项、QDMA 8 队列硬件计数、描述符池与 64 槽位 IFC VIP 控制面状态。"
+
+msgid "Low Pool"
+msgstr "余量偏低"
+
+msgid "MT7530 Hardware Port Mirroring"
+msgstr "MT7530 硬件端口镜像"
+
+msgid "Metric"
+msgstr "指标"
+
+msgid "No QDMA queue counters reported."
+msgstr "未检测到 QDMA 队列计数数据。"
+
+msgid "No active IFC slots match the current filter."
+msgstr "当前筛选条件下无活跃 IFC 槽位。"
+
+msgid "No per-channel hardware shapers configured."
+msgstr "当前未配置每通道硬件整形器。"
+
+msgid "Nominal"
+msgstr "正常"
+
+msgid "Notes"
+msgstr "说明"
+
+msgid "OMCI GEM On"
+msgstr "OMCI GEM 已启用"
+
+msgid "Out of %s TX/RX descriptors"
+msgstr "总计 %s 个收发描述符"
+
+msgid "PPE2 Active Entries"
+msgstr "PPE2 活跃表项"
+
+msgid "Port 2 Input Queue Count"
+msgstr "端口 2 输入队列计数"
+
+msgid "Port 8-VoQ Shaping & Autorate"
+msgstr "端口 8-VoQ 整形与自适应限速"
+
+msgid "Port Shaping & 8-VoQ"
+msgstr "端口整形与 8-VoQ"
+
+msgid "QDMA 8-Queue Hardware Status"
+msgstr "QDMA 8 队列硬件状态"
+
+msgid "QDMA Free Descriptors"
+msgstr "QDMA 空闲描述符"
+
+msgid "QDMA Shapers & DPI Rules"
+msgstr "QDMA 整形器与 DPI 规则"
+
+msgid "QDMA queue telemetry is not exposed by the current kernel."
+msgstr "当前内核未提供 QDMA 队列遥测数据。"
+
+msgid "QDMA0 / QDMA1 free out of %s descriptors each."
+msgstr "QDMA0 / QDMA1 空闲描述符（各总计 %s 个）。"
+
+msgid "Rate Cap"
+msgstr "限速值"
+
+msgid "Related Hardware & Security Views"
+msgstr "相关硬件与安全视图"
+
+msgid "Role"
+msgstr "角色"
+
+msgid "SRAM %s / %s · DRAM %s / %s"
+msgstr "SRAM %s / %s · DRAM %s / %s"
+
+msgid "Show All 64 Slots"
+msgstr "显示全部 64 个槽位"
+
+msgid "Show VIP & Active Only"
+msgstr "仅显示 VIP 与活跃槽位"
+
+msgid "Standard"
+msgstr "标准模式"
+
+msgid "Total FE Input Queue Count"
+msgstr "FE 总输入队列计数"
+
+msgid "User"
+msgstr "用户"
+
+msgid "VIP %d · FE VIP %d · User %d · Hosts %d / %d"
+msgstr "VIP %d · FE VIP %d · 用户 %d · 终端 %d / %d"
+
+msgid "Value"
+msgstr "数值"
+
+msgid "1. Airoha EIP-93 (1fb70000.crypto) accelerates kernel skcipher algorithms (cbc/ctr/ecb(aes) at priority 1500) with automatic ARMv8 NEON-BS / CE fallback."
+msgstr "1. Airoha EIP-93（1fb70000.crypto）以优先级 1500 加速内核 skcipher 算法（cbc/ctr/ecb(aes)），并自动回退至 ARMv8 NEON-BS / CE。"
+
+msgid "2. Monitor live KAT status, encrypt/decrypt operation counters, timeouts, and /proc/crypto priority selection without synthetic offload switches."
+msgstr "2. 实时监控 KAT 自检状态、加解密操作计数、超时次数与 /proc/crypto 优先级，不提供无效的模拟卸载开关。"
+
+msgid "3. Manage WireGuard, IPsec, L2TP, or PPTP interfaces under Network → Interfaces; tunnel kernel modules and userspace daemons are verified below."
+msgstr "3. 请在「网络 → 接口」管理 WireGuard、IPsec、L2TP 或 PPTP 接口；下方实时检测隧道内核模块与用户态守护进程。"
+
+msgid "AN7581 EIP-93 Hardware Crypto Engine & VPN Stack"
+msgstr "AN7581 EIP-93 硬件加解密引擎与 VPN 栈"
+
+msgid "ARMv8 NEON-BS / CE"
+msgstr "ARMv8 NEON-BS / CE"
+
+msgid "Active VPN Interfaces"
+msgstr "活跃 VPN 接口"
+
+msgid "Airoha EIP-93 Crypto Engine (1fb70000.crypto)"
+msgstr "Airoha EIP-93 加解密引擎 (1fb70000.crypto)"
+
+msgid "Check Status"
+msgstr "请检查状态"
+
+msgid "Configured VPN Interfaces"
+msgstr "已配置的 VPN 接口"
+
+msgid "EIP-93 HW Engine"
+msgstr "EIP-93 硬件引擎"
+
+msgid "Enc %s · Dec %s"
+msgstr "加密 %s · 解密 %s"
+
+msgid "HW Active"
+msgstr "硬件运行中"
+
+msgid "Hardware skcipher Priority Table (/proc/crypto)"
+msgstr "硬件 skcipher 优先级表 (/proc/crypto)"
+
+msgid "Installed (standby)"
+msgstr "已安装（待机）"
+
+msgid "KAT Pass · Ready"
+msgstr "KAT 通过 · 就绪"
+
+msgid "KAT: %s · %s · Timeouts: %s"
+msgstr "KAT：%s · %s · 超时：%s"
+
+msgid "Kernel Modules & Userspace Daemons"
+msgstr "内核模块与用户态守护进程"
+
+msgid "Live telemetry for Airoha EIP-93 (1fb70000.crypto) hardware ciphers, VPN kernel modules, userspace daemons, and active tunnel interfaces."
+msgstr "实时查看 Airoha EIP-93（1fb70000.crypto）硬件算法、VPN 内核模块、用户态守护进程与活跃隧道接口。"
+
+msgid "Manage tunnels in"
+msgstr "隧道管理入口："
+
+msgid "Modules %d / %d · Tools %d / %d"
+msgstr "模块 %d / %d · 工具 %d / %d"
+
+msgid "No L2TP or PPTP interfaces configured in /etc/config/network yet."
+msgstr "尚未在 /etc/config/network 中配置 L2TP 或 PPTP 接口。"
+
+msgid "None configured"
+msgstr "未配置"
+
+msgid "SG %s · Bounce %s"
+msgstr "SG %s · 缓冲拷贝 %s"
+
+msgid "Unable to read module and daemon status."
+msgstr "无法读取模块与守护进程状态。"
+
+msgid "Userspace Daemon / Tool"
+msgstr "用户态守护进程 / 工具"
+
+msgid "VPN Kernel Modules & Userspace Daemons"
+msgstr "VPN 内核模块与用户态守护进程"
+
+msgid "VPN Stack & EIP-93 Hardware Crypto Engine"
+msgstr "VPN 栈与 EIP-93 硬件加解密引擎"
+
+msgid "pass"
+msgstr "通过"
+
+msgid "xl2tpd: %s"
+msgstr "xl2tpd：%s"
+
+msgid "Hardware Pipeline (QDMA/IFC)"
+msgstr "硬件管线 (QDMA/IFC)"
+
+msgid "VPN & EIP-93 Crypto"
+msgstr "VPN 与 EIP-93 硬件加密"
+
+msgid "DoS & Flood Protection"
+msgstr "DoS 与洪泛防护"
+
+msgid "Port Traffic Mirroring"
+msgstr "端口流量镜像"
+
+msgid "Network Behavior Audit"
+msgstr "网络行为审计"
+
+msgid "Smart Hardware SQM"
+msgstr "智能硬件流控"
+
+msgid "%d PPE flows"
+msgstr "%d 条 PPE 流"
+
+msgid "%d PPE2 · %d DPI"
+msgstr "%d 条 PPE2 · %d 条 DPI"
+
+msgid "%d bidirectional slots"
+msgstr "%d 个双向槽位"
+
+msgid "2. Silent Packet Blackhole: Click \"+ Block Device (Silent Drop)\" to keep the device connected to Wi-Fi/LAN (ARP/DHCP/ND intact, zero TCP RST or ICMP Reject) while silently dropping 100% of its bidirectional traffic (including transparent proxy and active offloaded flows)."
+msgstr "2. 静默全量丢包拉黑：点击「+ 拉黑设备（静默丢包）」可保持设备 Wi-Fi/网线连接（保留 ARP/DHCP/ND，零 TCP RST / ICMP 拒绝包），同时双向静默丢弃其 100% 业务包（覆盖透明代理与既有硬件卸载流）。"
+
+msgid "Active Host Limit Slots"
+msgstr "终端限速槽位"
+
+msgid "Airoha AN7581 Smart QoS · First-Packet L7 DPI + PPE2 / QDMA Offload"
+msgstr "Airoha AN7581 智能流控 · 首包七层 DPI + PPE2 / QDMA 卸载"
+
+msgid "App/domain rate limit updated live in kmod-airoha-dpi (<5 ms, zero disconnection)."
+msgstr "应用/域名限速已在 kmod-airoha-dpi 中实时更新（<5 ms，零断流）。"
+
+msgid "DPI Limiter Ready"
+msgstr "DPI 限速就绪"
+
+msgid "DPI classified: %d / %d tracked flows · Works even when QoS shaping is paused."
+msgstr "DPI 已识别：%d / %d 条跟踪流 · 即使暂停 QoS 整形仍继续统计。"
+
+msgid "DPI host limiter: %d / %d devices"
+msgstr "DPI 终端限速：%d / %d 台设备"
+
+msgid "Each rate-limited LAN device occupies 1 bidirectional kmod-airoha-dpi slot (UL + DL combined). Monitor-only (0/0), silent blacklist, and inactive scheduled rules occupy 0 slots."
+msgstr "每台启用限速的局域网设备占用 1 个双向 kmod-airoha-dpi 槽位（上行 + 下行合并）。仅监控（0/0）、静默黑名单及未到时段规则占用 0 个槽位。"
+
+msgid "Enable Network Behavior Audit"
+msgstr "启用网络行为审计"
+
+msgid "Gates fw4 flow add @ft on upper ct->mark bit 0x80000000 so TLS ClientHello & initial L7 handshakes finish before ASIC offload. Preserves lower 24 bits for policy routing and Multi-WAN marks."
+msgstr "在 fw4 forward 链的 flow add @ft 上挂载 ct->mark 高位 0x80000000 门控，确保 TLS ClientHello 与首包特征检出后再进入芯片卸载，完整保留低 24 位供策略路由与多线标记使用。"
+
+msgid "Keeps the device associated on Wi-Fi/Ethernet with its DHCP lease intact and never sends TCP RST or ICMP Reject. All upload and download data packets (IPv4/IPv6, DNS, transparent proxy, and existing hardware-offloaded flows) are silently dropped in both directions without consuming host rate-limiter slots. Caution: do not block your own management device."
+msgstr "保持设备 Wi-Fi/有线连接与 DHCP 租约不断开，且不发送 TCP RST 或 ICMP 拒绝报文；双向静默丢弃全部数据包（IPv4/IPv6、DNS、透明代理与既有卸载流），不占用终端限速槽位。请勿拉黑当前管理设备。"
+
+msgid "Limited"
+msgstr "限速"
+
+msgid "Meter engine: kmod-airoha-dpi (/proc/airoha_dpi/group_stats) · %d active rate-limited group(s)"
+msgstr "计量引擎：kmod-airoha-dpi (/proc/airoha_dpi/group_stats) · %d 个生效限速组"
+
+msgid "Meter rate drops: %d pkts · DPI blocked: %d pkts (%s) · PPE2 flows: %d · Tracked DPI flows: %d"
+msgstr "令牌桶限速丢包：%d 包 · DPI 拦截：%d 包（%s）· PPE2 流：%d · 跟踪 DPI 流：%d"
+
+msgid "Open Network Behavior Audit ↗"
+msgstr "打开网络行为审计 ↗"
+
+msgid "PPE2 & Tracked DPI Flows"
+msgstr "PPE2 与 DPI 跟踪流"
+
+msgid "PPE2 offloaded flows: %d · DPI rate-limited devices: %d (bypass PPE2 cleanly for IPv4/IPv6)"
+msgstr "PPE2 卸载流：%d · DPI 限速设备：%d（IPv4/IPv6 干净旁路 PPE2）"
+
+msgid "SRAM %s / DRAM %s · DPI %d/%d · Host limits %d/%d"
+msgstr "SRAM %s / DRAM %s · DPI %d/%d · 终端限速 %d/%d"
+
+msgid "Scenario \"%s\" applied to DPI, nftables, and 8-VoQ QDMA/ETS scheduler."
+msgstr "场景预设“%s”已下发至 DPI、nftables 及 8 队列 QDMA/ETS 调度器。"
+
+msgid "Silent Drops & PPE2 Flows"
+msgstr "静默丢包与 PPE2 流"
+
+msgid "Slot #%d · UL %s / DL %s"
+msgstr "槽位 #%d · 上行 %s / 下行 %s"
+
+msgid "Uses 14 custom app-limit pools (Groups #11–#24) in kmod-airoha-dpi (UL + DL per pool). Block rules, categories, and BT/Elephant do not consume these 14 slots."
+msgstr "使用 kmod-airoha-dpi 中的 14 个自定义应用限速池（组 #11–#24，每池含上行与下行）。阻断规则、分类与 BT/大象流不占用这 14 个槽位。"
+
+msgid "kmod-airoha-dpi meter"
+msgstr "kmod-airoha-dpi 令牌桶"
+
+msgid "Capacity: %s SRAM + %s DRAM (%s total)"
+msgstr "容量：%s SRAM + %s DRAM（共 %s 条）"
+
+msgid "VIP %d / %d · User %d / %d · FE VIP %d"
+msgstr "VIP %d / %d · 用户 %d / %d · FE VIP %d"
+
+msgid "Active Channels Only"
+msgstr "仅显示活跃通道"
+
+msgid "Show All %d Channels"
+msgstr "展开全部 %d 个通道"
+
+msgid "%d / %d active"
+msgstr "%d / %d 激活"
+
+msgid "Active / Pkts"
+msgstr "激活 / 包数"
+
+msgid "Showing %d of %d channels. Hardware forwarded packet counters cover CH0–CH2 (24 QDMA DBG_CNTR slots); CH3–CH31 report active/idle queue state."
+msgstr "当前显示 %d / %d 个通道。硬件转发包计数覆盖 CH0–CH2（24 个 QDMA DBG_CNTR 槽位）；CH3–CH31 展示队列激活/空闲状态。"
+
+msgid "Assigned · Online"
+msgstr "已分配 · 在线"
+
+msgid "Assigned · Standby"
+msgstr "已分配 · 待机"
+
+msgid "Not Assigned"
+msgstr "未分配核心"
+
+msgid "No hart assigned to %s."
+msgstr "尚未为 %s 分配协处理器核心。"
+
+msgid "No matching OpenNPU role assigned."
+msgstr "尚未分配匹配的 OpenNPU 角色。"
+
+msgid "OpenNPU %s · %d / %d harts assigned (%d online)"
+msgstr "OpenNPU %s · 已分配 %d / %d 核心（%d 在线）"
+
+msgid "Configure OpenNPU ↗"
+msgstr "前往 OpenNPU 配置 ↗"
+
+msgid "OpenNPU SQM"
+msgstr "OpenNPU SQM"
+
+msgid "OpenNPU DPI"
+msgstr "OpenNPU DPI"
+
+msgid "OpenNPU Coprocessor Offload Summary"
+msgstr "OpenNPU 协处理器卸载总览"
+
+msgid "Tunnel Encap"
+msgstr "隧道封装"
+
+msgid "Tunnel Decap"
+msgstr "隧道解封"
+
+msgid "SQM Uplink"
+msgstr "上行 SQM (WAN)"
+
+msgid "SQM Downlink"
+msgstr "下行 SQM (LAN)"
+
+msgid "DPI & Audit"
+msgstr "L7 DPI 与审计聚合"
+
+msgid "WAN Not in Flowtable"
+msgstr "WAN 未加入流表"
+
+msgid "Active WAN device %s is missing from fw4 flowtable ft — check firewall wan zone assignment."
+msgstr "当前活跃 WAN 设备 %s 未包含在 fw4 flowtable ft 中 — 请检查防火墙 wan 区域绑定。"
+
+msgid "QDMA HW Accounting"
+msgstr "QDMA 硬件计量"
+
+msgid "DPI Meter (Pre-Offload)"
+msgstr "DPI 计量（卸载前）"
+
+msgid "0% Steady CPU · 31 QDMA Groups"
+msgstr "稳态 0% CPU · 31 个 QDMA 分组"
+
+msgid "SW DPI Meter (Pre-Offload Only)"
+msgstr "软件 DPI 计量（仅卸载前）"
+
+msgid "Tracks full wire-speed upload & download bytes via AN7581 QDMA0/QDMA1 64-bit hardware accounting (ACNT_G0) merged with first-packet DPI across 31 bidirectional category/app buckets (groups 1..31), at 0% steady-state CPU."
+msgstr "通过 AN7581 QDMA0/QDMA1 64 位硬件统计（ACNT_G0）与首包 DPI 融合，在稳态 0% CPU 下按 31 个双向分类/应用分组（1..31）追踪线速上下行全量字节。"
+
+msgid "Meter engine: AN7581 QDMA 64-bit HW ACNT_G0 + kmod-airoha-dpi · %d active rate-limited group(s)"
+msgstr "计量引擎：AN7581 QDMA 64 位硬件 ACNT_G0 + kmod-airoha-dpi · %d 个生效限速组"
+
+msgid "QDMA HW"
+msgstr "QDMA 硬件"
+
+msgid "Aggregates recent accessed apps and domains per LAN client MAC/IP, paired with automatic 63-device AN7581 QDMA 64-bit hardware ACNT_G2 byte counters (falling back to host limiter counters when HW accounting is unavailable). Names resolve automatically via custom alias → DHCP hostname → domain fingerprint → MAC vendor, and can be renamed with one click."
+msgstr "按局域网终端 MAC/IP 汇总近期访问的应用与域名，自动联动 63 台设备的 AN7581 QDMA 64 位硬件 ACNT_G2 字节计数（硬件统计不可用时回退至终端限速计数）。设备名按自定义别名 → DHCP 主机名 → 域名指纹 → MAC 厂商自动解析，支持一键重命名。"
+
+msgid "32 KiB Multi-GDM Hardware LRO & Live Egress Rates"
+msgstr "32 KiB 多 GDM 硬件 LRO 与实时出口速率"
+
+msgid "HW LRO Active"
+msgstr "硬件 LRO 已激活"
+
+msgid "QDMA"
+msgstr "QDMA"
+
+msgid "Agg Size / Num"
+msgstr "聚合大小 / 段数"
+
+msgid "Coalesced / Avg Segs"
+msgstr "已聚合包 / 平均段数"
+
+msgid "Control"
+msgstr "控制"
+
+msgid "Disable Force"
+msgstr "关闭强制"
+
+msgid "Force 32K On"
+msgstr "强制开启 32K"
+
+msgid "32K Preset"
+msgstr "32K 预设"
+
+msgid "QDMA0 (LAN)"
+msgstr "QDMA0（LAN）"
+
+msgid "QDMA1 (WAN)"
+msgstr "QDMA1（WAN）"
+
+msgid "%s B / %d segs"
+msgstr "%s B / %d 段"
+
+msgid "%s pkts · %s avg"
+msgstr "%s 包 · 均 %s 段"
+
+msgid "Hardware LRO debugfs (/sys/kernel/debug/ppe/lro) unavailable."
+msgstr "硬件 LRO debugfs（/sys/kernel/debug/ppe/lro）不可用。"
+
+msgid "Reset LRO Counters"
+msgstr "清零 LRO 计数"
+
+msgid "Active HW Egress Meters: %s"
+msgstr "活跃硬件出口速率计：%s"
+
+msgid "Hardware egress rate meters idle"
+msgstr "硬件出口速率计空闲"
+
+msgid "QDMA Hardware Packet-Aging AQM & TCP Congestion (BBR)"
+msgstr "QDMA 硬件包老化 AQM 与 TCP 拥塞控制（BBR）"
+
+msgid "Aging AQM On"
+msgstr "老化 AQM 已开启"
+
+msgid "WRED Only"
+msgstr "仅 WRED 生效"
+
+msgid "WRED"
+msgstr "WRED"
+
+msgid "Aging AQM"
+msgstr "老化 AQM"
+
+msgid "Threshold / Drops"
+msgstr "超时阈值 / 丢包"
+
+msgid "Quick Policy"
+msgstr "快捷策略"
+
+msgid "%d ms · %s drops"
+msgstr "%d ms · %s 丢包"
+
+msgid "QDMA hardware AQM node unavailable."
+msgstr "QDMA 硬件 AQM 接口不可用。"
+
+msgid "TCP Congestion Control:"
+msgstr "TCP 拥塞控制："
+
+msgid "Default qdisc: %s"
+msgstr "默认队列规则：%s"
+
+msgid "3. Hardware LRO, QDMA packet-aging AQM, WRED, and TCP BBR controls talk directly to the AN7581 kernel dataplane without CPU qdisc overhead."
+msgstr "3. 硬件 LRO、QDMA 包老化 AQM、WRED 与 TCP BBR 直接下发至 AN7581 内核数据面，无需额外软件 qdisc CPU 开销。"
+
+msgid "Live Airoha AN7581 PPE1/PPE2 flow table, ethtool NIC offload features, 32 KiB HW LRO, QDMA aging AQM, BBR, 10G/2.5G PCS link, and RX IRQ steering."
+msgstr "实时展示 Airoha AN7581 PPE1/PPE2 流表、NIC 卸载特性、32 KiB 硬件 LRO、QDMA 包老化 AQM、BBR、10G/2.5G PCS 链路及 RX 中断亲和。"
+
+msgid "Operation failed"
+msgstr "操作失败"
+
+msgid "RPC failed"
+msgstr "RPC 调用失败"
+
+msgid "Smart SQM & Security"
+msgstr "智能流控与安全"
+
+msgid "Hardware Acceleration"
+msgstr "硬件加速引擎"
+
+msgid "Forwarding Offload"
+msgstr "转发卸载"
+
+msgid "Crypto, VPN & TRNG"
+msgstr "加解密、VPN 与熵源"
+
+msgid "Crypto, VPN & Hardware TRNG"
+msgstr "加解密、VPN 与硬件熵源"
+
+msgid "Live telemetry for Airoha EIP-93 (1fb70000.crypto), kTLS in-place RX, 4x NEON GHASH, Hardware TRNG (1faa1000.rng), and active VPN tunnel interfaces."
+msgstr "Airoha EIP-93 (1fb70000.crypto)、kTLS 原地接收、4x NEON GHASH、硬件真随机数源 (1faa1000.rng) 与 VPN 隧道接口实时状态。"
+
+msgid "Kernel TLS (kTLS) & Hardware TRNG"
+msgstr "内核 TLS (kTLS) 与硬件真随机数源"
+
+msgid "No HW TRNG"
+msgstr "未检测到硬件熵源"
+
+msgid "kTLS: %s · GHASH: %s · TRNG IRQs: %s"
+msgstr "kTLS: %s · GHASH: %s · 熵源中断: %s"
+
+msgid "4x ARMv8 NEON"
+msgstr "4 路 ARMv8 NEON"
+
+msgid "QDMA0 DRAM (mode 0)"
+msgstr "QDMA0 DDR 缓冲（模式 0）"
+
+msgid "QDMA0 SRAM FastPath (mode 1)"
+msgstr "QDMA0 SRAM 快路径（模式 1）"
+
+msgid "Direct PSE→GDMA L2 (mode 2)"
+msgstr "PSE 直通 GDMA 二层（模式 2）"
+
+msgid "Direct PSE→GDMA All (mode 3)"
+msgstr "PSE 直通 GDMA 全部（模式 3）"

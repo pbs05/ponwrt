@@ -1,0 +1,110 @@
+#!/usr/bin/ucode
+// SPDX-License-Identifier: GPL-2.0-only
+'use strict';
+
+import { access, lsdir, mkdir, open, readfile, stat, unlink } from 'fs';
+import { cursor } from 'uci';
+import * as qos from 'airoha.qos';
+
+function log_msg(msg) {
+	system(['logger', '-t', 'airoha-audit', '' + msg]);
+}
+
+function pad2(n) {
+	return n < 10 ? ('0' + n) : ('' + n);
+}
+
+function today_str() {
+	let t = localtime();
+	return `${t.year}-${pad2(t.mon)}-${pad2(t.mday)}`;
+}
+
+function prune_old_logs(dir, retain_days) {
+	let days = retain_days > 0 ? retain_days : 7;
+	let cutoff = time() - (days * 86400);
+	let entries = lsdir(dir) || [];
+	for (let name in entries) {
+		if (!match(name, /^audit-[0-9]{4}-[0-9]{2}-[0-9]{2}\.jsonl$/))
+			continue;
+		let full = dir + '/' + name;
+		let st = stat(full);
+		if (st && st.mtime < cutoff)
+			unlink(full);
+	}
+}
+
+let ctx = cursor();
+let asec = ctx.get_all('airoha_qos', 'audit') || {};
+if (!qos.is_truthy(asec.enabled ?? '1'))
+	exit(0);
+
+let mode = asec.storage_mode || 'auto';
+let retain_days = qos.parse_uint(asec.retain_days ?? '7', 1, 90) ?? 7;
+let usb_info = qos.discover_usb_storage();
+let base_mount = null;
+
+if ((mode == 'usb' || mode == 'auto') && (mode == 'auto' || usb_info.has_usb_host)) {
+	let want = trim('' + (asec.usb_path ?? ''));
+	for (let m in usb_info.mounts) {
+		if (want != '' && m.path == want) {
+			base_mount = m.path;
+			break;
+		}
+	}
+	if (!base_mount && want == '' && length(usb_info.mounts) > 0)
+		base_mount = usb_info.mounts[0].path;
+}
+
+if (!base_mount || !access(base_mount, 'w')) {
+	/* No writable USB storage present: stay in RAM-only mode (zero flash wear). */
+	exit(0);
+}
+
+let log_dir = base_mount + '/airoha-audit';
+if (!access(log_dir, 'd'))
+	mkdir(log_dir, 0755);
+if (!access(log_dir, 'w')) {
+	log_msg('USB audit directory not writable: ' + log_dir);
+	exit(1);
+}
+
+log_msg(`USB audit persistence active -> ${log_dir} (retain ${retain_days}d)`);
+
+let last_seq = 0;
+let last_prune_day = '';
+
+while (true) {
+	if (!access(log_dir, 'w')) {
+		log_msg('USB storage unplugged or read-only, exiting logger safely');
+		exit(0);
+	}
+
+	let raw = readfile(qos.dpi_proc_file('audit_log'));
+	if (raw != null && raw != '') {
+		let evs = qos.parse_audit_log(raw, 4096);
+		let fresh = [];
+		for (let i = length(evs) - 1; i >= 0; i--) {
+			if (evs[i].seq > last_seq)
+				push(fresh, evs[i]);
+		}
+		if (length(fresh) > 0) {
+			let day = today_str();
+			let fpath = `${log_dir}/audit-${day}.jsonl`;
+			let fd = open(fpath, 'a');
+			if (fd) {
+				for (let e in fresh) {
+					fd.write(sprintf('%J\n', e));
+					if (e.seq > last_seq)
+						last_seq = e.seq;
+				}
+				fd.close();
+			}
+			if (day != last_prune_day) {
+				prune_old_logs(log_dir, retain_days);
+				last_prune_day = day;
+			}
+		}
+	}
+
+	sleep(30000);
+}

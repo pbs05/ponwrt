@@ -1,0 +1,313 @@
+#!/usr/bin/ucode
+// SPDX-License-Identifier: GPL-2.0-only
+'use strict';
+
+import { access, chmod, lstat, mkdir, open, popen, readlink, rename, unlink } from 'fs';
+import { cursor } from 'uci';
+import * as qos from 'airoha.qos';
+
+const RUN_DIR = getenv('AIROHA_RUN_DIR') || '/var/run/airoha-qos';
+const STATE_PATH = RUN_DIR + '/autorate.json';
+const MY_PID = readlink('/proc/self') || ('' + time());
+
+let stopping = false;
+function on_signal() {
+	stopping = true;
+}
+signal('SIGINT', on_signal);
+signal('SIGTERM', on_signal);
+signal('SIGHUP', on_signal);
+
+function ensure_run_dir() {
+	let st = lstat(RUN_DIR);
+	if (st == null) {
+		mkdir(RUN_DIR, 0700);
+		chmod(RUN_DIR, 0700);
+		st = lstat(RUN_DIR);
+	}
+	if (st == null || st.type != 'directory')
+		return false;
+	chmod(RUN_DIR, 0700);
+	return true;
+}
+
+function write_state(obj) {
+	if (!ensure_run_dir())
+		return;
+	let tmp = `${STATE_PATH}.${MY_PID}.tmp`;
+	let fd = open(tmp, 'w', 0644);
+	if (!fd)
+		return;
+	fd.write(sprintf('%J\n', obj));
+	fd.close();
+	chmod(tmp, 0644);
+	rename(tmp, STATE_PATH);
+}
+
+function soc_ctl_bin() {
+	for (let p in ['/usr/bin/airoha-soc-ctl', '/usr/sbin/airoha-soc-ctl', '/sbin/airoha-soc-ctl']) {
+		if (access(p, 'x'))
+			return p;
+	}
+	return null;
+}
+
+function tc_bin() {
+	for (let p in ['/usr/libexec/tc-tiny', '/usr/libexec/tc-full', '/usr/libexec/tc-bpf', '/sbin/tc', '/usr/sbin/tc']) {
+		if (access(p, 'x'))
+			return p;
+	}
+	return null;
+}
+
+function shq(s) {
+	return "'" + replace('' + s, "'", "'\\''") + "'";
+}
+
+function resolve_active_wan_dev() {
+	let p = popen('ubus call network.interface dump 2>/dev/null', 'r');
+	if (!p)
+		return null;
+	let out = p.read('all') || '';
+	p.close();
+	if (trim(out) == '')
+		return null;
+	let dump = null;
+	try { dump = json(out); } catch (e) { dump = null; }
+	if (type(dump) != 'object' || type(dump.interface) != 'array')
+		return null;
+	let best = null;
+	let best_prio = 0;
+	for (let iface in dump.interface) {
+		if (type(iface) != 'object' || iface.up !== true)
+			continue;
+		let name = '' + (iface.interface ?? '');
+		let has_def4 = false;
+		let has_def6 = false;
+		if (type(iface.route) == 'array') {
+			for (let r in iface.route) {
+				if (type(r) != 'object')
+					continue;
+				if (r.target == '0.0.0.0' && +r.mask == 0)
+					has_def4 = true;
+				else if (r.target == '::' && +r.mask == 0)
+					has_def6 = true;
+			}
+		}
+		if (name != 'wan' && name != 'wan6' && !has_def4 && !has_def6)
+			continue;
+		let cand = trim('' + (iface.l3_device ?? iface.device ?? ''));
+		if (cand == '' || cand == 'lo' || !qos.valid_netdev_name(cand))
+			continue;
+		let prio = name == 'wan' ? 4 : (has_def4 ? 3 : (has_def6 ? 2 : 1));
+		if (prio > best_prio) {
+			best = cand;
+			best_prio = prio;
+		}
+	}
+	return best;
+}
+
+function ping_rtt_ms(host) {
+	let h = trim('' + host);
+	if (h == '' || match(h, /^[0-9a-zA-Z.:-]+$/) == null)
+		return null;
+	let cmd = `ping -c 1 -W 1 ${shq(h)} 2>/dev/null`;
+	let p = popen(cmd, 'r');
+	if (!p)
+		return null;
+	let out = p.read('all') || '';
+	let rc = p.close();
+	if (rc != 0)
+		return null;
+	let m = match(out, /time=([0-9]+(?:\.[0-9]+)?)\s*ms/);
+	if (m == null)
+		return null;
+	return +m[1];
+}
+
+function load_autorate_cfg() {
+	let dir = getenv('AIROHA_UCI_DIR');
+	let ctx = dir ? cursor(dir) : cursor();
+	if (!ctx)
+		return null;
+	let g = ctx.get_all('airoha_qos', 'global') || {};
+	let a = ctx.get_all('airoha_qos', 'autorate') || {};
+	if (!qos.is_truthy(g.enabled ?? '1') || !qos.is_truthy(a.enabled ?? '0'))
+		return null;
+
+	let refl_raw = a.reflectors;
+	let reflectors = [];
+	if (type(refl_raw) == 'array') {
+		for (let r in refl_raw) {
+			let s = trim('' + r);
+			if (s != '') push(reflectors, s);
+		}
+	} else if (type(refl_raw) == 'string' && trim(refl_raw) != '') {
+		for (let r in split(trim(refl_raw), /[ ,\t]+/)) {
+			if (r != '') push(reflectors, r);
+		}
+	}
+	if (length(reflectors) == 0)
+		reflectors = ['1.1.1.1', '8.8.8.8'];
+
+	let wan_dev = trim('' + (a.wan_dev ?? g.wan_dev ?? 'auto'));
+	if (wan_dev == '' || wan_dev == 'auto' || !qos.valid_netdev_name(wan_dev)) {
+		let detected = resolve_active_wan_dev();
+		wan_dev = detected || 'pon0';
+	}
+
+	let target_mode = trim('' + (a.target_mode ?? 'auto'));
+	if (target_mode != 'auto' && target_mode != 'qdma_shaper' && target_mode != 'tc_tbf')
+		target_mode = 'auto';
+
+	let up_min = qos.parse_uint(a.up_min_kbps ?? '20000', 128, 10000000) ?? 20000;
+	let up_max = qos.parse_uint(a.up_max_kbps ?? '200000', up_min, 10000000) ?? 200000;
+	let up_base = qos.parse_uint(a.up_base_kbps ?? '100000', up_min, up_max) ?? up_min;
+	let rtt_low = qos.parse_uint(a.rtt_low_ms ?? '25', 1, 2000) ?? 25;
+	let rtt_high = qos.parse_uint(a.rtt_high_ms ?? '80', rtt_low + 1, 5000) ?? 80;
+	let interval_ms = qos.parse_uint(a.interval_ms ?? '1000', 250, 60000) ?? 1000;
+	let qdma_channel = qos.parse_uint(a.qdma_channel ?? g.qdma_channel ?? '0', 0, 31) ?? 0;
+
+	return {
+		wan_dev,
+		target_mode,
+		qdma_channel,
+		reflectors,
+		interval_ms,
+		up_min_kbps: up_min,
+		up_base_kbps: up_base,
+		up_max_kbps: up_max,
+		rtt_low_ms: rtt_low,
+		rtt_high_ms: rtt_high
+	};
+}
+
+function apply_shaper_rate(cfg, rate_kbps) {
+	let rate_bps = rate_kbps * 1000;
+	let cli = soc_ctl_bin();
+	if ((cfg.target_mode == 'auto' || cfg.target_mode == 'qdma_shaper') && cli) {
+		let rc = system([cli, '--json', 'qos', 'set-shaper',
+			'--channel', '' + cfg.qdma_channel, '--queue', '0', '--rate', '' + rate_bps]);
+		if (rc == 0)
+			return { ok: true, backend: 'qdma_shaper' };
+		if (cfg.target_mode == 'qdma_shaper')
+			return { ok: false, backend: 'qdma_shaper' };
+	}
+
+	let tc = tc_bin();
+	if (tc && access(`/sys/class/net/${cfg.wan_dev}`, 'r')) {
+		let burst = rate_kbps * 16;
+		if (burst < qos.TBF_MIN_BURST) burst = qos.TBF_MIN_BURST;
+		if (burst > qos.TBF_MAX_BURST) burst = qos.TBF_MAX_BURST;
+		let rc = system([tc, 'qdisc', 'change', 'dev', cfg.wan_dev, 'root', 'handle', '1:',
+			'tbf', 'rate', `${rate_kbps}kbit`, 'burst', '' + burst, 'latency', '40ms']);
+		if (rc != 0) {
+			rc = system([tc, 'qdisc', 'replace', 'dev', cfg.wan_dev, 'root', 'handle', '1:',
+				'tbf', 'rate', `${rate_kbps}kbit`, 'burst', '' + burst, 'latency', '40ms']);
+		}
+		return { ok: rc == 0, backend: 'tc_tbf' };
+	}
+	return { ok: false, backend: 'none' };
+}
+
+function main() {
+	let cfg = load_autorate_cfg();
+	if (!cfg) {
+		write_state({ running: false, enabled: false, updated_at: time() });
+		return 0;
+	}
+
+	let cur_kbps = cfg.up_base_kbps;
+	let ewma_rtt = null;
+	let last_backend = 'none';
+	let last_applied_kbps = -1;
+	let r_idx = 0;
+
+	write_state({
+		running: true,
+		enabled: true,
+		wan_dev: cfg.wan_dev,
+		target_mode: cfg.target_mode,
+		backend: last_backend,
+		qdma_channel: cfg.qdma_channel,
+		up_kbps: cur_kbps,
+		up_min_kbps: cfg.up_min_kbps,
+		up_base_kbps: cfg.up_base_kbps,
+		up_max_kbps: cfg.up_max_kbps,
+		rtt_ms: null,
+		rtt_ewma_ms: null,
+		rtt_low_ms: cfg.rtt_low_ms,
+		rtt_high_ms: cfg.rtt_high_ms,
+		updated_at: time()
+	});
+
+	while (!stopping) {
+		let host = cfg.reflectors[r_idx % length(cfg.reflectors)];
+		r_idx++;
+		let rtt = ping_rtt_ms(host);
+		let action = 'hold';
+
+		if (rtt != null) {
+			ewma_rtt = (ewma_rtt == null) ? rtt : (ewma_rtt * 0.7 + rtt * 0.3);
+			if (ewma_rtt >= cfg.rtt_high_ms || rtt >= cfg.rtt_high_ms * 1.35) {
+				let step = cur_kbps - (cur_kbps >> 3);
+				cur_kbps = step < cfg.up_min_kbps ? cfg.up_min_kbps : step;
+				action = 'decay';
+			} else if (ewma_rtt <= cfg.rtt_low_ms) {
+				let gain = (cfg.up_max_kbps - cur_kbps) >> 4;
+				if (gain < 512) gain = 512;
+				let next = cur_kbps + gain;
+				cur_kbps = next > cfg.up_max_kbps ? cfg.up_max_kbps : next;
+				action = 'ramp';
+			}
+		}
+
+		if (cur_kbps != last_applied_kbps) {
+			let res = apply_shaper_rate(cfg, cur_kbps);
+			if (res.ok) {
+				last_applied_kbps = cur_kbps;
+				last_backend = res.backend;
+			}
+		}
+
+		write_state({
+			running: true,
+			enabled: true,
+			wan_dev: cfg.wan_dev,
+			target_mode: cfg.target_mode,
+			backend: last_backend,
+			qdma_channel: cfg.qdma_channel,
+			reflector: host,
+			action,
+			up_kbps: cur_kbps,
+			up_min_kbps: cfg.up_min_kbps,
+			up_base_kbps: cfg.up_base_kbps,
+			up_max_kbps: cfg.up_max_kbps,
+			rtt_ms: rtt != null ? sprintf('%.2f', rtt) : null,
+			rtt_ewma_ms: ewma_rtt != null ? sprintf('%.2f', ewma_rtt) : null,
+			rtt_low_ms: cfg.rtt_low_ms,
+			rtt_high_ms: cfg.rtt_high_ms,
+			updated_at: time()
+		});
+
+		let slept = 0;
+		while (!stopping && slept < cfg.interval_ms) {
+			let chunk = (cfg.interval_ms - slept) > 250 ? 250 : (cfg.interval_ms - slept);
+			sleep(chunk);
+			slept += chunk;
+		}
+	}
+
+	write_state({
+		running: false,
+		enabled: true,
+		wan_dev: cfg.wan_dev,
+		backend: last_backend,
+		up_kbps: cur_kbps,
+		updated_at: time()
+	});
+	return 0;
+}
+
+exit(main());

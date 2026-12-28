@@ -1,0 +1,71 @@
+{
+	"luci-app-airoha-qos": {
+		"description": "Manage Airoha Smart Hardware SQM, First-Packet L7 DPI, Live Conntrack, Autorate, and SoC Offload",
+		"read": {
+			"uci": [ "airoha_qos" ],
+			"ubus": {
+				"luci.airoha-qos": [
+					"status",
+					"conntrack_flows",
+					"rule_hits_detail",
+					"applimit_status",
+					"host_status",
+					"audit_status",
+					"syslog_status",
+					"nas_status",
+					"audit_events",
+					"oaf_get",
+					"app_catalog",
+					"app_catalog_full"
+				],
+				"luci-rpc": [ "getHostHints", "getNetworkDevices" ],
+				"luci.airoha-npu": [ "overview" ]
+			}
+		},
+		"write": {
+			"uci": [ "airoha_qos" ],
+			"ubus": {
+				"luci.airoha-qos": [
+					"apply",
+					"apply_preset",
+					"apply_queue_preset",
+					"reclassify_flow",
+					"quick_host_limit",
+					"quick_console_boost",
+					"reset_counters",
+					"oaf_save",
+					"oaf_reset",
+					"clear_host_mib",
+					"clear_dos_flood",
+					"app_catalog_save_app",
+					"app_catalog_delete_app",
+					"app_catalog_import",
+					"app_catalog_reset",
+					"apply_catalog_rules",
+					"applimit_save",
+					"applimit_delete",
+					"applimit_toggle",
+					"applimit_clear_mib",
+					"host_save",
+					"host_toggle",
+					"host_delete",
+					"host_clear_counters",
+					"set_qos_enabled",
+					"audit_clear",
+					"syslog_save_config",
+					"syslog_test",
+					"syslog_reset_stats",
+					"nas_save_config",
+					"nas_test",
+					"nas_flush_now",
+					"nas_reset_stats",
+					"audit_save_config",
+					"audit_set_device_name",
+					"audit_set_group_rate",
+					"mirror_cmd",
+					"set_silicon_tuning"
+				]
+			}
+		}
+	}
+}

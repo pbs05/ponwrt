@@ -1,0 +1,1474 @@
+#!/usr/bin/ucode
+// SPDX-License-Identifier: GPL-2.0-only
+'use strict';
+
+import { access, chmod, glob, lstat, mkdir, open, popen, readfile, readlink, rename, unlink, writefile } from 'fs';
+import { cursor } from 'uci';
+import * as qos from 'airoha.qos';
+
+const RUN_DIR = getenv('AIROHA_RUN_DIR') || '/var/run/airoha-qos';
+const MY_PID = readlink('/proc/self') || ('' + time());
+let active_temps = [];
+let apply_lock_fd = null;
+
+function register_temp(path) {
+	push(active_temps, path);
+	return path;
+}
+
+function unregister_temp(path) {
+	let next = [];
+	for (let p in active_temps) {
+		if (p != path)
+			push(next, p);
+	}
+	active_temps = next;
+}
+
+function cleanup_temps() {
+	for (let p in active_temps)
+		unlink(p);
+	active_temps = [];
+}
+
+function release_apply_lock() {
+	if (apply_lock_fd) {
+		apply_lock_fd.lock('u');
+		apply_lock_fd.close();
+		apply_lock_fd = null;
+	}
+}
+
+function on_term_signal(sig) {
+	cleanup_temps();
+	release_apply_lock();
+	exit(128 + (+sig || 15));
+}
+
+signal('SIGINT', on_term_signal);
+signal('SIGTERM', on_term_signal);
+signal('SIGHUP', on_term_signal);
+
+function ensure_run_dir() {
+	let st = lstat(RUN_DIR);
+	if (st == null) {
+		mkdir(RUN_DIR, 0700);
+		chmod(RUN_DIR, 0700);
+		st = lstat(RUN_DIR);
+	}
+	if (st == null || st.type != 'directory')
+		return false;
+	chmod(RUN_DIR, 0700);
+	return true;
+}
+
+function write_temp_file(path, content, mode) {
+	register_temp(path);
+	let fd = open(path, 'w', mode || 0600);
+	if (!fd) {
+		unregister_temp(path);
+		return false;
+	}
+	let n = fd.write(content);
+	fd.close();
+	if (n == null || n < 0) {
+		unlink(path);
+		unregister_temp(path);
+		return false;
+	}
+	chmod(path, mode || 0600);
+	return true;
+}
+
+function remove_temp_file(path) {
+	unlink(path);
+	unregister_temp(path);
+}
+
+function acquire_apply_lock() {
+	if (getenv('AIROHA_DRY_RUN'))
+		return true;
+	if (!ensure_run_dir())
+		return false;
+	let lock_path = RUN_DIR + '/apply.lock';
+	let fd = open(lock_path, 'w', 0600);
+	if (!fd)
+		return false;
+	chmod(lock_path, 0600);
+	if (!fd.lock('x')) {
+		fd.close();
+		return false;
+	}
+	apply_lock_fd = fd;
+	return true;
+}
+
+function log_warn(msg) {
+	warn('airoha-qos: ' + msg + '\n');
+	if (!getenv('AIROHA_NO_SYSLOG'))
+		system(['logger', '-t', 'airoha-qos', '' + msg]);
+}
+
+function write_file_cmd(path, cmd) {
+	if (!access(path, 'w'))
+		return { ok: false, error: `cannot write ${path}` };
+	let fd = open(path, 'a');
+	if (!fd)
+		return { ok: false, error: `open failed: ${path}` };
+	let n = fd.write(cmd + '\n');
+	fd.close();
+	if (n == null || n < 0)
+		return { ok: false, error: `write failed: ${path}` };
+	return { ok: true };
+}
+
+function write_whole_proc(path, content) {
+	if (!access(path, 'w'))
+		return { ok: false, error: `cannot write ${path}` };
+	let fd = open(path, 'w');
+	if (!fd)
+		return { ok: false, error: `open failed: ${path}` };
+	let n = fd.write(content);
+	let fl = (n != null && n >= 0) ? fd.flush() : null;
+	fd.close();
+	if (n == null || n < 0 || fl == null)
+		return { ok: false, error: `write failed: ${path}` };
+	return { ok: true };
+}
+
+/*
+ * Write multi-line transactional procfs payloads (e.g. /proc/airoha_dpi/rules)
+ * in line-aligned chunks <= 128 KiB so lines are never split mid-write and peak
+ * kernel vmalloc stays bounded even for 16K+ app catalogs.
+ */
+function write_proc_lines_chunked(path, content, max_chunk) {
+	let cap = max_chunk || 131072;
+	let total = length(content);
+	if (total <= cap)
+		return write_whole_proc(path, content);
+	if (!access(path, 'w'))
+		return { ok: false, error: `cannot write ${path}` };
+
+	let pos = 0;
+	let sent_any = false;
+	while (pos < total) {
+		let end = pos + cap;
+		if (end >= total) {
+			end = total;
+		} else {
+			let sub = substr(content, pos, cap);
+			let nl = rindex(sub, '\n');
+			if (nl >= 0)
+				end = pos + nl + 1;
+		}
+		let chunk = substr(content, pos, end - pos);
+		let res = write_whole_proc(path, chunk);
+		if (!res.ok) {
+			if (sent_any)
+				write_whole_proc(path, 'abort\n');
+			return res;
+		}
+		sent_any = true;
+		pos = end;
+	}
+	return { ok: true };
+}
+
+function run_cmd(argv, ignore_err) {
+	if (getenv('AIROHA_DRY_RUN')) {
+		print('DRYRUN: ' + join(' ', argv) + '\n');
+		return 0;
+	}
+	let rc = system(argv);
+	if (rc != 0 && !ignore_err)
+		log_warn(`command failed (${rc}): ${join(' ', argv)}`);
+	return rc;
+}
+
+function read_cmd(cmd) {
+	if (getenv('AIROHA_DRY_RUN'))
+		return '';
+	let p = popen(cmd + ' 2>/dev/null', 'r');
+	if (!p)
+		return '';
+	let txt = p.read('all') || '';
+	p.close();
+	return txt;
+}
+
+function discover_wan_ifnames() {
+	let dir = getenv('AIROHA_UCI_DIR');
+	let wan_ifaces = { wan: true, wan6: true };
+	try {
+		let fw = dir ? cursor(dir) : cursor();
+		fw.load('firewall');
+		fw.foreach('firewall', 'zone', (z) => {
+			if (z.name == 'wan') {
+				let nets = z.network;
+				if (type(nets) == 'array') {
+					for (let n in nets)
+						if (n != '') wan_ifaces[n] = true;
+				} else if (type(nets) == 'string' && trim(nets) != '') {
+					for (let n in split(trim(nets), /\s+/))
+						if (n != '') wan_ifaces[n] = true;
+				}
+			}
+		});
+	} catch (e) {}
+
+	let wan_set = {};
+	let wan_list = [];
+	let add_dev = (d) => {
+		if (d && d != 'lo' && qos.valid_netdev_name(d) && !wan_set[d]) {
+			wan_set[d] = true;
+			push(wan_list, d);
+		}
+	};
+
+	let primary = null;
+	let primary_prio = 0;
+	let raw = read_cmd('ubus call network.interface dump');
+	if (raw != '') {
+		let dump = null;
+		try { dump = json(raw); } catch (e) { dump = null; }
+		if (type(dump) == 'object' && type(dump.interface) == 'array') {
+			for (let iface in dump.interface) {
+				if (type(iface) != 'object')
+					continue;
+				let name = '' + (iface.interface ?? '');
+				let in_zone = !!wan_ifaces[name];
+				let has_def4 = false;
+				let has_def6 = false;
+				if (type(iface.route) == 'array') {
+					for (let r in iface.route) {
+						if (type(r) != 'object')
+							continue;
+						if (r.target == '0.0.0.0' && +r.mask == 0)
+							has_def4 = true;
+						else if (r.target == '::' && +r.mask == 0)
+							has_def6 = true;
+					}
+				}
+				if (!in_zone && !has_def4 && !has_def6)
+					continue;
+				let l3 = '' + (iface.l3_device ?? '');
+				let dev = '' + (iface.device ?? '');
+				if (l3 != '') add_dev(l3);
+				if (dev != '') add_dev(dev);
+				let cand = l3 != '' ? l3 : dev;
+				if (cand != '' && cand != 'lo' && qos.valid_netdev_name(cand) && iface.up === true) {
+					let prio = has_def4 ? 4 : (name == 'wan' ? 3 : (has_def6 ? 2 : 1));
+					if (prio > primary_prio) {
+						primary = cand;
+						primary_prio = prio;
+					}
+				}
+			}
+		}
+	}
+
+	if (length(wan_list) == 0) {
+		try {
+			let net = dir ? cursor(dir) : cursor();
+			net.load('network');
+			let wdev = trim('' + (net.get('network', 'wan', 'device') ?? ''));
+			if (wdev != '')
+				add_dev(wdev);
+		} catch (e) {}
+	}
+	if (primary == null && length(wan_list) > 0)
+		primary = wan_list[0];
+
+	return { set: wan_set, list: wan_list, primary };
+}
+
+function tc_bin() {
+	if (getenv('AIROHA_DRY_RUN'))
+		return 'tc';
+	for (let p in ['/usr/libexec/tc-tiny', '/usr/libexec/tc-full', '/usr/libexec/tc-bpf', '/sbin/tc', '/usr/sbin/tc']) {
+		if (access(p, 'x'))
+			return p;
+	}
+	return 'tc';
+}
+
+function tc_with_bin(argv) {
+	let res = [tc_bin()];
+	for (let i = 1; i < length(argv); i++)
+		push(res, argv[i]);
+	return res;
+}
+
+function ensure_conntrack_acct() {
+	let p = '/proc/sys/net/netfilter/nf_conntrack_acct';
+	if (!getenv('AIROHA_DRY_RUN') && access(p, 'w')) {
+		if (trim(readfile(p) || '') != '1')
+			write_whole_proc(p, '1\n');
+	}
+}
+
+/* --- 1. Kernel First-Packet DPI Module & Group Meter / App Rate-Limit Sync --- */
+function sanitize_group_label(lbl) {
+	let raw = trim('' + (lbl ?? ''));
+	let clean = replace(raw, /[[:space:][:cntrl:]]+/g, '_');
+	clean = replace(clean, /^_+|_+$/g, '');
+	if (clean == '')
+		return '-';
+	return substr(clean, 0, 31);
+}
+
+function has_enabled_app_limits(enabled, app_limits, now_tm) {
+	if (!enabled)
+		return false;
+	for (let s in (app_limits || [])) {
+		if (qos.is_truthy(s.enabled ?? '1') && qos.is_schedule_active(qos.normalize_schedule(s), now_tm))
+			return true;
+	}
+	return false;
+}
+
+function apply_audit_hw(pol2_en, audit_plan) {
+	let gs_path = qos.dpi_proc_file('group_stats');
+	let dry_run = !!getenv('AIROHA_DRY_RUN');
+	let use_dpi_gs = dry_run || access(gs_path, 'w') == true;
+	let path = use_dpi_gs ? gs_path : qos.te_file('audit');
+	if (!dry_run && !access(path, 'w'))
+		return { errors: 0, labels_changed: false };
+	let cur = dry_run
+		? { available: false, by_grp: {}, rate_limited_groups: 0 }
+		: (use_dpi_gs ? qos.parse_dpi_group_stats(readfile(path)) : qos.parse_audit_mib(readfile(path)));
+	let errors = 0;
+	let labels_changed = false;
+	let cmds = [];
+	let want_rates = (pol2_en && audit_plan && audit_plan.rates) ? audit_plan.rates : {};
+
+	if (pol2_en && audit_plan && audit_plan.labels) {
+		for (let g = 1; g < 32; g++) {
+			let gk = '' + g;
+			let raw_lbl = audit_plan.labels[gk] || '';
+			let want_lbl = raw_lbl != '' ? sanitize_group_label(raw_lbl) : '';
+			let cur_lbl = (cur.by_grp && cur.by_grp[gk] && cur.by_grp[gk].label) ? cur.by_grp[gk].label : '';
+			if (want_lbl != '' && want_lbl != '-') {
+				if (g >= 11 && g <= 24 && cur.available && cur_lbl != want_lbl)
+					labels_changed = true;
+				if (dry_run || !cur.available || cur_lbl != want_lbl)
+					push(cmds, `name ${g} ${want_lbl}`);
+			} else if (g >= 11 && g <= 24 && cur_lbl != '' && cur_lbl != '-') {
+				labels_changed = true;
+				push(cmds, `name ${g} -`);
+			}
+		}
+	}
+	if (!pol2_en || length(keys(want_rates)) == 0) {
+		if (dry_run || (cur.available && cur.rate_limited_groups > 0))
+			push(cmds, 'rate-clear');
+	} else {
+		for (let g = 1; g < 32; g++) {
+			let gk = '' + g;
+			let w = want_rates[gk] || { ul_kbps: 0, dl_kbps: 0 };
+			let c = (cur.by_grp && cur.by_grp[gk]) || { ul_kbps: 0, dl_kbps: 0 };
+			if (dry_run) {
+				if (w.ul_kbps > 0 || w.dl_kbps > 0)
+					push(cmds, `rate ${g} ${w.ul_kbps} ${w.dl_kbps}`);
+			} else if (w.ul_kbps != (c.ul_kbps || 0) || w.dl_kbps != (c.dl_kbps || 0)) {
+				push(cmds, `rate ${g} ${w.ul_kbps} ${w.dl_kbps}`);
+			}
+		}
+	}
+	if (!use_dpi_gs) {
+		if (cur.available && !cur.enabled && pol2_en)
+			labels_changed = true;
+		push(cmds, `enable ${pol2_en ? 1 : 0}`);
+	}
+	for (let cmd in cmds) {
+		if (dry_run) {
+			print(`AUDIT_HW: ${cmd}\n`);
+			continue;
+		}
+		let res = use_dpi_gs ? write_whole_proc(path, cmd + '\n') : write_file_cmd(path, cmd);
+		if (!res.ok) {
+			if (!use_dpi_gs && (substr(cmd, 0, 5) == 'rate ' || cmd == 'rate-clear'))
+				log_warn(`group rate limit skipped (legacy interface lacks rate command): ${cmd}`);
+			else {
+				log_warn(res.error);
+				errors++;
+			}
+		}
+	}
+	return { errors, labels_changed };
+}
+
+function dpi_kmod_present() {
+	return !!(access(qos.dpi_proc_file('config'), 'w') && access(qos.dpi_proc_file('rules'), 'w'));
+}
+
+function apply_dpi(enabled, dpi_sec, global_sec, audit_sec, app_sections, console_sections, catalog, app_limits, force_flush, flush_state) {
+	dpi_sec = dpi_sec || {};
+	global_sec = global_sec || {};
+	audit_sec = audit_sec || {};
+	let cfg_path = qos.dpi_proc_file('config');
+	let rules_path = qos.dpi_proc_file('rules');
+	let dry_run = !!getenv('AIROHA_DRY_RUN');
+
+	/*
+	 * Pure hardware QoS mode (kmod-airoha-dpi not installed/loaded):
+	 * Skip loading the app catalog and OAF signatures and avoid spamming syslog.
+	 */
+	if (!dry_run && !dpi_kmod_present()) {
+		let hw_off = apply_audit_hw(false, null);
+		return hw_off.errors;
+	}
+
+	let dpi_en = enabled && qos.is_truthy(dpi_sec.enabled ?? '1');
+	let audit_en = qos.is_truthy(audit_sec.enabled ?? '1');
+	let audit_dns = qos.is_truthy(audit_sec.dns_audit ?? '0') ? 1 : 0;
+
+	let dpi_max_pkts = qos.parse_uint(dpi_sec.dpi_max_pkts ?? '16', 2, 256) ?? 16;
+	let anti_bt = qos.is_truthy(dpi_sec.anti_bt ?? '1') ? 1 : 0;
+	let bt_cos = qos.parse_uint(dpi_sec.bt_cos ?? '0', 0, qos.COS_MAX) ?? 0;
+	let eleph_en = qos.is_truthy(dpi_sec.elephant_enabled ?? '1');
+	let eleph_mb = qos.parse_uint(dpi_sec.elephant_mb ?? '2', 1, 512) ?? 2;
+	let eleph_bytes = eleph_en ? (eleph_mb * 1024 * 1024) : 0;
+	let eleph_cos = qos.parse_uint(dpi_sec.elephant_cos ?? '1', 0, qos.COS_MAX) ?? 1;
+	let eleph_max_pkts = eleph_en ? int(eleph_bytes / 550) + 256 : dpi_max_pkts;
+	if (eleph_max_pkts > 16384)
+		eleph_max_pkts = 16384;
+	if (eleph_max_pkts < 64)
+		eleph_max_pkts = 64;
+	let pps_en = qos.is_truthy(dpi_sec.pps_guard_enabled ?? '1');
+	let pps_lim = pps_en ? (qos.parse_uint(dpi_sec.pps_guard_pps ?? '450', 50, 50000) ?? 450) : 0;
+	let pps_cos = qos.parse_uint(dpi_sec.pps_guard_cos ?? '2', 0, qos.COS_MAX) ?? 2;
+	let def_cos = qos.parse_uint(global_sec.default_cos ?? '2', 0, qos.COS_MAX) ?? 2;
+
+	let exempt_ips = [];
+	for (let csec in (console_sections || [])) {
+		if (qos.is_truthy(csec.enabled ?? '1') && csec.ip)
+			push(exempt_ips, csec.ip);
+	}
+	if (dpi_sec.exempt_ips) {
+		for (let tok in split('' + dpi_sec.exempt_ips, /[[:space:],;]+/)) {
+			if (tok != '')
+				push(exempt_ips, tok);
+		}
+	}
+
+	let eff_limits = enabled ? (app_limits || []) : [];
+	let oaf_loaded = qos.load_oaf_text();
+	if ((dpi_en || audit_en || length(eff_limits) > 0) && catalog == null)
+		catalog = qos.load_app_catalog();
+	let dpi_caps = null;
+	if (!dry_run) {
+		let live_st = qos.parse_dpi_status(readfile(qos.dpi_proc_file('status')));
+		if (live_st.available) {
+			dpi_caps = {
+				dom_cap: (live_st.dom_cap && live_st.dom_cap > 0) ? live_st.dom_cap : qos.DPI_LEGACY_DOM_RULES,
+				sig_cap: (live_st.sig_cap && live_st.sig_cap > 0) ? live_st.sig_cap : qos.DPI_LEGACY_SIG_RULES
+			};
+		}
+	}
+	let compiled = qos.build_dpi_rules_payload(dpi_en || length(eff_limits) > 0, app_sections, catalog, oaf_loaded.text, exempt_ips, audit_en, dpi_sec, eff_limits, dpi_caps);
+	for (let w in compiled.warnings)
+		log_warn('OAF: ' + w);
+
+	let has_blocks = !!compiled.audit_plan.has_blocks;
+	let has_limits = compiled.audit_plan.has_rate_limits || compiled.audit_plan.has_custom_limits || has_blocks;
+	let pol2_en = audit_en || compiled.audit_plan.has_rate_limits || compiled.audit_plan.has_custom_limits;
+	let dpi_active_en = dpi_en || has_blocks;
+	let audit_quic = (qos.is_truthy(audit_sec.quic_sni ?? '1') || has_limits) ? 1 : 0;
+	if (compiled.audit_plan.block_bt)
+		anti_bt = 1;
+	if (compiled.audit_plan.block_elephant && eleph_bytes == 0) {
+		eleph_bytes = 2 * 1024 * 1024;
+		eleph_max_pkts = int(eleph_bytes / 550) + 256;
+	}
+	let wan_info = discover_wan_ifnames();
+	let cfg_lines = [
+		`enabled=${dpi_active_en ? 1 : 0}`,
+		`anti_bt=${anti_bt}`,
+		`audit_enabled=${(pol2_en || has_blocks) ? 1 : 0}`,
+		`audit_quic=${audit_quic}`,
+		`audit_dns=${audit_dns}`,
+		`bt_cos=${bt_cos}`,
+		`dpi_max_pkts=${dpi_max_pkts}`,
+		`elephant_bytes=${eleph_bytes}`,
+		`elephant_cos=${eleph_cos}`,
+		`elephant_max_pkts=${eleph_max_pkts}`,
+		`pps_guard_pps=${pps_lim}`,
+		`pps_guard_cos=${pps_cos}`,
+		`default_cos=${def_cos}`
+	];
+	if (length(wan_info.list) > 0)
+		push(cfg_lines, `wan_devs=${join(',', wan_info.list)}`);
+	let cfg_doc = join('\n', cfg_lines) + '\n';
+
+	let hw_res = apply_audit_hw(pol2_en, compiled.audit_plan);
+	let errors = hw_res.errors;
+
+	if (getenv('AIROHA_DRY_RUN')) {
+		print(`DPI_CONFIG:\n${cfg_doc}`);
+		print(`DPI_RULES: doms=${compiled.dom_count} sigs=${compiled.sig_count} exempt=${compiled.exempt_count}\n`);
+		return errors;
+	}
+
+	if (!access(cfg_path, 'w') || !access(rules_path, 'w')) {
+		if (dpi_en || pol2_en)
+			log_warn('kmod-airoha-dpi procfs not present; skipping kernel DPI sync');
+		return errors;
+	}
+
+	let r1 = write_whole_proc(cfg_path, cfg_doc);
+	if (!r1.ok) {
+		log_warn(r1.error);
+		errors++;
+	}
+	let r2 = write_proc_lines_chunked(rules_path, compiled.payload, 131072);
+	if (!r2.ok) {
+		log_warn(r2.error);
+		errors++;
+	}
+	/*
+	 * Defer hardware flowtable flush until after apply_nftables() updates
+	 * wait_for_sni / fw4 offload gate so flows cannot re-offload under stale
+	 * nftables rules during the commit window.
+	 */
+	if (r2.ok && (force_flush || hw_res.labels_changed || has_blocks)) {
+		if (flush_state)
+			flush_state.needed = true;
+		else
+			write_whole_proc(cfg_path, 'flush_offload\n');
+	}
+	return errors;
+}
+
+function flush_dpi_offload() {
+	if (getenv('AIROHA_DRY_RUN'))
+		return;
+	let cfg_path = qos.dpi_proc_file('config');
+	if (access(cfg_path, 'w'))
+		write_whole_proc(cfg_path, 'flush_offload\n');
+}
+
+/*
+ * Safely toggle fw4 flowtable offload gate:
+ *   - Checks `chain inet fw4 offload_ft` first (fw4 patch location), then falls back to `forward`.
+ *   - Enabled & kmod-airoha-dpi active -> gate `flow add @ft` on `ct mark and 0x80000000 == 0x80000000`
+ *   - Disabled or kmod absent -> restore default `flow add @ft` rule
+ */
+function find_flow_add_rule(nft, chain_name) {
+	let dump = read_cmd(`${nft} -a list chain inet fw4 ${chain_name}`);
+	if (dump == '')
+		return null;
+	for (let line in split(dump, '\n')) {
+		if (index(line, 'flow add @ft') < 0)
+			continue;
+		let hm = match(line, /#\s*handle\s+([0-9]+)\s*$/);
+		if (hm != null) {
+			return {
+				chain: chain_name,
+				handle: hm[1],
+				has_gate: (index(line, '0x80000000') >= 0),
+				has_min_pkts: (index(line, 'ct packets >= 4') >= 0)
+			};
+		}
+	}
+	return null;
+}
+
+function apply_fw4_dpi_gate(want_gate) {
+	if (getenv('AIROHA_DRY_RUN') || getenv('AIROHA_SKIP_FW_RELOAD'))
+		return 0;
+	let nft = access('/usr/sbin/nft', 'x') ? '/usr/sbin/nft' : (access('/sbin/nft', 'x') ? '/sbin/nft' : null);
+	if (!nft)
+		return 0;
+
+	/* Fail-safe: never arm the gate unless kmod-airoha-dpi is loaded and active (QoS or Audit) */
+	if (want_gate) {
+		let dst = qos.parse_dpi_status(readfile(qos.dpi_proc_file('status')));
+		if (!dst.available || (!dst.enabled && !dst.audit_enabled))
+			want_gate = false;
+	}
+
+	let found = find_flow_add_rule(nft, 'offload_ft') || find_flow_add_rule(nft, 'forward');
+	if (found == null)
+		return 0;
+
+	let acct_on = trim(readfile('/proc/sys/net/netfilter/nf_conntrack_acct') || '') == '1';
+	if (want_gate && (!found.has_gate || (acct_on && !found.has_min_pkts))) {
+		let argv = [nft, 'replace', 'rule', 'inet', 'fw4', found.chain, 'handle', found.handle,
+			'meta', 'l4proto', '{', 'tcp,', 'udp', '}',
+			'ct', 'mark', 'and', '0x80000000', '==', '0x80000000'];
+		if (acct_on)
+			push(argv, 'ct', 'packets', '>=', '4');
+		push(argv, 'flow', 'add', '@ft', 'comment', '"airoha-qos:dpi-gate"');
+		let rc = system(argv);
+		if (rc != 0)
+			log_warn(`failed to arm fw4 DPI flow-offload gate in ${found.chain} (keeping default immediate offload)`);
+	} else if (!want_gate && found.has_gate) {
+		if (found.chain == 'offload_ft') {
+			system([nft, 'replace', 'rule', 'inet', 'fw4', 'offload_ft', 'handle', found.handle,
+				'flow', 'add', '@ft', 'comment', '"default-ppe-gate"']);
+		} else {
+			system([nft, 'replace', 'rule', 'inet', 'fw4', 'forward', 'handle', found.handle,
+				'meta', 'l4proto', '{', 'tcp,', 'udp', '}', 'flow', 'add', '@ft']);
+		}
+	}
+	return 0;
+}
+
+/* --- 2. Host Blocks, MT7530 Hardware Port Mirroring, Host Limiters & DoS --- */
+
+function apply_host_blocks(enabled, host_sections, now_tm) {
+	let plan = qos.build_host_block_plan(enabled, host_sections, now_tm);
+	for (let w in plan.warnings)
+		log_warn(w);
+
+	if (getenv('AIROHA_DRY_RUN')) {
+		print(`HOST_BLOCKS: count=${plan.count} macs=${join(',', plan.macs)}\n`);
+		return 0;
+	}
+
+	let errors = 0;
+	/* 1. Sync kernel DPI instant MAC blackhole list (<1 ms, prevents L3FE re-offload & flushes HW flows) */
+	let bmac_path = qos.dpi_proc_file('blocked_macs');
+	let dpi_synced = false;
+	if (access(bmac_path, 'w')) {
+		let payload = plan.count > 0 ? (join('\n', plan.macs) + '\n') : 'clear\n';
+		let r = write_whole_proc(bmac_path, payload);
+		if (!r.ok) {
+			log_warn('blocked_macs sync failed: ' + r.error);
+			errors++;
+		} else {
+			dpi_synced = true;
+		}
+	}
+
+	/* 2. Sync bidirectional silent-drop nftables rules (inet prerouting -160 + bridge postrouting) */
+	let nft = access('/usr/sbin/nft', 'x') ? '/usr/sbin/nft' : (access('/sbin/nft', 'x') ? '/sbin/nft' : null);
+	if (nft && !getenv('AIROHA_SKIP_FW_RELOAD')) {
+		if (!ensure_run_dir()) {
+			log_warn(`failed to prepare root-only runtime dir ${RUN_DIR}; skipping host block nft apply`);
+			return errors + 1;
+		}
+		let inet_batch = [
+			'add table inet fw4',
+			'destroy chain inet fw4 airoha_qos_host_block'
+		];
+		if (plan.count > 0 && plan.inet_chain != '')
+			push(inet_batch, 'table inet fw4 {\n' + plan.inet_chain + '}');
+		let p_inet = `${RUN_DIR}/nft-hostblk-inet.${MY_PID}.tmp`;
+		if (write_temp_file(p_inet, join('\n', inet_batch) + '\n', 0600)) {
+			let rc = system([nft, '-f', p_inet]);
+			remove_temp_file(p_inet);
+			if (rc != 0) {
+				log_warn('failed to apply airoha_qos_host_block inet prerouting chain');
+				errors++;
+			}
+		} else {
+			errors++;
+		}
+
+		let br_batch = ['destroy table bridge airoha_qos_br'];
+		if (plan.count > 0 && plan.bridge_table != '')
+			push(br_batch, plan.bridge_table);
+		let p_br = `${RUN_DIR}/nft-hostblk-br.${MY_PID}.tmp`;
+		if (write_temp_file(p_br, join('\n', br_batch) + '\n', 0600)) {
+			let rc = system([nft, '-f', p_br]);
+			remove_temp_file(p_br);
+			if (rc != 0 && plan.count > 0)
+				log_warn('bridge postrouting host-block table unavailable; inet prerouting silent-drop remains active');
+		}
+	}
+
+	/* 3. Fallback offload flush when older kmod lacks /proc/airoha_dpi/blocked_macs */
+	if (plan.count > 0 && !dpi_synced)
+		flush_dpi_offload();
+
+	return errors;
+}
+
+function apply_mirror(enabled, global_sec) {
+	let dry_run = !!getenv('AIROHA_DRY_RUN');
+	let mcfg = qos.normalize_mirror_config(global_sec);
+	let lan_devs = ['lan1', 'lan2', 'lan3', 'lan4'];
+	let tc = tc_bin();
+	let errors = 0;
+
+	/* Delete any existing MT7530 matchall mirred mirror filters on lan1..lan4 first */
+	for (let dev in lan_devs) {
+		if (!dry_run && !access(qos.sys_net_dir() + '/' + dev, 'r'))
+			continue;
+		if (dry_run)
+			continue;
+		let ing_out = read_cmd(`${tc} filter show dev ${dev} ingress`);
+		let egr_out = read_cmd(`${tc} filter show dev ${dev} egress`);
+		let parsed = qos.parse_tc_mirror_filters(dev, ing_out, egr_out);
+		for (let flt in parsed.filters) {
+			let del_argv = ['tc', 'filter', 'del', 'dev', dev, flt.dir,
+				'protocol', flt.proto || 'all', 'pref', '' + flt.pref];
+			if (flt.handle != null)
+				push(del_argv, 'handle', flt.handle, flt.kind || 'matchall');
+			run_cmd(tc_with_bin(del_argv), true);
+		}
+	}
+
+	if (!enabled || !mcfg.enabled) {
+		if (dry_run)
+			print('MIRROR: disabled\n');
+		return 0;
+	}
+
+	if (!dry_run && !access(qos.sys_net_dir() + '/' + mcfg.monitor_port, 'r')) {
+		log_warn(`MT7530 mirror monitor port '${mcfg.monitor_port}' not found`);
+		return 1;
+	}
+
+	for (let src in mcfg.sources) {
+		if (src == mcfg.monitor_port)
+			continue;
+		if (!dry_run && !access(qos.sys_net_dir() + '/' + src, 'r'))
+			continue;
+		if (run_cmd(tc_with_bin(['tc', 'qdisc', 'replace', 'dev', src, 'clsact']), false) != 0) {
+			errors++;
+			continue;
+		}
+		if (mcfg.dir == 'ingress' || mcfg.dir == 'both') {
+			if (run_cmd(tc_with_bin([
+				'tc', 'filter', 'add', 'dev', src, 'ingress',
+				'protocol', 'all', 'matchall', 'action', 'mirred', 'egress', 'mirror', 'dev', mcfg.monitor_port
+			]), false) != 0)
+				errors++;
+		}
+		if (mcfg.dir == 'egress' || mcfg.dir == 'both') {
+			if (run_cmd(tc_with_bin([
+				'tc', 'filter', 'add', 'dev', src, 'egress',
+				'protocol', 'all', 'matchall', 'action', 'mirred', 'egress', 'mirror', 'dev', mcfg.monitor_port
+			]), false) != 0)
+				errors++;
+		}
+	}
+	return errors;
+}
+
+function soc_ctl_bin() {
+	for (let p in ['/usr/bin/airoha-soc-ctl', '/usr/sbin/airoha-soc-ctl', '/sbin/airoha-soc-ctl']) {
+		if (access(p, 'x'))
+			return p;
+	}
+	return null;
+}
+
+function read_neigh_mac_to_ips() {
+	let map_obj = {};
+	let out = read_cmd('ip neigh show 2>/dev/null');
+	for (let raw in split(out || '', '\n')) {
+		let m = match(trim(raw), /^([0-9a-fA-F:.]+)\s+dev\s+\S+\s+lladdr\s+([0-9a-fA-F:]+)\s+(\S+)/);
+		if (m == null)
+			continue;
+		if (m[3] == 'FAILED' || m[3] == 'INCOMPLETE')
+			continue;
+		let mac = qos.normalize_mac(m[2]);
+		if (!mac)
+			continue;
+		if (!exists(map_obj, mac))
+			map_obj[mac] = [];
+		if (index(map_obj[mac], m[1]) < 0)
+			push(map_obj[mac], m[1]);
+	}
+	return map_obj;
+}
+
+function sync_dpi_host_limits(enabled, host_sections, now_tm) {
+	let path = qos.dpi_proc_file('host_limits');
+	let dry_run = !!getenv('AIROHA_DRY_RUN');
+	let plan = enabled
+		? qos.build_host_desired(host_sections, now_tm)
+		: { desired: {}, ordered: [], warnings: [], vmeters_used: 0 };
+	for (let w in plan.warnings)
+		log_warn(w);
+	if (dry_run) {
+		print(`DPI_HOST_LIMITS: enabled=${enabled ? 1 : 0} count=${length(plan.ordered)}\n`);
+		return { handled: access(path, 'w') == true, errors: 0 };
+	}
+	if (!access(path, 'w'))
+		return { handled: false, errors: 0 };
+	let errors = 0;
+	let rclr = write_whole_proc(path, 'clear\n');
+	if (!rclr.ok) {
+		log_warn('dpi host_limits clear failed: ' + rclr.error);
+		return { handled: false, errors: 1 };
+	}
+	if (!enabled)
+		return { handled: true, errors: 0 };
+	let count = 0;
+	for (let item in plan.ordered) {
+		if (count >= qos.HOSTPOL_MAX_ENTRIES)
+			break;
+		let up = item.ingress_kbps > qos.HOSTPOL_RATE_MAX_KBPS ? qos.HOSTPOL_RATE_MAX_KBPS : (item.ingress_kbps || 0);
+		let dn = item.egress_kbps > qos.HOSTPOL_RATE_MAX_KBPS ? qos.HOSTPOL_RATE_MAX_KBPS : (item.egress_kbps || 0);
+		if (up == 0 && dn == 0)
+			continue;
+		let r = write_whole_proc(path, `add ${item.mac} ${up} ${dn}\n`);
+		if (!r.ok) {
+			log_warn(`dpi host_limits add ${item.mac} failed: ${r.error}`);
+			errors++;
+		} else {
+			count++;
+		}
+	}
+	return { handled: true, errors };
+}
+
+function sync_airoha_hosts_proc(enabled, host_sections, now_tm) {
+	let path = '/proc/net/airoha_qos_hosts';
+	if (getenv('AIROHA_DRY_RUN')) {
+		print(`AIROHA_HOSTS: enabled=${enabled ? 1 : 0}\n`);
+		return 0;
+	}
+	if (!access(path, 'w'))
+		return 0;
+	let errors = 0;
+	let rclr = write_whole_proc(path, 'clear\n');
+	if (!rclr.ok) {
+		log_warn('airoha_qos_hosts clear failed: ' + rclr.error);
+		return 1;
+	}
+	if (!enabled)
+		return 0;
+	let plan = qos.build_host_desired(host_sections, now_tm);
+	let count = 0;
+	for (let item in plan.ordered) {
+		if (count >= 32)
+			break;
+		let up = item.ingress_kbps > 10000000 ? 10000000 : (item.ingress_kbps || 0);
+		let dn = item.egress_kbps > 10000000 ? 10000000 : (item.egress_kbps || 0);
+		if (up == 0 && dn == 0)
+			continue;
+		let r = write_whole_proc(path, `add ${item.mac} ${up} ${dn}\n`);
+		if (!r.ok) {
+			log_warn(`airoha_qos_hosts add ${item.mac} failed: ${r.error}`);
+			errors++;
+		} else {
+			count++;
+		}
+	}
+	return errors;
+}
+
+function apply_host_limits_nft(enabled, host_sections, now_tm) {
+	if (getenv('AIROHA_DRY_RUN')) {
+		let lines = qos.build_host_limit_nft_chain(enabled, host_sections, now_tm, {});
+		print(`HOST_LIMIT_NFT: rules=${length(lines)}\n`);
+		return 0;
+	}
+	if (getenv('AIROHA_SKIP_FW_RELOAD'))
+		return 0;
+	let nft = access('/usr/sbin/nft', 'x') ? '/usr/sbin/nft' : (access('/sbin/nft', 'x') ? '/sbin/nft' : null);
+	if (!nft)
+		return 0;
+	if (!ensure_run_dir())
+		return 1;
+	let ip_map = enabled ? read_neigh_mac_to_ips() : {};
+	let rules = qos.build_host_limit_nft_chain(enabled, host_sections, now_tm, ip_map);
+	let batch = [
+		'add table inet fw4',
+		'destroy chain inet fw4 airoha_qos_host_limit'
+	];
+	if (length(rules) > 0) {
+		push(batch,
+			'table inet fw4 {\n' +
+			'\tchain airoha_qos_host_limit {\n' +
+			'\t\ttype filter hook forward priority mangle + 5; policy accept;\n' +
+			join('\n', rules) + '\n' +
+			'\t}\n' +
+			'}');
+	}
+	let p_tmp = `${RUN_DIR}/nft-hostlim.${MY_PID}.tmp`;
+	if (!write_temp_file(p_tmp, join('\n', batch) + '\n', 0600))
+		return 1;
+	let rc = system([nft, '-f', p_tmp]);
+	remove_temp_file(p_tmp);
+	if (rc != 0) {
+		log_warn('failed to apply inet fw4 airoha_qos_host_limit chain');
+		return 1;
+	}
+	return 0;
+}
+
+function apply_dos_nft(enabled, global_sec) {
+	let rules = qos.build_dos_nft_chain(enabled, global_sec);
+	if (getenv('AIROHA_DRY_RUN')) {
+		print(`DOS_NFT: rules=${length(rules)}\n`);
+		return 0;
+	}
+	if (getenv('AIROHA_SKIP_FW_RELOAD'))
+		return 0;
+	let nft = access('/usr/sbin/nft', 'x') ? '/usr/sbin/nft' : (access('/sbin/nft', 'x') ? '/sbin/nft' : null);
+	if (!nft)
+		return 0;
+	if (!ensure_run_dir())
+		return 1;
+	let batch = [
+		'add table inet fw4',
+		'destroy chain inet fw4 airoha_qos_dos'
+	];
+	if (length(rules) > 0) {
+		push(batch,
+			'table inet fw4 {\n' +
+			'\tchain airoha_qos_dos {\n' +
+			'\t\ttype filter hook prerouting priority filter - 10; policy accept;\n' +
+			join('\n', rules) + '\n' +
+			'\t}\n' +
+			'}');
+	}
+	let p_tmp = `${RUN_DIR}/nft-dos.${MY_PID}.tmp`;
+	if (!write_temp_file(p_tmp, join('\n', batch) + '\n', 0600))
+		return 1;
+	let rc = system([nft, '-f', p_tmp]);
+	remove_temp_file(p_tmp);
+	if (rc != 0) {
+		log_warn('failed to apply inet fw4 airoha_qos_dos chain');
+		return 1;
+	}
+	return 0;
+}
+
+function apply_qdma_wrr_and_shaper(enabled, global_sec, port_sections) {
+	global_sec = global_sec || {};
+	let cli = soc_ctl_bin();
+	let ch = qos.parse_uint(global_sec.qdma_channel ?? '0', 0, 31) ?? 0;
+	if (!cli)
+		return 0;
+
+	let errors = 0;
+	if (!enabled) {
+		if (getenv('AIROHA_DRY_RUN')) {
+			print(`QDMA_SHAPER: ch=${ch} rate=0\n`);
+			return 0;
+		}
+		system([cli, '--json', 'qos', 'set-shaper', '--channel', '' + ch, '--queue', '0', '--rate', '0']);
+		return 0;
+	}
+
+	let preset_id = trim('' + (global_sec.queue_preset ?? 'smart_default'));
+	let preset = qos.QUEUE_PRESETS[preset_id] || qos.QUEUE_PRESETS.smart_default;
+	let strict_bands = +(preset.strict_bands || 0);
+	let quanta = preset.quanta || {};
+
+	/* Allow enabled port sections (prioritizing active WAN) to set shaper_kbps and override weights */
+	let wan_info = discover_wan_ifnames();
+	let shaper_kbps = 0;
+	let shaper_prio = 0;
+	for (let sec in (port_sections || [])) {
+		if (!qos.is_truthy(sec.enabled ?? '0'))
+			continue;
+		let sk = qos.parse_uint(sec.shaper_kbps ?? '0', 0, 10000000) ?? 0;
+		let dev = trim('' + (sec.device ?? ''));
+		if (sk > 0) {
+			let prio = 0;
+			if (wan_info.primary != null && dev == wan_info.primary) prio = 3;
+			else if (wan_info.set[dev]) prio = 2;
+			else if (substr(dev, 0, 3) == 'pon' || dev == 'eth0') prio = 1;
+			if (shaper_kbps == 0 || prio >= shaper_prio) {
+				shaper_kbps = sk;
+				shaper_prio = prio;
+			}
+		}
+		for (let q = 0; q < 8; q++) {
+			let qv = qos.parse_uint(sec[`q${q}_quantum`], 1, 65535);
+			if (qv != null)
+				quanta['' + q] = qv;
+		}
+	}
+
+	for (let q = 0; q < 8; q++) {
+		let is_strict = q >= (8 - strict_bands);
+		let w = is_strict ? (65535 - (7 - q) * 8192) : (qos.parse_uint(quanta['' + q], 1, 65535) ?? (500 + q * 500));
+		if (w < 1) w = 1;
+		if (w > 65535) w = 65535;
+		let argv = [cli, '--json', 'qos', 'set-wrr', '--channel', '' + ch, '--queue', '' + q, '--weight', '' + w];
+		if (getenv('AIROHA_DRY_RUN')) {
+			print('DRYRUN: ' + join(' ', argv) + '\n');
+			continue;
+		}
+		if (system(argv) != 0)
+			errors++;
+	}
+
+	let shaper_bps = shaper_kbps > 0 ? (shaper_kbps * 1000) : 0;
+	let sargv = [cli, '--json', 'qos', 'set-shaper', '--channel', '' + ch, '--queue', '0', '--rate', '' + shaper_bps];
+	if (getenv('AIROHA_DRY_RUN')) {
+		print('DRYRUN: ' + join(' ', sargv) + '\n');
+	} else if (shaper_kbps > 0) {
+		if (system(sargv) != 0)
+			errors++;
+	}
+	return errors;
+}
+
+let _dnsmasq_nftset_cache = null;
+function probe_dnsmasq_nftset() {
+	if (_dnsmasq_nftset_cache != null)
+		return _dnsmasq_nftset_cache;
+	let bin = access('/usr/sbin/dnsmasq', 'x') ? '/usr/sbin/dnsmasq'
+		: (access('/sbin/dnsmasq', 'x') ? '/sbin/dnsmasq' : null);
+	if (!bin) {
+		_dnsmasq_nftset_cache = false;
+		return false;
+	}
+	let p = popen(bin + ' --version 2>&1', 'r');
+	let out = p ? p.read('all') : '';
+	if (p)
+		p.close();
+	_dnsmasq_nftset_cache = qos.parse_dnsmasq_nftset_support(out);
+	return _dnsmasq_nftset_cache;
+}
+
+function apply_dnsmasq_nftset(dnsmasq_conf) {
+	if (getenv('AIROHA_DRY_RUN'))
+		return 0;
+	if (dnsmasq_conf != '' && !probe_dnsmasq_nftset()) {
+		log_warn('dnsmasq lacks nftset support (OpenWrt default dnsmasq); skipping 90-airoha-qos-apps.conf to avoid breaking DNS. Install dnsmasq-full to enable dnsmasq nftset app matching.');
+		dnsmasq_conf = '';
+	}
+	let dirs = glob('/tmp/dnsmasq.*.d');
+	if (!length(dirs))
+		return 0;
+	let changed = false;
+	for (let dir in dirs) {
+		let target = dir + '/90-airoha-qos-apps.conf';
+		if (dnsmasq_conf == '') {
+			if (access(target, 'r')) { unlink(target); changed = true; }
+			continue;
+		}
+		if (readfile(target) == dnsmasq_conf)
+			continue;
+		let tmp = `${target}.tmp.${MY_PID}`;
+		if (write_temp_file(tmp, dnsmasq_conf, 0644)) {
+			if (rename(tmp, target)) {
+				unregister_temp(tmp);
+				changed = true;
+			} else {
+				remove_temp_file(tmp);
+			}
+		}
+	}
+	if (changed && !getenv('AIROHA_SKIP_FW_RELOAD') && access('/etc/init.d/dnsmasq', 'x'))
+		system(['/etc/init.d/dnsmasq', 'restart']);
+	return 0;
+}
+
+function ensure_fw4_include(want_include) {
+	if (getenv('AIROHA_DRY_RUN') || getenv('AIROHA_SKIP_FW_RELOAD'))
+		return;
+	let ctx = cursor();
+	ctx.load('firewall');
+	let cur = ctx.get_all('firewall', 'airoha_qos');
+	if (want_include) {
+		if (cur && cur.type == 'script' &&
+		    cur.path == '/usr/libexec/airoha-qos-fw4-include' &&
+		    cur.fw4_compatible == '1' && cur.enabled == '1')
+			return;
+		ctx.set('firewall', 'airoha_qos', 'include');
+		ctx.set('firewall', 'airoha_qos', 'type', 'script');
+		ctx.set('firewall', 'airoha_qos', 'path', '/usr/libexec/airoha-qos-fw4-include');
+		ctx.set('firewall', 'airoha_qos', 'fw4_compatible', '1');
+		ctx.set('firewall', 'airoha_qos', 'enabled', '1');
+		ctx.commit('firewall');
+	} else if (cur != null) {
+		ctx.delete('firewall', 'airoha_qos');
+		ctx.commit('firewall');
+	}
+}
+
+function apply_nftables(enabled, classify_sections, global_sec, app_sections, dpi_sec, audit_sec, console_sections, catalog, app_limits) {
+	let nft_out_path = getenv('AIROHA_NFT_OUT') || qos.NFT_INCLUDE_PATH;
+	if (enabled && length(app_sections || []) > 0 && catalog == null)
+		catalog = qos.load_app_catalog();
+	let audit_en = qos.is_truthy((audit_sec || {}).enabled ?? '1');
+	let has_lim = has_enabled_app_limits(enabled, app_limits);
+	let dpi_en = enabled && qos.is_truthy((dpi_sec || {}).enabled ?? '1');
+	let dpi_kmod_ok = access(qos.dpi_proc_file('config'), 'w') == true;
+	let skip_dom_nftset = dpi_en && dpi_kmod_ok && !qos.is_truthy((dpi_sec || {}).dnsmasq_nftset ?? '0');
+	let eff_dpi_sec = dpi_kmod_ok ? dpi_sec : { enabled: '0', delay_offload: '0' };
+	let gen = qos.build_nft_rules(enabled, classify_sections, global_sec, app_sections, catalog, eff_dpi_sec, console_sections, dpi_kmod_ok && (audit_en || has_lim), skip_dom_nftset);
+	for (let w in gen.warnings)
+		log_warn(w);
+
+	let nft = access('/usr/sbin/nft', 'x') ? '/usr/sbin/nft' : (access('/sbin/nft', 'x') ? '/sbin/nft' : null);
+
+	if (gen.rule_count > 0 && !getenv('AIROHA_DRY_RUN') && nft) {
+		if (!ensure_run_dir()) {
+			log_warn(`failed to prepare root-only runtime dir ${RUN_DIR}; skipping fw4 update`);
+			return 1;
+		}
+		let check_path = `${RUN_DIR}/nft-check.${MY_PID}.tmp`;
+		if (write_temp_file(check_path, 'table inet airoha_qos_syntax_check {\n' + gen.content + '}\n', 0600)) {
+			let rc = system([nft, '-c', '-f', check_path]);
+			remove_temp_file(check_path);
+			if (rc != 0) {
+				log_warn('generated nftables rules failed syntax check; skipping fw4 update');
+				return 1;
+			}
+		} else {
+			log_warn('failed to stage nftables syntax check file');
+			return 1;
+		}
+	}
+
+	if (!getenv('AIROHA_DRY_RUN') && readfile(nft_out_path) != gen.content) {
+		let tmp_path = `${nft_out_path}.tmp.${MY_PID}`;
+		if (write_temp_file(tmp_path, gen.content, 0644)) {
+			if (!rename(tmp_path, nft_out_path)) {
+				remove_temp_file(tmp_path);
+				return 1;
+			}
+			unregister_temp(tmp_path);
+		} else {
+			return 1;
+		}
+	}
+
+	if (!getenv('AIROHA_SKIP_FW_RELOAD') && !getenv('AIROHA_DRY_RUN') && nft) {
+		if (!ensure_run_dir()) {
+			log_warn(`failed to prepare root-only runtime dir ${RUN_DIR}; skipping nft apply`);
+			return 1;
+		}
+		let batch = [
+			'add table inet fw4',
+			'destroy chain inet fw4 airoha_qos_mangle'
+		];
+		let active_map = {};
+		for (let c in (gen.active_cos_sets || []))
+			active_map['' + c] = true;
+		for (let c = 0; c <= qos.COS_MAX; c++) {
+			if (exists(active_map, '' + c))
+				continue;
+			push(batch, `destroy set inet fw4 airoha_qos_app_c${c}_v4`);
+			push(batch, `destroy set inet fw4 airoha_qos_app_c${c}_v6`);
+		}
+		if (gen.rule_count > 0)
+			push(batch, 'table inet fw4 {\n' + gen.content + '}');
+		let apply_path = `${RUN_DIR}/nft-apply.${MY_PID}.tmp`;
+		if (write_temp_file(apply_path, join('\n', batch) + '\n', 0600)) {
+			let rc = system([nft, '-f', apply_path]);
+			remove_temp_file(apply_path);
+			if (rc != 0) {
+				log_warn('failed to load airoha_qos_mangle into table inet fw4');
+				return 1;
+			}
+		} else {
+			log_warn('failed to stage nftables apply batch');
+			return 1;
+		}
+	}
+	apply_dnsmasq_nftset(gen.dnsmasq_conf);
+
+	let want_gate = dpi_kmod_present() &&
+			((enabled && qos.is_truthy((dpi_sec || {}).enabled ?? '1') &&
+			  qos.is_truthy((dpi_sec || {}).delay_offload ?? '1')) ||
+			 audit_en || has_lim);
+	ensure_fw4_include(want_gate);
+	apply_fw4_dpi_gate(want_gate);
+	return 0;
+}
+
+function port_root_matches(qdisc_out, plan) {
+	if (!qdisc_out || !plan)
+		return false;
+	return qos.match_port_tc_live(qdisc_out, plan).full_match;
+}
+
+function rollback_port_egress(dev, live) {
+	if (getenv('AIROHA_DRY_RUN'))
+		return;
+	let rb_cmds = qos.build_port_rollback_cmds(dev, live);
+	let rb_err = 0;
+	log_warn(`port ${dev}: egress qdisc update failed; rolling back to previous live scheduler`);
+	run_cmd(tc_with_bin(['tc', 'qdisc', 'del', 'dev', dev, 'root']), true);
+	for (let argv in rb_cmds) {
+		if (argv[2] == 'del' && argv[5] == 'root')
+			continue;
+		if (run_cmd(tc_with_bin(argv), false) != 0) {
+			rb_err++;
+			break;
+		}
+	}
+	if (rb_err > 0) {
+		log_warn(`port ${dev}: rollback failed; resetting to kernel default qdisc to keep link alive`);
+		run_cmd(tc_with_bin(['tc', 'qdisc', 'del', 'dev', dev, 'root']), true);
+	}
+}
+
+function apply_single_port(sec, live_only) {
+	let plan = qos.build_port_tc_plan(sec);
+	if (plan.error) { log_warn(plan.error); return 1; }
+	let dev = plan.device;
+	if (!getenv('AIROHA_DRY_RUN') && !access(qos.sys_net_dir() + '/' + dev, 'r'))
+		return 0;
+
+	let qdisc_out = read_cmd(`${tc_bin()} qdisc show dev ${dev}`);
+	let st = qos.match_port_tc_live(qdisc_out, plan);
+	let pf = qos.check_port_preflight(plan, st, live_only);
+	if (!pf.ok) {
+		log_warn(pf.reason);
+		return 1;
+	}
+
+	let has_managed_root = st.live.has_tbf || st.live.has_ets || st.live.has_mqprio;
+	let has_clsact = match(qdisc_out, /qdisc clsact /) != null;
+	let egress_errors = 0;
+	let errors = 0;
+
+	if (!st.full_match) {
+		if (st.want_tbf && !soc_ctl_bin() && access(qos.te_file('shaper'), 'r') != true) {
+			log_warn(`port ${dev}: applying tc TBF software shaping (airoha-soc-ctl not found for QDMA hardware shaper)`);
+		}
+		if (!st.want_tbf && !st.want_ets) {
+			if (has_managed_root)
+				run_cmd(tc_with_bin(['tc', 'qdisc', 'del', 'dev', dev, 'root']), true);
+		} else if (st.want_tbf && st.tbf_root_present) {
+			/* Seamless in-place rate/burst update without tearing down child 10: ets */
+			if (!st.tbf_ok && run_cmd(tc_with_bin(plan.tbf_change_cmd), false) != 0)
+				egress_errors++;
+			if (st.want_ets) {
+				if (!st.ets_ok && run_cmd(tc_with_bin(plan.ets_cmd), false) != 0) {
+					/*
+					 * Never run `tc qdisc del dev <dev> parent 1:1`: Linux sch_tbf
+					 * grafts &noop_qdisc on child delete, which blackholes TX.
+					 * Atomically swap to bfifo before retrying ETS so the link
+					 * always keeps a live queueing child even if retry fails.
+					 */
+					run_cmd(tc_with_bin(plan.tbf_fifo_cmd), true);
+					if (run_cmd(tc_with_bin(plan.ets_cmd), false) != 0)
+						egress_errors++;
+				}
+			} else if (st.live.has_ets && st.live.ets_parent == '1:1') {
+				/* Atomically replace child ETS with bfifo (zero noop_qdisc window) */
+				if (run_cmd(tc_with_bin(plan.tbf_fifo_cmd), false) != 0)
+					egress_errors++;
+			}
+		} else if (st.want_tbf) {
+			if (run_cmd(tc_with_bin(plan.tbf_cmd), false) != 0) {
+				if (has_managed_root)
+					run_cmd(tc_with_bin(['tc', 'qdisc', 'del', 'dev', dev, 'root']), true);
+				if (run_cmd(tc_with_bin(plan.tbf_cmd), false) != 0)
+					egress_errors++;
+			}
+			if (st.want_ets && egress_errors == 0) {
+				if (run_cmd(tc_with_bin(plan.ets_cmd), false) != 0)
+					egress_errors++;
+			}
+		} else {
+			/* Pure 8-VoQ ETS/SP on root 1: (including clean rollback from tbf+ets) */
+			if (run_cmd(tc_with_bin(plan.ets_cmd), false) != 0) {
+				if (has_managed_root)
+					run_cmd(tc_with_bin(['tc', 'qdisc', 'del', 'dev', dev, 'root']), true);
+				if (run_cmd(tc_with_bin(plan.ets_cmd), false) != 0)
+					egress_errors++;
+			}
+		}
+		if (egress_errors > 0) {
+			errors += egress_errors;
+			rollback_port_egress(dev, st.live);
+		}
+	}
+
+	if (plan.ingress_enable) {
+		if (has_clsact)
+			run_cmd(tc_with_bin(['tc', 'filter', 'del', 'dev', dev, 'ingress', 'pref', '10']), true);
+		for (let argv in plan.ingress_cmds) {
+			if (run_cmd(tc_with_bin(argv), false) != 0)
+				errors++;
+		}
+	} else if (has_clsact) {
+		run_cmd(tc_with_bin(['tc', 'filter', 'del', 'dev', dev, 'ingress', 'pref', '10']), true);
+		let keep_clsact = false;
+		if (!getenv('AIROHA_DRY_RUN')) {
+			let tc = tc_bin();
+			let ing_f = read_cmd(`${tc} filter show dev ${dev} ingress`);
+			let egr_f = read_cmd(`${tc} filter show dev ${dev} egress`);
+			let mf = qos.parse_tc_mirror_filters(dev, ing_f, egr_f);
+			if (length(mf.filters) > 0)
+				keep_clsact = true;
+		}
+		if (!keep_clsact)
+			run_cmd(tc_with_bin(['tc', 'qdisc', 'del', 'dev', dev, 'clsact']), true);
+	}
+	return errors;
+}
+
+function apply_ports(enabled, port_sections, target_iface) {
+	let configured = {};
+	let errors = 0;
+	for (let sec in port_sections) {
+		let dev = trim('' + (sec.device ?? ''));
+		if (!qos.valid_netdev_name(dev))
+			continue;
+		if (target_iface != null && dev != target_iface)
+			continue;
+		configured[dev] = true;
+		errors += apply_single_port(enabled ? sec : { device: dev, enabled: '0' }, false);
+	}
+	for (let ni in qos.discover_ni_ports()) {
+		if (target_iface != null && ni.device != target_iface)
+			continue;
+		if (exists(configured, ni.device))
+			continue;
+		errors += apply_single_port({ device: ni.device, enabled: '0' }, true);
+	}
+	return errors;
+}
+
+function load_config() {
+	let dir = getenv('AIROHA_UCI_DIR');
+	let ctx = dir ? cursor(dir) : cursor();
+	let global_sec = ctx.get_all('airoha_qos', 'global') || {};
+	let dpi_sec = ctx.get_all('airoha_qos', 'dpi') || {};
+	let audit_sec = ctx.get_all('airoha_qos', 'audit') || {};
+	let hosts = [], classifies = [], app_rules = [], consoles = [];
+	let ports = [], flow_policers = [], group_policers = [], app_limits = [];
+
+	ctx.foreach('airoha_qos', 'host', (s) => push(hosts, s));
+	ctx.foreach('airoha_qos', 'classify', (s) => push(classifies, s));
+	ctx.foreach('airoha_qos', 'app_rule', (s) => push(app_rules, s));
+	ctx.foreach('airoha_qos', 'app_limit', (s) => push(app_limits, s));
+	ctx.foreach('airoha_qos', 'console_game', (s) => push(consoles, s));
+	ctx.foreach('airoha_qos', 'port', (s) => push(ports, s));
+	ctx.foreach('airoha_qos', 'flow_policer', (s) => push(flow_policers, s));
+	ctx.foreach('airoha_qos', 'group_policer', (s) => push(group_policers, s));
+
+	return {
+		enabled: qos.is_truthy(global_sec.enabled ?? '1'),
+		global_sec,
+		dpi_sec,
+		audit_sec,
+		hosts,
+		classifies,
+		app_rules,
+		app_limits,
+		consoles,
+		ports,
+		flow_policers,
+		group_policers
+	};
+}
+
+let mode = ARGV[0] || 'apply';
+let target_dev = ARGV[1] || null;
+if (!acquire_apply_lock()) {
+	log_warn(`failed to acquire apply lock under ${RUN_DIR}`);
+	exit(1);
+}
+let cfg = load_config();
+let now_tm = localtime();
+let rc = 0;
+
+if (mode == 'apply') {
+	ensure_conntrack_acct();
+	let dpi_ok = dpi_kmod_present();
+	let audit_en = qos.is_truthy((cfg.audit_sec || {}).enabled ?? '1');
+	let has_lim = has_enabled_app_limits(cfg.enabled, cfg.app_limits, now_tm);
+	let need_cat = (dpi_ok && (audit_en || has_lim || (cfg.enabled && qos.is_truthy(cfg.dpi_sec.enabled ?? '1')))) ||
+		       (cfg.enabled && length(cfg.app_rules) > 0);
+	let shared_catalog = need_cat ? qos.load_app_catalog() : null;
+	let flush_state = { needed: false };
+	rc += apply_dpi(cfg.enabled, cfg.dpi_sec, cfg.global_sec, cfg.audit_sec, cfg.app_rules, cfg.consoles, shared_catalog, cfg.app_limits, false, flush_state);
+	let hl_res = sync_dpi_host_limits(cfg.enabled, cfg.hosts, now_tm);
+	rc += hl_res.errors;
+	rc += sync_airoha_hosts_proc(cfg.enabled, cfg.hosts, now_tm);
+	rc += hl_res.handled ? apply_host_limits_nft(false, [], now_tm) : apply_host_limits_nft(cfg.enabled, cfg.hosts, now_tm);
+	rc += apply_host_blocks(cfg.enabled, cfg.hosts, now_tm);
+	rc += apply_dos_nft(cfg.enabled, cfg.global_sec);
+	rc += apply_nftables(cfg.enabled, cfg.classifies, cfg.global_sec, cfg.app_rules, cfg.dpi_sec, cfg.audit_sec, cfg.consoles, shared_catalog, cfg.app_limits);
+	if (flush_state.needed)
+		flush_dpi_offload();
+	rc += apply_qdma_wrr_and_shaper(cfg.enabled, cfg.global_sec, cfg.ports);
+	rc += apply_ports(cfg.enabled, cfg.ports, null);
+	rc += apply_mirror(cfg.enabled, cfg.global_sec);
+} else if (mode == 'nft-only') {
+	rc += apply_nftables(cfg.enabled, cfg.classifies, cfg.global_sec, cfg.app_rules, cfg.dpi_sec, cfg.audit_sec, cfg.consoles, null, cfg.app_limits);
+	let hl_handled = access(qos.dpi_proc_file('host_limits'), 'w') == true;
+	rc += hl_handled ? apply_host_limits_nft(false, [], now_tm) : apply_host_limits_nft(cfg.enabled, cfg.hosts, now_tm);
+	rc += apply_host_blocks(cfg.enabled, cfg.hosts, now_tm);
+	rc += apply_dos_nft(cfg.enabled, cfg.global_sec);
+} else if (mode == 'gate-only') {
+	let want_gate = dpi_kmod_present() &&
+			((cfg.enabled && qos.is_truthy((cfg.dpi_sec || {}).enabled ?? '1') &&
+			  qos.is_truthy((cfg.dpi_sec || {}).delay_offload ?? '1')) ||
+			 qos.is_truthy((cfg.audit_sec || {}).enabled ?? '1') ||
+			 has_enabled_app_limits(cfg.enabled, cfg.app_limits, now_tm));
+	rc += apply_fw4_dpi_gate(want_gate);
+} else if (mode == 'dpi-only' || mode == 'audit-only' || mode == 'applimit-only') {
+	ensure_conntrack_acct();
+	let dpi_ok = dpi_kmod_present();
+	let audit_en = qos.is_truthy((cfg.audit_sec || {}).enabled ?? '1');
+	let has_lim = has_enabled_app_limits(cfg.enabled, cfg.app_limits, now_tm);
+	let need_cat = (dpi_ok && (audit_en || has_lim || (cfg.enabled && qos.is_truthy(cfg.dpi_sec.enabled ?? '1')))) ||
+		       (cfg.enabled && length(cfg.app_rules) > 0);
+	let shared_catalog = need_cat ? qos.load_app_catalog() : null;
+	let flush_state = { needed: false };
+	rc += apply_dpi(cfg.enabled, cfg.dpi_sec, cfg.global_sec, cfg.audit_sec, cfg.app_rules, cfg.consoles, shared_catalog, cfg.app_limits, mode == 'applimit-only', flush_state);
+	/* Refresh nftables rules before flushing offload so wait_for_sni & fw4 gate are already armed */
+	rc += apply_nftables(cfg.enabled, cfg.classifies, cfg.global_sec, cfg.app_rules, cfg.dpi_sec, cfg.audit_sec, cfg.consoles, shared_catalog, cfg.app_limits);
+	if (flush_state.needed)
+		flush_dpi_offload();
+} else if (mode == 'schedule-sync') {
+	ensure_conntrack_acct();
+	let hl_res = sync_dpi_host_limits(cfg.enabled, cfg.hosts, now_tm);
+	rc += hl_res.errors;
+	rc += sync_airoha_hosts_proc(cfg.enabled, cfg.hosts, now_tm);
+	rc += hl_res.handled ? apply_host_limits_nft(false, [], now_tm) : apply_host_limits_nft(cfg.enabled, cfg.hosts, now_tm);
+	rc += apply_host_blocks(cfg.enabled, cfg.hosts, now_tm);
+	let dpi_ok = dpi_kmod_present();
+	let audit_en = qos.is_truthy((cfg.audit_sec || {}).enabled ?? '1');
+	let has_lim = has_enabled_app_limits(cfg.enabled, cfg.app_limits, now_tm);
+	let need_cat = (dpi_ok && (audit_en || has_lim || (cfg.enabled && qos.is_truthy(cfg.dpi_sec.enabled ?? '1')))) ||
+		       (cfg.enabled && length(cfg.app_rules) > 0);
+	let shared_catalog = need_cat ? qos.load_app_catalog() : null;
+	let flush_state = { needed: false };
+	rc += apply_dpi(cfg.enabled, cfg.dpi_sec, cfg.global_sec, cfg.audit_sec, cfg.app_rules, cfg.consoles, shared_catalog, cfg.app_limits, true, flush_state);
+	rc += apply_nftables(cfg.enabled, cfg.classifies, cfg.global_sec, cfg.app_rules, cfg.dpi_sec, cfg.audit_sec, cfg.consoles, shared_catalog, cfg.app_limits);
+	if (flush_state.needed)
+		flush_dpi_offload();
+} else if (mode == 'ports-only') {
+	rc += apply_qdma_wrr_and_shaper(cfg.enabled, cfg.global_sec, cfg.ports);
+	rc += apply_ports(cfg.enabled, cfg.ports, null);
+} else if (mode == 'hostpol-only') {
+	let hl_res = sync_dpi_host_limits(cfg.enabled, cfg.hosts, now_tm);
+	rc += hl_res.errors;
+	rc += sync_airoha_hosts_proc(cfg.enabled, cfg.hosts, now_tm);
+	rc += hl_res.handled ? apply_host_limits_nft(false, [], now_tm) : apply_host_limits_nft(cfg.enabled, cfg.hosts, now_tm);
+	rc += apply_host_blocks(cfg.enabled, cfg.hosts, now_tm);
+} else if (mode == 'mirror-only') {
+	rc += apply_mirror(cfg.enabled, cfg.global_sec);
+} else if (mode == 'dos-only') {
+	rc += apply_dos_nft(cfg.enabled, cfg.global_sec);
+} else if (mode == 'stop') {
+	rc += apply_dpi(false, {}, {}, { enabled: '0' }, [], [], null, [], true);
+	let hl_res = sync_dpi_host_limits(false, [], now_tm);
+	rc += hl_res.errors;
+	rc += sync_airoha_hosts_proc(false, [], now_tm);
+	rc += apply_host_limits_nft(false, [], now_tm);
+	rc += apply_host_blocks(false, [], now_tm);
+	rc += apply_dos_nft(false, {});
+	rc += apply_nftables(false, [], {}, [], {}, { enabled: '0' }, [], null, []);
+	rc += apply_qdma_wrr_and_shaper(false, cfg.global_sec, []);
+	rc += apply_ports(false, [], null);
+	rc += apply_mirror(false, {});
+} else if (mode == 'iface') {
+	if (!target_dev || !qos.valid_netdev_name(target_dev)) {
+		cleanup_temps();
+		release_apply_lock();
+		exit(1);
+	}
+	rc += apply_ports(cfg.enabled, cfg.ports, target_dev);
+} else {
+	warn('usage: airoha-qos-apply [apply|stop|nft-only|dpi-only|audit-only|applimit-only|schedule-sync|gate-only|ports-only|hostpol-only|mirror-only|dos-only|iface <dev>]\n');
+	cleanup_temps();
+	release_apply_lock();
+	exit(2);
+}
+
+cleanup_temps();
+release_apply_lock();
+exit(rc > 0 ? 1 : 0);

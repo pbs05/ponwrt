@@ -1,0 +1,217 @@
+{
+	"admin/network/airoha_qos": {
+		"title": "Smart SQM & Security",
+		"order": 58,
+		"action": {
+			"type": "firstchild"
+		},
+		"depends": {
+			"acl": [ "luci-app-airoha-qos" ]
+		}
+	},
+	"admin/network/airoha_qos/cockpit": {
+		"title": "Live SQM Cockpit",
+		"order": 10,
+		"action": {
+			"type": "view",
+			"path": "airoha-qos/cockpit"
+		},
+		"depends": {
+			"acl": [ "luci-app-airoha-qos" ]
+		}
+	},
+	"admin/network/airoha_qos/conntrack": {
+		"title": "Live Connections",
+		"order": 20,
+		"action": {
+			"type": "view",
+			"path": "airoha-qos/conntrack"
+		},
+		"depends": {
+			"acl": [ "luci-app-airoha-qos" ]
+		}
+	},
+	"admin/network/airoha_qos/rules": {
+		"title": "DPI & Priority Rules",
+		"order": 30,
+		"action": {
+			"type": "view",
+			"path": "airoha-qos/rules"
+		},
+		"depends": {
+			"acl": [ "luci-app-airoha-qos" ]
+		}
+	},
+	"admin/network/airoha_qos/hosts": {
+		"title": "Per-Device Rate Limiting",
+		"order": 40,
+		"action": {
+			"type": "view",
+			"path": "airoha-qos/hosts"
+		},
+		"depends": {
+			"acl": [ "luci-app-airoha-qos" ]
+		}
+	},
+	"admin/network/airoha_qos/applimit": {
+		"title": "App & Domain Rate Limiting",
+		"order": 45,
+		"action": {
+			"type": "view",
+			"path": "airoha-qos/applimit"
+		},
+		"depends": {
+			"acl": [ "luci-app-airoha-qos" ],
+			"fs": { "/proc/airoha_dpi/status": "file" }
+		}
+	},
+	"admin/network/airoha_qos/ports": {
+		"title": "Port Shaping & Autorate",
+		"order": 50,
+		"action": {
+			"type": "view",
+			"path": "airoha-qos/ports"
+		},
+		"depends": {
+			"acl": [ "luci-app-airoha-qos" ]
+		}
+	},
+	"admin/network/airoha_qos/audit": {
+		"title": "Network Behavior Audit",
+		"order": 55,
+		"action": {
+			"type": "view",
+			"path": "airoha-qos/audit"
+		},
+		"depends": {
+			"acl": [ "luci-app-airoha-qos" ],
+			"fs": { "/proc/airoha_dpi/status": "file" }
+		}
+	},
+	"admin/network/airoha_qos/dos": {
+		"title": "DoS & Flood Protection",
+		"order": 60,
+		"action": {
+			"type": "view",
+			"path": "airoha-qos/dos"
+		},
+		"depends": {
+			"acl": [ "luci-app-airoha-qos" ]
+		}
+	},
+	"admin/network/airoha_qos/mirror": {
+		"title": "Port Traffic Mirroring",
+		"order": 65,
+		"action": {
+			"type": "view",
+			"path": "airoha-qos/mirror"
+		},
+		"depends": {
+			"acl": [ "luci-app-airoha-qos" ]
+		}
+	},
+	"admin/network/airoha_accel": {
+		"title": "Hardware Acceleration",
+		"order": 59,
+		"action": {
+			"type": "firstchild"
+		}
+	},
+	"admin/network/airoha_accel/offload": {
+		"title": "Forwarding Offload",
+		"order": 10,
+		"action": {
+			"type": "view",
+			"path": "airoha-qos/offload"
+		},
+		"depends": {
+			"acl": [ "luci-app-airoha-qos" ]
+		}
+	},
+	"admin/network/airoha_accel/crypto": {
+		"title": "Crypto, VPN & TRNG",
+		"order": 30,
+		"action": {
+			"type": "view",
+			"path": "airoha-qos/vpn"
+		},
+		"depends": {
+			"acl": [ "luci-app-airoha-qos" ]
+		}
+	},
+	"admin/network/airoha_accel/pipeline": {
+		"title": "Hardware Pipeline (QDMA/IFC)",
+		"order": 40,
+		"action": {
+			"type": "view",
+			"path": "airoha-qos/te"
+		},
+		"depends": {
+			"acl": [ "luci-app-airoha-qos" ]
+		}
+	},
+	"admin/network/airoha_qos/te": {
+		"action": {
+			"type": "alias",
+			"path": "admin/network/airoha_accel/pipeline"
+		},
+		"depends": {
+			"acl": [ "luci-app-airoha-qos" ]
+		}
+	},
+	"admin/network/airoha_offload": {
+		"action": {
+			"type": "alias",
+			"path": "admin/network/airoha_accel/offload"
+		},
+		"depends": {
+			"acl": [ "luci-app-airoha-qos" ]
+		}
+	},
+	"admin/network/airoha-offload": {
+		"action": {
+			"type": "alias",
+			"path": "admin/network/airoha_accel/offload"
+		},
+		"depends": {
+			"acl": [ "luci-app-airoha-qos" ]
+		}
+	},
+	"admin/network/airoha_vpn": {
+		"action": {
+			"type": "alias",
+			"path": "admin/network/airoha_accel/crypto"
+		},
+		"depends": {
+			"acl": [ "luci-app-airoha-qos" ]
+		}
+	},
+	"admin/network/airoha_dos": {
+		"action": {
+			"type": "alias",
+			"path": "admin/network/airoha_qos/dos"
+		},
+		"depends": {
+			"acl": [ "luci-app-airoha-qos" ]
+		}
+	},
+	"admin/network/airoha_mirror": {
+		"action": {
+			"type": "alias",
+			"path": "admin/network/airoha_qos/mirror"
+		},
+		"depends": {
+			"acl": [ "luci-app-airoha-qos" ]
+		}
+	},
+	"admin/network/airoha_audit": {
+		"action": {
+			"type": "alias",
+			"path": "admin/network/airoha_qos/audit"
+		},
+		"depends": {
+			"acl": [ "luci-app-airoha-qos" ],
+			"fs": { "/proc/airoha_dpi/status": "file" }
+		}
+	}
+}

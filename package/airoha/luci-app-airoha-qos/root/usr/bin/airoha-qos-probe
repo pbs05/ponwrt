@@ -1,0 +1,396 @@
+#!/usr/bin/ucode
+// SPDX-License-Identifier: GPL-2.0-only
+'use strict';
+
+import { access, glob, open, popen, readfile } from 'fs';
+import { cursor } from 'uci';
+import * as qos from 'airoha.qos';
+import * as probe from 'airoha.qos_probe';
+
+function usage() {
+	print(
+		'Usage: airoha-qos-probe [options]\n' +
+		'\n' +
+		'Read-only hardware QoS pipeline diagnostic probe (Airoha PPE2 / IFC QoS / DPI / tc / fw4 / conntrack).\n' +
+		'\n' +
+		'Options:\n' +
+		'  --mac <xx:xx:xx:xx:xx:xx>  Focus diagnostics on a specific client MAC\n' +
+		'  --ip <addr>                Focus diagnostics on a specific client IP (resolves MAC via neigh)\n' +
+		'  --interval <sec>           Live rate/drop measurement window in seconds (default: 1, 0 = instant)\n' +
+		'  --watch [sec]              Continuously refresh every N seconds (default: 2)\n' +
+		'  --json                     Output structured JSON report\n' +
+		'  --dump                     Append raw debugfs/tc/nft/conntrack excerpts for bug reports\n' +
+		'  -h, --help                 Show this help\n'
+	);
+}
+
+function read_cmd(cmd) {
+	let p = popen(cmd + ' 2>/dev/null', 'r');
+	if (!p)
+		return '';
+	let txt = p.read('all') || '';
+	p.close();
+	return txt;
+}
+
+function tc_bin() {
+	for (let p in ['/usr/libexec/tc-tiny', '/usr/libexec/tc-full', '/usr/libexec/tc-bpf', '/sbin/tc', '/usr/sbin/tc']) {
+		if (access(p, 'x'))
+			return p;
+	}
+	return null;
+}
+
+function write_debugfs_cmd(path, cmd) {
+	let f = open(path, 'w');
+	if (!f)
+		return false;
+	let ok = f.write(cmd + '\n');
+	f.close();
+	return ok != null && ok > 0;
+}
+
+function find_fe_debugfs_dir() {
+	let override = getenv('AIROHA_FE_DEBUGFS');
+	if (override)
+		return override;
+	let dirs = glob('/sys/kernel/debug/*.ethernet');
+	if (dirs && length(dirs) > 0)
+		return dirs[0];
+	return null;
+}
+
+function soc_ctl_bin() {
+	for (let p in ['/usr/bin/airoha-soc-ctl', '/usr/sbin/airoha-soc-ctl', '/sbin/airoha-soc-ctl']) {
+		if (access(p, 'x'))
+			return p;
+	}
+	return null;
+}
+
+function read_ppe_overview() {
+	let cli = soc_ctl_bin();
+	if (!cli)
+		return null;
+	let raw = read_cmd(`'${cli}' --json ppe overview`);
+	if (trim(raw) == '')
+		return null;
+	try {
+		return json(raw);
+	} catch (e) {
+		return null;
+	}
+}
+
+function read_hostpol_fresh() {
+	let dpi_hp = readfile(qos.dpi_proc_file('host_limits'));
+	if (dpi_hp != null)
+		return { raw: dpi_hp, parsed: qos.parse_dpi_host_limits(dpi_hp) };
+	let ar = readfile('/proc/net/airoha_qos_hosts');
+	return { raw: ar, parsed: qos.parse_airoha_qos_hosts(ar) };
+}
+
+function collect_router_addrs() {
+	let ips = {};
+	let macs = [];
+	let mac_seen = {};
+
+	let addr_raw = read_cmd('ip -o addr show');
+	for (let line in split(addr_raw, '\n')) {
+		let m = match(line, /[ \t]inet6?[ \t]+([0-9a-fA-F:.]+)\//);
+		if (m != null)
+			ips[lc(m[1])] = true;
+	}
+
+	let link_raw = read_cmd('ip -o link show');
+	for (let line in split(link_raw, '\n')) {
+		let m = match(line, /[ \t]link\/ether[ \t]+([0-9a-fA-F:]{17})/);
+		if (m != null) {
+			let mac = qos.normalize_mac(m[1]);
+			if (mac && !mac_seen[mac]) {
+				mac_seen[mac] = true;
+				push(macs, mac);
+			}
+		}
+	}
+
+	return { ips, macs };
+}
+
+function load_uci_qos() {
+	let res = { global: {}, hosts: [], ports: [], app_limits: [] };
+	let ctx = cursor();
+	if (!ctx)
+		return res;
+	let all = ctx.get_all('airoha_qos');
+	if (!all)
+		return res;
+
+	for (let name, sec in all) {
+		if (type(sec) != 'object')
+			continue;
+		let stype = sec['.type'];
+		if (stype == 'global')
+			res.global = sec;
+		else if (stype == 'host')
+			push(res.hosts, sec);
+		else if (stype == 'port')
+			push(res.ports, sec);
+		else if (stype == 'app_limit')
+			push(res.app_limits, sec);
+	}
+	return res;
+}
+
+function read_sample(fe_dir) {
+	let hp = read_hostpol_fresh();
+	let tf_raw = readfile(qos.te_file('te_flow'));
+	let gs_raw = readfile(qos.dpi_proc_file('group_stats'));
+	if (gs_raw != null) {
+		return {
+			hostpol_raw: hp.raw,
+			hostpol: hp.parsed,
+			te_flow_raw: tf_raw,
+			te_flow: qos.parse_te_flow(tf_raw),
+			audit_raw: gs_raw,
+			audit_mib: qos.parse_dpi_group_stats(gs_raw)
+		};
+	}
+	let au_raw = readfile(qos.te_file('audit'));
+	return {
+		hostpol_raw: hp.raw,
+		hostpol: hp.parsed,
+		te_flow_raw: tf_raw,
+		te_flow: qos.parse_te_flow(tf_raw),
+		audit_raw: au_raw,
+		audit_mib: qos.parse_audit_mib(au_raw)
+	};
+}
+
+function discover_active_wan_devs() {
+	let raw = read_cmd('ubus call network.interface dump');
+	if (trim(raw) == '')
+		return [];
+	let dump = null;
+	try { dump = json(raw); } catch (e) { dump = null; }
+	if (type(dump) != 'object' || type(dump.interface) != 'array')
+		return [];
+	let devs = [];
+	let seen = {};
+	for (let iface in dump.interface) {
+		if (type(iface) != 'object' || iface.up !== true)
+			continue;
+		let name = '' + (iface.interface ?? '');
+		let has_def = false;
+		if (type(iface.route) == 'array') {
+			for (let r in iface.route) {
+				if (type(r) != 'object')
+					continue;
+				if ((r.target == '0.0.0.0' || r.target == '::') && +r.mask == 0)
+					has_def = true;
+			}
+		}
+		if (name != 'wan' && name != 'wan6' && !has_def)
+			continue;
+		let cand = trim('' + (iface.l3_device ?? iface.device ?? ''));
+		if (cand != '' && cand != 'lo' && qos.valid_netdev_name(cand) && !seen[cand]) {
+			seen[cand] = true;
+			push(devs, cand);
+		}
+	}
+	return devs;
+}
+
+function take_probe_report(opts) {
+	let fe_dir = find_fe_debugfs_dir();
+	let snap0 = null;
+	let elapsed = 0;
+
+	if (opts.interval > 0) {
+		let t0 = clock(true);
+		snap0 = read_sample(fe_dir);
+		sleep(opts.interval * 1000);
+		let t1 = clock(true);
+		elapsed = (t1[0] - t0[0]) + (t1[1] - t0[1]) / 1000000000.0;
+		if (elapsed <= 0)
+			elapsed = opts.interval * 1.0;
+	}
+
+	let snap1 = read_sample(fe_dir);
+	let deltas = (snap0 != null && elapsed > 0) ? probe.compute_probe_deltas(snap0, snap1, elapsed) : null;
+
+	let fe_state_raw = fe_dir ? readfile(fe_dir + '/state') : null;
+	let fe_flows_raw = fe_dir ? readfile(fe_dir + '/flows') : null;
+	let shaper_raw = readfile(qos.te_file('shaper'));
+	let dpi_raw = readfile(qos.dpi_proc_file('status'));
+	let airoha_qos_raw = readfile('/proc/net/airoha_qos_stats');
+	let srcmac_raw = readfile('/proc/net/airoha_ppe_srcmac');
+	let ppe_overview = read_ppe_overview();
+	let neigh_raw = read_cmd('ip neigh show');
+	let nft_fwd_raw = read_cmd('nft list chain inet fw4 forward') || '';
+	let nft_offload_raw = read_cmd('nft list chain inet fw4 offload_ft') || '';
+	let nft_ft_raw = read_cmd('nft list flowtable inet fw4 ft') || '';
+	if (nft_offload_raw != '')
+		nft_fwd_raw += '\n' + nft_offload_raw;
+	if (nft_ft_raw != '')
+		nft_fwd_raw += '\n' + nft_ft_raw;
+	let wan_devs = discover_active_wan_devs();
+	let ct_raw = readfile('/proc/net/nf_conntrack');
+
+	let router = collect_router_addrs();
+	let neigh = probe.parse_ip_neigh(neigh_raw);
+	let ct_offload = probe.parse_conntrack_offload(ct_raw, neigh.ip_to_mac, { router_ips: router.ips });
+	let uci_cfg = load_uci_qos();
+
+	let tc = tc_bin();
+	let tc_qdiscs = {};
+	let tc_raw_map = {};
+	let ni_ports = qos.discover_ni_ports();
+	for (let p in ni_ports) {
+		if (tc) {
+			let raw = read_cmd(`${tc} -s qdisc show dev ${p.device}`);
+			tc_raw_map[p.device] = raw;
+			tc_qdiscs[p.device] = probe.parse_tc_qdisc_probe(raw);
+		}
+	}
+
+	let report = probe.analyze_qos_probe({
+		fe_state: probe.parse_fe_state(fe_state_raw),
+		fe_flows: probe.parse_fe_flows(fe_flows_raw),
+		hostpol: snap1.hostpol,
+		te_flow: snap1.te_flow,
+		audit_mib: snap1.audit_mib,
+		shaper: probe.parse_shaper(shaper_raw),
+		ppe_overview,
+		airoha_qos_stats: qos.parse_airoha_qos_stats(airoha_qos_raw),
+		srcmac: qos.parse_airoha_ppe_srcmac(srcmac_raw),
+		dpi_status: qos.parse_dpi_status(dpi_raw),
+		nft_forward: probe.parse_nft_forward(nft_fwd_raw),
+		wan_devs,
+		ct_offload,
+		neigh,
+		tc_qdiscs,
+		uci_global: uci_cfg.global,
+		uci_hosts: uci_cfg.hosts,
+		uci_ports: uci_cfg.ports,
+		uci_app_limits: uci_cfg.app_limits,
+		router_macs: router.macs,
+		deltas,
+		target: (opts.mac || opts.ip) ? { mac: opts.mac, ip: opts.ip } : null
+	});
+
+	let raw_bundle = null;
+	if (opts.dump) {
+		let flow_lines = fe_flows_raw ? split(trim(fe_flows_raw), '\n') : [];
+		if (length(flow_lines) > 60)
+			flow_lines = [...slice(flow_lines, 0, 60), `... (${length(flow_lines)} total flows, truncated)`];
+		raw_bundle = {
+			fe_dir: fe_dir || '(not found)',
+			fe_state: trim(fe_state_raw || '(unavailable)'),
+			ppe_overview: ppe_overview || '(unavailable)',
+			airoha_qos_stats: trim(airoha_qos_raw || '(unavailable)'),
+			airoha_ppe_srcmac: trim(srcmac_raw || '(unavailable)'),
+			dpi_status: trim(dpi_raw || '(unavailable)'),
+			hostpol: trim(snap1.hostpol_raw || '(unavailable)'),
+			shaper: trim(shaper_raw || '(unavailable)'),
+			audit: trim(snap1.audit_raw || '(unavailable)'),
+			nft_forward: trim(nft_fwd_raw || '(unavailable)'),
+			fe_flows_sample: join('\n', flow_lines),
+			tc_qdiscs: tc_raw_map
+		};
+	}
+
+	return { report, raw_bundle };
+}
+
+/* Parse CLI arguments */
+let opts = {
+	mac: null,
+	ip: null,
+	interval: 1,
+	watch: 0,
+	json: false,
+	dump: false
+};
+
+let i = 0;
+while (i < length(ARGV)) {
+	let arg = ARGV[i];
+	if (arg == '-h' || arg == '--help') {
+		usage();
+		exit(0);
+	} else if (arg == '--json') {
+		opts.json = true;
+	} else if (arg == '--dump') {
+		opts.dump = true;
+	} else if (arg == '--mac' && i + 1 < length(ARGV)) {
+		i++;
+		let nm = qos.normalize_mac(ARGV[i]);
+		if (!nm) {
+			warn(`Invalid MAC address: ${ARGV[i]}\n`);
+			exit(2);
+		}
+		opts.mac = nm;
+	} else if (arg == '--ip' && i + 1 < length(ARGV)) {
+		i++;
+		let nip = qos.normalize_ip_ext(ARGV[i]);
+		if (!nip) {
+			warn(`Invalid IP address: ${ARGV[i]}\n`);
+			exit(2);
+		}
+		opts.ip = nip.value;
+	} else if (arg == '--interval' && i + 1 < length(ARGV)) {
+		i++;
+		let iv = qos.parse_uint(ARGV[i], 0, 60);
+		if (iv == null) {
+			warn(`Invalid interval (0..60): ${ARGV[i]}\n`);
+			exit(2);
+		}
+		opts.interval = iv;
+	} else if (arg == '--watch') {
+		let w = 2;
+		if (i + 1 < length(ARGV) && match(ARGV[i + 1], /^[0-9]+$/)) {
+			i++;
+			w = qos.parse_uint(ARGV[i], 1, 60) ?? 2;
+		}
+		opts.watch = w;
+		opts.interval = w;
+	} else {
+		warn(`Unknown argument: ${arg}\n`);
+		usage();
+		exit(2);
+	}
+	i++;
+}
+
+if (opts.watch > 0) {
+	while (true) {
+		let res = take_probe_report(opts);
+		if (opts.json) {
+			print(sprintf('%J\n', res.report));
+		} else {
+			print('\x1b[2J\x1b[H');
+			print(probe.format_probe_report(res.report, opts));
+		}
+	}
+} else {
+	let res = take_probe_report(opts);
+	if (opts.json) {
+		print(sprintf('%J\n', opts.dump ? res : res.report));
+	} else {
+		print(probe.format_probe_report(res.report, opts));
+		if (opts.dump && res.raw_bundle) {
+			print('\n================ RAW DIAGNOSTIC DUMP ================\n');
+			print(`# fe_dir: ${res.raw_bundle.fe_dir}\n`);
+			print(`--- fe/state ---\n${res.raw_bundle.fe_state}\n\n`);
+			print(`--- te/hostpol ---\n${res.raw_bundle.hostpol}\n\n`);
+			print(`--- te/shaper ---\n${res.raw_bundle.shaper}\n\n`);
+			print(`--- te/audit ---\n${res.raw_bundle.audit}\n\n`);
+			print(`--- nft fw4 forward ---\n${res.raw_bundle.nft_forward}\n\n`);
+			print(`--- fe/flows (first 60) ---\n${res.raw_bundle.fe_flows_sample}\n\n`);
+			for (let dev, raw in res.raw_bundle.tc_qdiscs)
+				print(`--- tc -s qdisc dev ${dev} ---\n${trim(raw)}\n\n`);
+		}
+	}
+	exit(res.report.status == 'fail' ? 1 : 0);
+}

@@ -1,0 +1,9 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+# Re-apply mangle chain, host blocks, and DPI flow offload gate after fw4 reload.
+
+[ "$ACTION" = "reload" ] || [ "$ACTION" = "ifup" ] || exit 0
+[ -x /usr/libexec/airoha-qos-apply ] || exit 0
+
+/usr/libexec/airoha-qos-apply nft-only >/dev/null 2>&1 &
+exit 0

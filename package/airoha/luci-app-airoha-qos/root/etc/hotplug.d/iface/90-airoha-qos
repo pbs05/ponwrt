@@ -1,0 +1,24 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-only
+# Re-apply per-port shaping/scheduling when an Airoha Ethernet or PON interface comes up.
+
+[ "$ACTION" = "ifup" ] || [ "$ACTION" = "ifupdate" ] || exit 0
+[ -n "$DEVICE" ] || exit 0
+[ -d "/sys/class/net/$DEVICE" ] || exit 0
+[ -x /usr/libexec/airoha-qos-apply ] || exit 0
+
+drv="$(readlink "/sys/class/net/$DEVICE/device/driver" 2>/dev/null)"
+case "$drv" in
+	*/airoha_eth|*/mt7530|*/mt7530-mmio|*/mt7530-mdio|*/airoha-xpon|*/airoha_xpon|*/an7581*)
+		/usr/libexec/airoha-qos-apply iface "$DEVICE"
+		;;
+	*)
+		case "$DEVICE" in
+			lan[0-9]*|pon[0-9]*|eth[0-9]*)
+				/usr/libexec/airoha-qos-apply iface "$DEVICE"
+				;;
+		esac
+		;;
+esac
+
+exit 0

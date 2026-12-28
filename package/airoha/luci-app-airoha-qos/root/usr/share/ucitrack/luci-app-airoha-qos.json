@@ -1,0 +1,4 @@
+{
+	"config": "airoha_qos",
+	"init": "airoha-qos"
+}
