@@ -14,7 +14,10 @@
 #include <linux/skbuff.h>
 #include <linux/netdevice.h>
 #include <linux/etherdevice.h>
-#include <linux/airoha_soc_bus.h>
+/* Local adaptation: upstream includes <linux/airoha_soc_bus.h> here, but
+ * this module uses none of its symbols and ponwrt's kernel tree does not
+ * carry the airoha soc-bus export patch, so the include is dropped.
+ */
 #include <linux/ip.h>
 #include <linux/ipv6.h>
 #include <linux/tcp.h>
