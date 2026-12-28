@@ -1,0 +1,94 @@
+From: OpenONU <openonu@users.noreply.github.com>
+Subject: [PATCH] firewall4: emit bridge flowtable only for verified HW offload
+
+1. Do not emit `table bridge fw4` when only software offloading is enabled
+   (`flow_offloading=1, flow_offloading_hw=0`). In software-only mode,
+   attaching `nf_conntrack_bridge` + software `flowtable fb` adds per-packet
+   bridge conntrack overhead without enabling hardware PPE/L2B offload and
+   never matches bridged PPPoE (`ETH_P_PPP_SES`), making software offload
+   measurably slower than disabling offload on dual-core targets (AN7583).
+2. Allow pure-bridge hardware offload configurations even when routed
+   `flowtable_devices` is empty, as long as `flow_offloading` and
+   `flow_offloading_hw` are enabled.
+3. Exclude software tunnel/proxy devices and probe `bridge` flowtable HW
+   offload with `nft -c` (with per-device fallback) before emitting
+   `table bridge fw4`, preventing non-offloadable bridge ports (e.g. Wi-Fi,
+   USB, virtual devices) or missing `nf_conntrack_bridge` from breaking
+   atomic ruleset reload.
+
+Signed-off-by: OpenONU <openonu@users.noreply.github.com>
+---
+--- a/root/usr/share/ucode/fw4.uc
++++ b/root/usr/share/ucode/fw4.uc
+@@ -643,6 +643,25 @@
+ 	return (rc == 0);
+ }
+ 
++function nft_try_bridge_hw_offload(devices) {
++	let nft_test = `
++		add table bridge fw4-br-hw-offload-test;
++		add flowtable bridge fw4-br-hw-offload-test fb {
++			hook ingress priority 0;
++			devices = { "${join('", "', devices)}" };
++			flags offload;
++		};
++		add chain bridge fw4-br-hw-offload-test forward {
++			type filter hook forward priority filter; policy accept;
++		};
++		add rule bridge fw4-br-hw-offload-test forward meta l4proto { tcp, udp } flow offload @fb;
++	`;
++
++	let rc = system(`/usr/sbin/nft -c '${replace(nft_test, "'", "'\\''")}' 2>/dev/null`);
++
++	return (rc == 0);
++}
++
+ function nft_try_fullcone() {
+ 	let nft_test =
+ 		'add table inet fw4-fullcone-test; ' +
+@@ -906,7 +925,8 @@
+ 	resolve_bridge_devices: function(devices) {
+ 		let bridge_devs = [];
+ 
+-		if (!length(devices))
++		if (!this.default_option("flow_offloading") ||
++		    !this.default_option("flow_offloading_hw"))
+ 			return bridge_devs;
+ 
+ 		let devstatus = {};
+@@ -928,7 +948,22 @@
+ 			dir.close();
+ 		}
+ 
+-		return sort(uniq(bridge_devs));
++		bridge_devs = sort(uniq(filter(bridge_devs,
++			d => !match(d, /^(tun|utun|tap|dae)[0-9*]*$/))));
++
++		if (length(bridge_devs) && !nft_try_bridge_hw_offload(bridge_devs)) {
++			let hw_devs = filter(bridge_devs,
++				d => nft_try_bridge_hw_offload([d]));
++
++			if (length(hw_devs) && nft_try_bridge_hw_offload(hw_devs)) {
++				bridge_devs = hw_devs;
++			} else {
++				this.warn('Bridge hardware flow offloading unavailable, skipping bridge flowtable');
++				bridge_devs = [];
++			}
++		}
++
++		return bridge_devs;
+ 	},
+ 
+ 	read_state: function() {
+--- a/root/usr/share/firewall4/templates/ruleset.uc
++++ b/root/usr/share/firewall4/templates/ruleset.uc
+@@ -503,9 +503,7 @@
+ 		hook ingress priority 0;
+ 		devices = {{ fw4.set(bridge_devices, true) }};
+ 		counter;
+-{% if (fw4.default_option("flow_offloading_hw")): %}
+ 		flags offload;
+-{% endif %}
+ 	}
+ 
+ 	chain forward {
