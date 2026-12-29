@@ -6,7 +6,8 @@
  * control-plane cage, leaving airoha_eth FE_VIP slots 3..12 and 19..21
  * untouched) and exposes TCAM slots 8..63, 16 UDF extractors,
  * 64 hardware counters, first-packet DPI marking and QDMA WRR weights
- * through Generic Netlink family "airoha_qos".
+ * through Generic Netlink family "airoha_qos", plus read-only chip
+ * caps / FE status / PCS telemetry through family "airoha_soc".
  *
  * Hardware access is limited to the IFC indirect table protocol from
  * airoha-soc-specs/include/airoha_ifc_hw.h, the paired UDF selector
@@ -26,12 +27,16 @@
 #include <linux/seq_file.h>
 #include <linux/uaccess.h>
 #include <linux/etherdevice.h>
+#include <linux/ethtool.h>
+#include <linux/rtnetlink.h>
 #include <linux/genetlink.h>
 #include <net/genetlink.h>
 #include <net/net_namespace.h>
 
 #include "airoha_soc_map.h"
+#include "airoha_hw_extra.h"
 #include "airoha_ifc_hw.h"
+#include "airoha_ppe_hw_extra.h"
 #include "airoha_qdma_hw.h"
 #include "airoha_netlink_uapi.h"
 #include "airoha_dp_local.h"
@@ -96,6 +101,7 @@ struct airoha_ifc {
 	void __iomem *fe;
 	void __iomem *qdma0;
 	void __iomem *qdma1;
+	void __iomem *scu;		/* chip ID / variant for airoha_soc caps */
 	struct mutex lock;		/* serializes indirect table access */
 	DECLARE_BITMAP(user_used, IFC_SLOTS);
 	struct ifc_udf_cfg udf[AIROHA_NL_UDF_COUNT];
@@ -1471,6 +1477,246 @@ static struct genl_family airoha_qos_genl_family = {
 };
 
 /* ---------------------------------------------------------------------- */
+/* SoC telemetry family "airoha_soc"                                       */
+/*                                                                          */
+/* Read-only chip caps, FE status and PCS link info for airoha-soc-ctl and  */
+/* the LuCI rpcd backend.  Hosted here because this tree has no             */
+/* kmod-airoha-npu; the FE/QDMA windows are already mapped by this driver   */
+/* and the chip family/revision come straight from the SCU registers.       */
+/* ---------------------------------------------------------------------- */
+
+static struct genl_family airoha_soc_genl_family;
+
+static u32 soc_canonical_family(u32 raw)
+{
+	switch (raw) {
+	case 0x000eU:
+	case 0x7581U:
+		return 0x7581U;
+	case 0x7583U:
+		return 0x7583U;
+	case 0x7552U:
+		return 0x7552U;
+	case 0U:
+		return of_machine_is_compatible("airoha,en7583") ? 0x7583U :
+		       of_machine_is_compatible("airoha,en7552") ? 0x7552U :
+		       0x7581U;
+	default:
+		return raw;
+	}
+}
+
+static u32 soc_chip_family(void)
+{
+	struct airoha_ifc *ifc = READ_ONCE(g_ifc);
+	u32 raw = 0;
+
+	if (ifc && ifc->scu)
+		raw = ioread32(ifc->scu + AIROHA_SCU_CHIP_ID_REG) >> 16;
+	return soc_canonical_family(raw);
+}
+
+static int soc_get_caps_doit(struct sk_buff *skb, struct genl_info *info)
+{
+	struct airoha_ifc *ifc = READ_ONCE(g_ifc);
+	struct sk_buff *msg;
+	void *hdr;
+	u32 family, revision, harts;
+	u8 has_ppe2, has_fttr;
+
+	family = soc_chip_family();
+	revision = 0;
+	if (ifc && ifc->scu) {
+		u32 variant = ioread32(ifc->scu + AIROHA_SCU_VARIANT_REG);
+
+		revision = ((variant >> 3) & 0x10U) | (variant & 0xFU);
+	}
+	harts = (family == 0x7583U) ? 6U : (family == 0x7552U) ? 2U : 8U;
+	has_ppe2 = family == 0x7581U || harts == 8U;
+	has_fttr = of_machine_is_compatible("h3c,hm2004-du") || harts == 6U;
+
+	msg = genlmsg_new(NLMSG_GOODSIZE, GFP_KERNEL);
+	if (!msg)
+		return -ENOMEM;
+	hdr = genlmsg_put(msg, info->snd_portid, info->snd_seq,
+			  &airoha_soc_genl_family, 0, AIROHA_SOC_CMD_GET_CAPS);
+	if (!hdr) {
+		nlmsg_free(msg);
+		return -ENOMEM;
+	}
+	if (nla_put_u32(msg, AIROHA_SOC_A_CHIP_FAMILY, family) ||
+	    nla_put_u32(msg, AIROHA_SOC_A_CHIP_REVISION, revision) ||
+	    nla_put_u32(msg, AIROHA_SOC_A_HART_COUNT, harts) ||
+	    nla_put_u8(msg, AIROHA_SOC_A_HAS_PPE2, has_ppe2) ||
+	    nla_put_u8(msg, AIROHA_SOC_A_HAS_FTTR_OLT, has_fttr) ||
+	    nla_put_u32(msg, AIROHA_SOC_A_DRIVER_ABI, AIROHA_NL_VERSION)) {
+		genlmsg_cancel(msg, hdr);
+		nlmsg_free(msg);
+		return -EMSGSIZE;
+	}
+	genlmsg_end(msg, hdr);
+	return genlmsg_reply(msg, info);
+}
+
+static int soc_get_fe_status_doit(struct sk_buff *skb,
+				  struct genl_info *info)
+{
+	struct airoha_ifc *ifc = READ_ONCE(g_ifc);
+	struct sk_buff *msg;
+	void *hdr;
+	u32 sta2, sta1, st2, p2, total, rx_ok, rx_drop, q0_free, q1_free;
+
+	if (!ifc)
+		return -ENODEV;
+
+	sta2 = ioread32(ifc->fe + PPE_PSE_PORT_Q_USE_STA2_REG);
+	sta1 = ioread32(ifc->fe + PPE_PSE_IQ_STA1_REG);
+	st2 = ioread32(ifc->fe + PPE_PSE_IQ_STA2_REG);
+	p2 = (sta2 >> PPE_PSE_P2_IQ_SHIFT) & PPE_PSE_P2_IQ_MASK;
+	total = ((sta1 >> PPE_PSE_IQ_P0_SHIFT) & 0xffU) +
+		((sta1 >> PPE_PSE_IQ_P1_SHIFT) & 0xffU) +
+		((sta1 >> PPE_PSE_IQ_P2_SHIFT) & 0xffU) +
+		((st2 >> PPE_PSE_IQ_P4_SHIFT) & 0xffU) +
+		((st2 >> PPE_PSE_IQ_P5_SHIFT) & 0xffU) +
+		((st2 >> PPE_PSE_IQ_P6_SHIFT) & 0xffU);
+	rx_ok = ioread32(ifc->fe + AIROHA_FE_GDMA2_RX_OKCNT_REG);
+	rx_drop = ioread32(ifc->fe + AIROHA_FE_GDMA2_RX_OVDROPCNT_REG);
+	q0_free = ioread32(ifc->qdma0 + AIROHA_QDMA_LMGR_FREE_DSCP_CNT) &
+		  AIROHA_QDMA_LMGR_FREE_MASK;
+	q1_free = ioread32(ifc->qdma1 + AIROHA_QDMA_LMGR_FREE_DSCP_CNT) &
+		  AIROHA_QDMA_LMGR_FREE_MASK;
+
+	msg = genlmsg_new(NLMSG_GOODSIZE, GFP_KERNEL);
+	if (!msg)
+		return -ENOMEM;
+	hdr = genlmsg_put(msg, info->snd_portid, info->snd_seq,
+			  &airoha_soc_genl_family, 0,
+			  AIROHA_SOC_CMD_GET_FE_STATUS);
+	if (!hdr) {
+		nlmsg_free(msg);
+		return -ENOMEM;
+	}
+	if (nla_put_u32(msg, AIROHA_SOC_A_P2_IQ_PCNT, p2) ||
+	    nla_put_u32(msg, AIROHA_SOC_A_TOTAL_IQ_PCNT, total) ||
+	    nla_put_u32(msg, AIROHA_SOC_A_GDMA2_RX_OK, rx_ok) ||
+	    nla_put_u32(msg, AIROHA_SOC_A_GDMA2_RX_DROP, rx_drop) ||
+	    nla_put_u32(msg, AIROHA_SOC_A_QDMA0_FREE_DSCP, q0_free) ||
+	    nla_put_u32(msg, AIROHA_SOC_A_QDMA1_FREE_DSCP, q1_free)) {
+		genlmsg_cancel(msg, hdr);
+		nlmsg_free(msg);
+		return -EMSGSIZE;
+	}
+	genlmsg_end(msg, hdr);
+	return genlmsg_reply(msg, info);
+}
+
+static int soc_put_pcs_netdev(struct sk_buff *msg, u32 idx,
+			      struct net_device *ndev, u32 resets)
+{
+	struct ethtool_link_ksettings ks;
+	u8 link = netif_carrier_ok(ndev) ? 1 : 0;
+	u32 speed = 0;
+	u8 rate_adapt;
+
+	memset(&ks, 0, sizeof(ks));
+	if (ndev->ethtool_ops && ndev->ethtool_ops->get_link_ksettings &&
+	    __ethtool_get_link_ksettings(ndev, &ks) == 0 &&
+	    ks.base.speed != (u32)SPEED_UNKNOWN)
+		speed = ks.base.speed;
+	else if (link)
+		speed = 1000U;
+	rate_adapt = (speed >= 2500U) ? 1 : 0;
+
+	if (nla_put_u32(msg, AIROHA_SOC_A_PCS_PORT, idx) ||
+	    nla_put_u8(msg, AIROHA_SOC_A_PCS_LINK, link) ||
+	    nla_put_u32(msg, AIROHA_SOC_A_PCS_SPEED_MBPS, speed) ||
+	    nla_put_u8(msg, AIROHA_SOC_A_RATE_ADAPTATION, rate_adapt) ||
+	    nla_put_u32(msg, AIROHA_SOC_A_GLOBAL_DIGITAL_RESET_COUNT, resets))
+		return -EMSGSIZE;
+	return 0;
+}
+
+static int soc_get_pcs_doit(struct sk_buff *skb, struct genl_info *info)
+{
+	static const char *const ifnames[] = {
+		"eth0", "eth1", "lan1", "lan2", "lan3", "lan4", "wan", "pon0"
+	};
+	struct sk_buff *msg;
+	void *hdr;
+	u32 i, count = 0;
+
+	msg = genlmsg_new(NLMSG_GOODSIZE, GFP_KERNEL);
+	if (!msg)
+		return -ENOMEM;
+	hdr = genlmsg_put(msg, info->snd_portid, info->snd_seq,
+			  &airoha_soc_genl_family, 0, AIROHA_SOC_CMD_GET_PCS);
+	if (!hdr) {
+		nlmsg_free(msg);
+		return -ENOMEM;
+	}
+
+	rtnl_lock();
+	for (i = 0; i < ARRAY_SIZE(ifnames); i++) {
+		struct net_device *ndev = dev_get_by_name(&init_net, ifnames[i]);
+
+		if (!ndev)
+			continue;
+		if (soc_put_pcs_netdev(msg, i, ndev, 0)) {
+			dev_put(ndev);
+			rtnl_unlock();
+			genlmsg_cancel(msg, hdr);
+			nlmsg_free(msg);
+			return -EMSGSIZE;
+		}
+		dev_put(ndev);
+		count++;
+	}
+	rtnl_unlock();
+
+	if (!count) {
+		/* Emit placeholder port 0 when netdevs have not registered yet. */
+		if (nla_put_u32(msg, AIROHA_SOC_A_PCS_PORT, 0) ||
+		    nla_put_u8(msg, AIROHA_SOC_A_PCS_LINK, 0) ||
+		    nla_put_u32(msg, AIROHA_SOC_A_PCS_SPEED_MBPS, 0) ||
+		    nla_put_u8(msg, AIROHA_SOC_A_RATE_ADAPTATION, 0) ||
+		    nla_put_u32(msg, AIROHA_SOC_A_GLOBAL_DIGITAL_RESET_COUNT, 0)) {
+			genlmsg_cancel(msg, hdr);
+			nlmsg_free(msg);
+			return -EMSGSIZE;
+		}
+	}
+	genlmsg_end(msg, hdr);
+	return genlmsg_reply(msg, info);
+}
+
+static const struct genl_ops airoha_soc_genl_ops[] = {
+	{
+		.cmd = AIROHA_SOC_CMD_GET_CAPS,
+		.flags = GENL_ADMIN_PERM,
+		.doit = soc_get_caps_doit,
+	},
+	{
+		.cmd = AIROHA_SOC_CMD_GET_FE_STATUS,
+		.flags = GENL_ADMIN_PERM,
+		.doit = soc_get_fe_status_doit,
+	},
+	{
+		.cmd = AIROHA_SOC_CMD_GET_PCS,
+		.flags = GENL_ADMIN_PERM,
+		.doit = soc_get_pcs_doit,
+	},
+};
+
+static struct genl_family airoha_soc_genl_family = {
+	.name = AIROHA_NL_SOC_FAMILY,
+	.version = AIROHA_NL_VERSION,
+	.maxattr = AIROHA_SOC_A_MAX,
+	.module = THIS_MODULE,
+	.ops = airoha_soc_genl_ops,
+	.n_ops = ARRAY_SIZE(airoha_soc_genl_ops),
+};
+
+/* ---------------------------------------------------------------------- */
 /* /proc/net/airoha_qos_stats & /proc/net/airoha_qos_hosts                */
 /* ---------------------------------------------------------------------- */
 
@@ -1883,6 +2129,9 @@ static int ifc_probe(struct platform_device *pdev)
 	ifc->qdma1 = devm_ioremap(&pdev->dev, AIROHA_QDMA1_WAN_BASE, 0x2000);
 	if (!ifc->qdma1)
 		return -ENOMEM;
+	ifc->scu = devm_ioremap(&pdev->dev, AIROHA_SCU_BASE, 0x1000);
+	if (!ifc->scu)
+		return -ENOMEM;
 
 	/* Verify the host QDMA driver has provisioned VIP ring 15.  This
 	 * driver only directs packets there; it never reallocates the ring.
@@ -1912,6 +2161,12 @@ static int ifc_probe(struct platform_device *pdev)
 	WRITE_ONCE(g_ifc, ifc);
 	ret = genl_register_family(&airoha_qos_genl_family);
 	if (ret) {
+		WRITE_ONCE(g_ifc, NULL);
+		return ret;
+	}
+	ret = genl_register_family(&airoha_soc_genl_family);
+	if (ret) {
+		genl_unregister_family(&airoha_qos_genl_family);
 		WRITE_ONCE(g_ifc, NULL);
 		return ret;
 	}
@@ -1952,6 +2207,7 @@ static void ifc_remove(struct platform_device *pdev)
 		proc_remove(ifc->proc_stats);
 		ifc->proc_stats = NULL;
 	}
+	genl_unregister_family(&airoha_soc_genl_family);
 	genl_unregister_family(&airoha_qos_genl_family);
 	WRITE_ONCE(g_ifc, NULL);
 	mutex_lock(&ifc->lock);
