@@ -523,7 +523,9 @@ define Device/fiberhome_an4475-g2
 	fit gzip $$(KDIR)/image-$$(DEVICE_DTS).dtb external-static-with-rootfs | \
 	append-metadata
   SUPPORTED_DEVICES += fiberhome,an4475-g2
-  # MT7990AN uses the mt7990 firmware set (WA/DSP are empty for 7993/799b).
+  # MT7990AN uses the mt7990 firmware set (WA/DSP are empty for 7993/799b),
+  # driven with Airoha NPU Wi-Fi hardware offload via the vendor 98K NPU
+  # firmware (airoha-en7581-mt7990-npu-firmware + kmod-mt7996e).
   # Both 2.5G PHY drivers are kept until the combo port copper PHY ID is
   # confirmed on hardware; the DTS currently describes 001c.c849.
   # The board LED expander is a PCA9555 on a bit-banged I2C bus
@@ -534,7 +536,7 @@ define Device/fiberhome_an4475-g2
 	kmod-i2c-gpio kmod-i2c-algo-bit kmod-gpio-pca953x \
 	kmod-phy-realtek kmod-phy-motorcomm kmod-usb3 \
 	kmod-airoha-paged-bosa kmod-airoha-xpon airoha-ponctl airoha-pond \
-	wpad-openssl \
-	fitblk nand-utils ubi-utils
+	kmod-mt7996e kmod-mt7990-firmware airoha-en7581-mt7990-npu-firmware \
+	wpad-openssl fitblk nand-utils ubi-utils $(AIROHA_USB_STORAGE_PACKAGES)
 endef
 TARGET_DEVICES += fiberhome_an4475-g2

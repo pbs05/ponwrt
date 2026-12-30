@@ -1,0 +1,524 @@
+From: czghzh <czghzh@users.noreply.github.com>
+Subject: [PATCH] wifi: mt76: mt7996: add MT7990 NPU offload and vendor 98K firmware support
+
+Adapt mt76 and mt7996 NPU offload paths for MT7990 (dual-PCIe RRO v3.1 without
+WA) and the vendor 98K Airoha NPU firmware:
+
+1. Use MT7990's RRO v3.1 (Band 1 RRO queue, hif1_ofs for Band 1 TX ring, clear
+   MT_DMA_RRO_EN when NPU owns RRO v3.1) consistently with MT7992, while
+   keeping MAC TXFREE on PCIe0 RX ring 6 (MT_RXQ_TXFREE_BAND0, offset 0x60)
+   since MT7990 has no WA processor.
+2. Use UNI_RRO_SET_PLATFORM_TYPE rx_path_type = 7 when !mt7996_has_wa(dev) and
+   skip UNI_RRO_SET_TXFREE_PATH so MT7990 WM routes Band 1 RX to PCIe1 NPU
+   without failing cid 0057 during init.
+3. Handle the vendor 98K NPU firmware ABI (!npu->fw_version_valid): skip the
+   unsupported GET_WAIT_NPU_VERSION, SET_WAIT_TOKEN_ID_SIZE and
+   ifindex=15 SET_WAIT_PCIE_ADDR mailbox commands, align host token_start /
+   token_size to the firmware's fixed 0..13311 NPU token range, and drive
+   host TX completion/token release from NPU dma_idx because 98K firmware
+   copies host TX descriptors/payloads and consumes TXFREE internally.
+
+---
+Index: mt76-2026.12.09~d51a5f8f/dma.c
+===================================================================
+--- mt76-2026.12.09~d51a5f8f.orig/dma.c
++++ mt76-2026.12.09~d51a5f8f/dma.c
+@@ -202,7 +202,7 @@ static void
+ mt76_dma_sync_idx(struct mt76_dev *dev, struct mt76_queue *q)
+ {
+ 	if ((q->flags & MT_QFLAG_WED_RRO_EN) &&
+-	    (!is_mt7992(dev) || !mt76_npu_device_active(dev)))
++	    (is_mt7996(dev) || !mt76_npu_device_active(dev)))
+ 		Q_WRITE(q, ring_size, MT_DMA_RRO_EN | q->ndesc);
+ 	else
+ 		Q_WRITE(q, ring_size, q->ndesc);
+@@ -741,7 +741,8 @@ mt76_dma_tx_queue_skb(struct mt76_phy *p
+ 		goto unmap;
+ 
+ 	if (mt76_npu_device_active(dev))
+-		return mt76_npu_dma_add_buf(phy, q, skb, &tx_info.buf[1], txwi);
++		return mt76_npu_dma_add_buf(phy, q, skb, &tx_info.buf[1], txwi,
++					    t);
+ 
+ 	return mt76_dma_add_buf(dev, q, tx_info.buf, tx_info.nbuf,
+ 				tx_info.info, tx_info.skb, t);
+Index: mt76-2026.12.09~d51a5f8f/mt7996/dma.c
+===================================================================
+--- mt76-2026.12.09~d51a5f8f.orig/mt7996/dma.c
++++ mt76-2026.12.09~d51a5f8f/mt7996/dma.c
+@@ -363,9 +363,12 @@ void mt7996_dma_start(struct mt7996_dev
+ 	if (!mt7996_has_wa(dev) || mt76_npu_device_active(&dev->mt76))
+ 		irq_mask &= ~(MT_INT_RX(MT_RXQ_MAIN_WA) |
+ 			      MT_INT_RX(MT_RXQ_BAND1_WA));
+-	if (is_mt7996(&dev->mt76) && mt76_npu_device_active(&dev->mt76))
+-		irq_mask &= ~(MT_INT_RX(MT_RXQ_TXFREE_BAND0) |
+-			      MT_INT_RX(MT_RXQ_MSDU_PAGE_BAND2));
++	if (mt76_npu_device_active(&dev->mt76)) {
++		if (!mt7996_has_wa(dev) || is_mt7996(&dev->mt76))
++			irq_mask &= ~MT_INT_RX(MT_RXQ_TXFREE_BAND0);
++		if (is_mt7996(&dev->mt76))
++			irq_mask &= ~MT_INT_RX(MT_RXQ_MSDU_PAGE_BAND2);
++	}
+ 	irq_mask = reset ? MT_INT_MCU_CMD : irq_mask;
+ 
+ 	mt7996_irq_enable(dev, irq_mask);
+@@ -774,6 +777,8 @@ int mt7996_dma_init(struct mt7996_dev *d
+ 		if (mtk_wed_device_active(wed)) {
+ 			dev->mt76.q_rx[MT_RXQ_TXFREE_BAND0].flags = MT_WED_Q_TXFREE;
+ 			dev->mt76.q_rx[MT_RXQ_TXFREE_BAND0].wed = wed;
++		} else if (mt76_npu_device_active(&dev->mt76)) {
++			dev->mt76.q_rx[MT_RXQ_TXFREE_BAND0].flags = MT_NPU_Q_TXFREE(0);
+ 		}
+ 		ret = mt76_queue_alloc(dev, &dev->mt76.q_rx[MT_RXQ_TXFREE_BAND0],
+ 				       MT_RXQ_ID(MT_RXQ_TXFREE_BAND0),
+@@ -873,7 +878,7 @@ int mt7996_dma_init(struct mt7996_dev *d
+ 		if (ret)
+ 			return ret;
+ 
+-		if (is_mt7992(&dev->mt76)) {
++		if (!is_mt7996(&dev->mt76)) {
+ 			dev->mt76.q_rx[MT_RXQ_RRO_BAND1].flags =
+ 				MT_WED_RRO_Q_DATA(1) | MT_QFLAG_WED_RRO_EN;
+ 			if (mtk_wed_device_active(wed) &&
+@@ -887,7 +892,7 @@ int mt7996_dma_init(struct mt7996_dev *d
+ 					       MT_RXQ_RING_BASE(MT_RXQ_RRO_BAND1) + hif1_ofs);
+ 			if (ret)
+ 				return ret;
+-		} else {
++		} else if (mt7996_has_wa(dev)) {
+ 			if (mtk_wed_device_active(wed)) {
+ 				/* tx free notify event from WA for band0 */
+ 				dev->mt76.q_rx[MT_RXQ_TXFREE_BAND0].flags = MT_WED_Q_TXFREE;
+Index: mt76-2026.12.09~d51a5f8f/mt7996/init.c
+===================================================================
+--- mt76-2026.12.09~d51a5f8f.orig/mt7996/init.c
++++ mt76-2026.12.09~d51a5f8f/mt7996/init.c
+@@ -662,7 +662,8 @@ void mt7996_mac_init(struct mt7996_dev *
+ 	/* rro module init */
+ 	if (dev->hif2) {
+ 		if (mt76_npu_device_active(&dev->mt76))
+-			rx_path_type = is_mt7996(&dev->mt76) ? 6 : 8;
++			rx_path_type = is_mt7996(&dev->mt76) ? 6 :
++				       mt7996_has_wa(dev) ? 8 : 7;
+ 		else
+ 			rx_path_type = is_mt7996(&dev->mt76) ? 2 : 7;
+ 		mt7996_mcu_set_rro(dev, UNI_RRO_SET_PLATFORM_TYPE,
+@@ -678,11 +679,13 @@ void mt7996_mac_init(struct mt7996_dev *
+ 		mt7996_mcu_set_rro(dev, UNI_RRO_SET_FLUSH_TIMEOUT, timeout);
+ 		mt7996_mcu_set_rro(dev, UNI_RRO_SET_BYPASS_MODE,
+ 				   is_mt7996(&dev->mt76) ? 1 : 2);
+-		mt7996_mcu_set_rro(dev, UNI_RRO_SET_TXFREE_PATH,
+-				   !is_mt7996(&dev->mt76));
++		if (mt7996_has_wa(dev))
++			mt7996_mcu_set_rro(dev, UNI_RRO_SET_TXFREE_PATH,
++					   !is_mt7996(&dev->mt76));
+ 	} else {
+ 		mt7996_mcu_set_rro(dev, UNI_RRO_SET_BYPASS_MODE, 3);
+-		mt7996_mcu_set_rro(dev, UNI_RRO_SET_TXFREE_PATH, 1);
++		if (mt7996_has_wa(dev))
++			mt7996_mcu_set_rro(dev, UNI_RRO_SET_TXFREE_PATH, 1);
+ 	}
+ 
+ 	mt7996_mcu_wa_cmd(dev, MCU_WA_PARAM_CMD(SET),
+@@ -739,7 +742,7 @@ static int mt7996_register_phy(struct mt
+ 		return 0;
+ 
+ 	if (dev->hif2 &&
+-	    ((is_mt7992(&dev->mt76) && band == MT_BAND1) ||
++	    ((!is_mt7996(&dev->mt76) && band == MT_BAND1) ||
+ 	     (is_mt7996(&dev->mt76) && band == MT_BAND2 &&
+ 	      !mt76_npu_device_active(&dev->mt76)))) {
+ 		hif1_ofs = MT_WFDMA0_PCIE1(0) - MT_WFDMA0(0);
+Index: mt76-2026.12.09~d51a5f8f/mt7996/main.c
+===================================================================
+--- mt76-2026.12.09~d51a5f8f.orig/mt7996/main.c
++++ mt76-2026.12.09~d51a5f8f/mt7996/main.c
+@@ -4406,7 +4406,7 @@ mt7996_sta_wed(struct mt7996_dev *dev, s
+ {
+ 	if (dev->hif2 &&
+ 	    ((is_mt7996(&dev->mt76) && msta_link->wcid.phy_idx == MT_BAND2) ||
+-	     (is_mt7992(&dev->mt76) && msta_link->wcid.phy_idx == MT_BAND1)))
++	     (!is_mt7996(&dev->mt76) && msta_link->wcid.phy_idx == MT_BAND1)))
+ 		return &dev->mt76.mmio.wed_hif2;
+ 
+ 	return &dev->mt76.mmio.wed;
+Index: mt76-2026.12.09~d51a5f8f/mt7996/mt7996.h
+===================================================================
+--- mt76-2026.12.09~d51a5f8f.orig/mt7996/mt7996.h
++++ mt76-2026.12.09~d51a5f8f/mt7996/mt7996.h
+@@ -106,6 +106,7 @@
+ #define MT7996_EXT_EEPROM_BLOCK_SIZE	1024
+ #define MT7996_TOKEN_SIZE		16384
+ #define MT7996_HW_TOKEN_SIZE		8192
++#define MT7990_98K_HW_TOKEN_SIZE	13312
+ 
+ #define MT7996_CFEND_RATE_DEFAULT	0x49	/* OFDM 24M */
+ #define MT7996_CFEND_RATE_11B		0x03	/* 11B LP, 11M */
+@@ -1366,6 +1367,7 @@ int mt7996_tx_prepare_skb(struct mt76_de
+ 			  enum mt76_txq_id qid, struct mt76_wcid *wcid,
+ 			  struct ieee80211_sta *sta,
+ 			  struct mt76_tx_info *tx_info);
++void mt7996_tx_complete_skb(struct mt76_dev *mdev, struct mt76_queue_entry *e);
+ void mt7996_tx_token_put(struct mt7996_dev *dev);
+ void mt7996_queue_rx_skb(struct mt76_dev *mdev, enum mt76_rxq_id q,
+ 			 struct sk_buff *skb, u32 *info);
+Index: mt76-2026.12.09~d51a5f8f/mt7996/npu.c
+===================================================================
+--- mt76-2026.12.09~d51a5f8f.orig/mt7996/npu.c
++++ mt76-2026.12.09~d51a5f8f/mt7996/npu.c
+@@ -7,6 +7,7 @@
+ #include <linux/soc/airoha/airoha_offload.h>
+ 
+ #include "mt7996.h"
++#include "../dma.h"
+ 
+ static int mt7992_npu_txrx_offload_init(struct mt7996_dev *dev,
+ 					struct airoha_npu *npu)
+@@ -200,18 +201,23 @@ static int mt7996_npu_txrx_offload_init(
+ static int mt7996_npu_offload_init(struct mt7996_dev *dev,
+ 				   struct airoha_npu *npu)
+ {
+-	u32 val;
++	u32 val, token_start;
+ 	int err;
+ 
+-	err = mt76_npu_get_msg(npu, 0, WLAN_FUNC_GET_WAIT_NPU_VERSION,
+-			       &val, GFP_KERNEL);
+-	if (err) {
+-		dev_warn(dev->mt76.dev, "failed getting NPU fw version\n");
+-		return err;
+-	}
++	if (npu->fw_version_valid) {
++		err = mt76_npu_get_msg(npu, 0, WLAN_FUNC_GET_WAIT_NPU_VERSION,
++				       &val, GFP_KERNEL);
++		if (err) {
++			dev_warn(dev->mt76.dev,
++				 "failed getting NPU fw version\n");
++			return err;
++		}
+ 
+-	dev_info(dev->mt76.dev, "NPU version: %0d.%d\n",
+-		 (val >> 16) & 0xffff, val & 0xffff);
++		dev_info(dev->mt76.dev, "NPU version: %0d.%d\n",
++			 (val >> 16) & 0xffff, val & 0xffff);
++	} else {
++		dev_info(dev->mt76.dev, "NPU version: vendor 98K firmware\n");
++	}
+ 
+ 	err = mt76_npu_send_msg(npu, 0, WLAN_FUNC_SET_WAIT_PCIE_PORT_TYPE,
+ 				dev->mt76.mmio.npu_type, GFP_KERNEL);
+@@ -229,12 +235,22 @@ static int mt7996_npu_offload_init(struc
+ 	if (err)
+ 		return err;
+ 
+-	err = mt76_npu_send_msg(npu, 0, WLAN_FUNC_SET_WAIT_TOKEN_ID_SIZE,
+-				MT7996_HW_TOKEN_SIZE, GFP_KERNEL);
+-	if (err)
+-		return err;
++	if (npu->fw_version_valid) {
++		token_start = MT7996_HW_TOKEN_SIZE;
++		err = mt76_npu_send_msg(npu, 0,
++					WLAN_FUNC_SET_WAIT_TOKEN_ID_SIZE,
++					token_start, GFP_KERNEL);
++		if (err)
++			return err;
++	} else {
++		/* Vendor 98K MT7990 firmware hardcodes 0..13311 NPU tokens. */
++		token_start = MT7990_98K_HW_TOKEN_SIZE;
++	}
+ 
+-	dev->mt76.token_start = MT7996_HW_TOKEN_SIZE;
++	spin_lock_bh(&dev->mt76.token_lock);
++	dev->mt76.token_start = token_start;
++	dev->mt76.token_size = MT7996_TOKEN_SIZE - token_start;
++	spin_unlock_bh(&dev->mt76.token_lock);
+ 
+ 	return 0;
+ }
+@@ -402,7 +418,8 @@ static int mt7996_npu_txd_init(struct mt
+ static int mt7996_npu_rx_event_init(struct mt7996_dev *dev,
+ 				    struct airoha_npu *npu)
+ {
+-	int qid = is_mt7996(&dev->mt76) ? MT_RXQ_TXFREE_BAND0 : MT_RXQ_MAIN_WA;
++	int qid = (!mt7996_has_wa(dev) || is_mt7996(&dev->mt76))
++		  ? MT_RXQ_TXFREE_BAND0 : MT_RXQ_MAIN_WA;
+ 	phys_addr_t phy_addr = dev->mt76.mmio.phy_addr;
+ 	struct mt76_queue *q = &dev->mt76.q_rx[qid];
+ 	int err;
+@@ -424,8 +441,7 @@ static int mt7996_npu_rx_event_init(stru
+ 		return err;
+ 	}
+ 
+-	phy_addr += MT_RXQ_RING_BASE(qid);
+-	phy_addr += is_mt7996(&dev->mt76) ? 0x90 : 0x20;
++	phy_addr += MT_RXQ_RING_BASE(qid) + MT_RXQ_ID(qid) * MT_RING_SIZE;
+ 	err = mt76_npu_send_msg(npu, 10, WLAN_FUNC_SET_WAIT_PCIE_ADDR,
+ 				phy_addr, GFP_KERNEL);
+ 	if (err)
+@@ -474,12 +490,14 @@ static int mt7996_npu_tx_done_init(struc
+ 	int err;
+ 
+ 	/* rro ring cpu idx */
+-	err = mt76_npu_send_msg(npu, 15, WLAN_FUNC_SET_WAIT_PCIE_ADDR,
+-				0, GFP_KERNEL);
+-	if (err) {
+-		dev_warn(dev->mt76.dev,
+-			 "failed setting NPU wlan PCIe desc addr\n");
+-		return err;
++	if (npu->fw_version_valid) {
++		err = mt76_npu_send_msg(npu, 15, WLAN_FUNC_SET_WAIT_PCIE_ADDR,
++					0, GFP_KERNEL);
++		if (err) {
++			dev_warn(dev->mt76.dev,
++				 "failed setting NPU wlan PCIe desc addr\n");
++			return err;
++		}
+ 	}
+ 
+ 	err = mt76_npu_send_msg(npu, 2, WLAN_FUNC_SET_WAIT_INODE_TXRX_REG_ADDR,
+Index: mt76-2026.12.09~d51a5f8f/mt76.h
+===================================================================
+--- mt76-2026.12.09~d51a5f8f.orig/mt76.h
++++ mt76-2026.12.09~d51a5f8f/mt76.h
+@@ -1879,7 +1879,8 @@ void mt76_npu_check_ppe(struct mt76_dev
+ 			u32 info);
+ int mt76_npu_dma_add_buf(struct mt76_phy *phy, struct mt76_queue *q,
+ 			 struct sk_buff *skb, struct mt76_queue_buf *buf,
+-			 void *txwi_ptr);
++			 void *txwi_ptr, struct mt76_txwi_cache *t);
++void mt76_npu_tx_cleanup(struct mt76_dev *dev);
+ int mt76_npu_rx_queue_init(struct mt76_dev *dev, struct mt76_queue *q);
+ int mt76_npu_fill_rx_queue(struct mt76_dev *dev, struct mt76_queue *q);
+ void mt76_npu_queue_cleanup(struct mt76_dev *dev, struct mt76_queue *q);
+@@ -1904,11 +1905,16 @@ static inline int mt76_npu_dma_add_buf(s
+ 				       struct mt76_queue *q,
+ 				       struct sk_buff *skb,
+ 				       struct mt76_queue_buf *buf,
+-				       void *txwi_ptr)
++				       void *txwi_ptr,
++				       struct mt76_txwi_cache *t)
+ {
+ 	return -EOPNOTSUPP;
+ }
+ 
++static inline void mt76_npu_tx_cleanup(struct mt76_dev *dev)
++{
++}
++
+ static inline int mt76_npu_fill_rx_queue(struct mt76_dev *dev,
+ 					 struct mt76_queue *q)
+ {
+Index: mt76-2026.12.09~d51a5f8f/mt7996/mac.c
+===================================================================
+--- mt76-2026.12.09~d51a5f8f.orig/mt7996/mac.c
++++ mt76-2026.12.09~d51a5f8f/mt7996/mac.c
+@@ -1532,6 +1532,81 @@ out:
+ 	mt76_put_txwi(mdev, t);
+ }
+ 
++void mt7996_tx_complete_skb(struct mt76_dev *mdev, struct mt76_queue_entry *e)
++{
++	struct mt7996_dev *dev = container_of(mdev, struct mt7996_dev, mt76);
++	struct ieee80211_link_sta *link_sta = NULL;
++	struct mt76_txwi_cache *t, *txwi;
++	struct mt76_wcid *wcid = NULL;
++	bool wake = false;
++	u16 token, idx;
++	u8 *txwi_ptr;
++	__le32 *txd;
++
++	if (!e->txwi) {
++		mt76_connac_tx_complete_skb(mdev, e);
++		return;
++	}
++
++	t = e->txwi;
++	txwi_ptr = mt76_get_txwi_ptr(mdev, t);
++	txd = (__le32 *)txwi_ptr;
++	if (le32_to_cpu(txd[7]) & MT_TXD7_MAC_TXD) {
++		__le32 *txp = (__le32 *)(txwi_ptr + MT_TXD_SIZE);
++
++		token = FIELD_GET(MT_TXP0_TOKEN_ID0, le32_to_cpu(txp[0]));
++	} else {
++		struct mt76_connac_txp_common *txp;
++
++		txp = (struct mt76_connac_txp_common *)(txwi_ptr + MT_TXD_SIZE);
++		token = le16_to_cpu(txp->fw.token);
++	}
++
++	txwi = mt76_token_release(mdev, token, &wake);
++	if (!txwi)
++		return;
++
++	rcu_read_lock();
++	idx = e->wcid < ARRAY_SIZE(dev->mt76.wcid) ?
++	      e->wcid : le32_get_bits(txd[1], MT_TXD1_WLAN_IDX);
++	wcid = mt76_wcid_ptr(dev, idx);
++	if (wcid) {
++		struct ieee80211_sta *sta = wcid_to_sta(wcid);
++
++		if (sta) {
++			struct mt7996_sta *msta = (void *)sta->drv_priv;
++			unsigned long valid_links;
++			unsigned int id;
++
++			link_sta = rcu_dereference(sta->link[wcid->link_id]);
++			if (!link_sta &&
++			    msta->deflink_id < IEEE80211_MLD_MAX_NUM_LINKS)
++				link_sta = rcu_dereference(sta->link[msta->deflink_id]);
++
++			if (link_sta) {
++				valid_links = sta->valid_links ?: BIT(0);
++				for_each_set_bit(id, &valid_links,
++						 IEEE80211_MLD_MAX_NUM_LINKS) {
++					struct mt7996_sta_link *msta_link;
++
++					msta_link = mt7996_sta_link(msta, id);
++					if (msta_link)
++						mt76_wcid_add_poll(mdev,
++								   &msta_link->wcid);
++				}
++			}
++		}
++	}
++
++	mt7996_txwi_free(dev, txwi, link_sta, wcid, NULL);
++	rcu_read_unlock();
++
++	if (wake) {
++		mt76_set_tx_blocked(mdev, false);
++		mt76_worker_schedule(&mdev->tx_worker);
++	}
++}
++
+ static void
+ mt7996_mac_tx_free(struct mt7996_dev *dev, void *data, int len)
+ {
+@@ -3480,6 +3555,7 @@ void mt7996_mac_work(struct work_struct
+ 
+ 	mt76_beacon_mon_check(mphy);
+ 	mt76_tx_status_check(mphy->dev, false);
++	mt76_npu_tx_cleanup(mphy->dev);
+ 
+ 	ieee80211_queue_delayed_work(mphy->hw, &mphy->mac_work,
+ 				     MT7996_WATCHDOG_TIME);
+Index: mt76-2026.12.09~d51a5f8f/mt7996/mmio.c
+===================================================================
+--- mt76-2026.12.09~d51a5f8f.orig/mt7996/mmio.c
++++ mt76-2026.12.09~d51a5f8f/mt7996/mmio.c
+@@ -857,7 +857,7 @@ struct mt7996_dev *mt7996_mmio_probe(str
+ 				SURVEY_INFO_TIME_BSS_RX,
+ 		.token_size = MT7996_TOKEN_SIZE,
+ 		.tx_prepare_skb = mt7996_tx_prepare_skb,
+-		.tx_complete_skb = mt76_connac_tx_complete_skb,
++		.tx_complete_skb = mt7996_tx_complete_skb,
+ 		.rx_skb = mt7996_queue_rx_skb,
+ 		.rx_check = mt7996_rx_check,
+ 		.rx_poll_complete = mt7996_rx_poll_complete,
+Index: mt76-2026.12.09~d51a5f8f/npu.c
+===================================================================
+--- mt76-2026.12.09~d51a5f8f.orig/npu.c
++++ mt76-2026.12.09~d51a5f8f/npu.c
+@@ -186,6 +186,8 @@ out:
+ 
+ 	rcu_read_unlock();
+ 
++	mt76_npu_tx_cleanup(dev);
++
+ 	return done;
+ }
+ 
+@@ -217,24 +219,37 @@ out:
+ 
+ int mt76_npu_dma_add_buf(struct mt76_phy *phy, struct mt76_queue *q,
+ 			 struct sk_buff *skb, struct mt76_queue_buf *buf,
+-			 void *txwi_ptr)
++			 void *txwi_ptr, struct mt76_txwi_cache *t)
+ {
+ 	u16 txwi_len = min_t(u16, phy->dev->drv->txwi_size, NPU_TXWI_LEN);
+ 	struct airoha_npu_tx_dma_desc *desc = (void *)q->desc;
++	struct airoha_npu *npu;
++	bool copy_tx = false;
+ 	int ret;
+ 
+ 	/* TODO: Take into account unlinear skbs */
+ 	memcpy(desc[q->head].txwi, txwi_ptr, txwi_len);
++	if (txwi_len < NPU_TXWI_LEN)
++		memset(desc[q->head].txwi + txwi_len, 0,
++		       NPU_TXWI_LEN - txwi_len);
+ 	desc[q->head].addr = buf->addr;
+-	desc[q->head].ctrl = FIELD_PREP(NPU_TX_DMA_DESC_VEND_LEN_MASK, txwi_len) |
+-			     FIELD_PREP(NPU_TX_DMA_DESC_LEN_MASK, skb->len) |
+-			     NPU_TX_DMA_DESC_DONE_MASK;
++	dma_wmb();
++	WRITE_ONCE(desc[q->head].ctrl,
++		   FIELD_PREP(NPU_TX_DMA_DESC_VEND_LEN_MASK, txwi_len) |
++		   FIELD_PREP(NPU_TX_DMA_DESC_LEN_MASK, skb->len) |
++		   NPU_TX_DMA_DESC_DONE_MASK);
++
++	rcu_read_lock();
++	npu = rcu_dereference(phy->dev->mmio.npu);
++	if (npu && !npu->fw_version_valid)
++		copy_tx = true;
++	rcu_read_unlock();
+ 
+ 	ret = q->head;
+ 	q->entry[q->head].skip_buf0 = true;
+ 	q->entry[q->head].skip_buf1 = true;
+-	q->entry[q->head].txwi = NULL;
+-	q->entry[q->head].skb = NULL;
++	q->entry[q->head].txwi = copy_tx ? t : NULL;
++	q->entry[q->head].skb = copy_tx ? skb : NULL;
+ 	q->entry[q->head].wcid = 0xffff;
+ 
+ 	q->head = (q->head + 1) % q->ndesc;
+@@ -253,6 +268,36 @@ void mt76_npu_txdesc_cleanup(struct mt76
+ 	desc[index].ctrl &= ~NPU_TX_DMA_DESC_DONE_MASK;
+ }
+ 
++void mt76_npu_tx_cleanup(struct mt76_dev *dev)
++{
++	struct airoha_npu *npu;
++	int i;
++
++	if (!dev->queue_ops->tx_cleanup)
++		return;
++
++	rcu_read_lock();
++	npu = rcu_dereference(dev->mmio.npu);
++	if (!npu || npu->fw_version_valid) {
++		rcu_read_unlock();
++		return;
++	}
++	rcu_read_unlock();
++
++	for (i = 0; i < ARRAY_SIZE(dev->phys); i++) {
++		struct mt76_phy *phy = dev->phys[i];
++
++		if (!phy)
++			continue;
++
++		dev->queue_ops->tx_cleanup(dev, phy->q_tx[MT_TXQ_BE], false);
++		if (phy->q_tx[MT_TXQ_PSD] != phy->q_tx[MT_TXQ_BE])
++			dev->queue_ops->tx_cleanup(dev, phy->q_tx[MT_TXQ_PSD],
++						   false);
++	}
++}
++EXPORT_SYMBOL_GPL(mt76_npu_tx_cleanup);
++
+ void mt76_npu_queue_setup(struct mt76_dev *dev, struct mt76_queue *q)
+ {
+ 	int qid = FIELD_GET(MT_QFLAG_WED_RING, q->flags);
+Index: mt76-2026.12.09~d51a5f8f/tx.c
+===================================================================
+--- mt76-2026.12.09~d51a5f8f.orig/tx.c
++++ mt76-2026.12.09~d51a5f8f/tx.c
+@@ -946,6 +946,8 @@ void mt76_tx_worker_run(struct mt76_dev
+ 		mt76_testmode_tx_pending(phy);
+ 	}
+ #endif
++
++	mt76_npu_tx_cleanup(dev);
+ }
+ EXPORT_SYMBOL_GPL(mt76_tx_worker_run);
+ 

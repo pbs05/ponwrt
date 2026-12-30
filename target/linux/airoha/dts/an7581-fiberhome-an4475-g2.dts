@@ -9,6 +9,7 @@
 #include <dt-bindings/clock/en7523-clk.h>
 #include <dt-bindings/reset/airoha,en7581-reset.h>
 #include "an7581.dtsi"
+#include "an7581-npu-mt7990.dtsi"
 
 
 / {
@@ -507,8 +508,6 @@
 
 &npu {
 	status = "okay";
-	firmware-name = "airoha/en7581_MT7996_npu_rv32.bin",
-			"airoha/en7581_MT7996_npu_data.bin";
 };
 
 &eth {
@@ -686,6 +685,15 @@
 &pcie0 {
 	status = "okay";
 	max-link-speed = <2>;
+	/*
+	 * FiberHome AN4475-G2 routes PCIE_PERSTOUT2 (SCU_PCIC BIT(16)) to the
+	 * onboard MT7990/MT7976 Wi-Fi subsystem. Deassert it alongside PERSTOUT0
+	 * so firmware PATCH_FINISH_REQ does not drop both PCIe links.
+	 */
+	resets = <&scuclk EN7581_PCIE0_RST>,
+		 <&scuclk EN7581_PCIC_PERSTOUT0_RST>,
+		 <&scuclk EN7581_PCIC_PERSTOUT2_RST>;
+	reset-names = "phy-lane0", "perstout", "sec-perstout";
 	pinctrl-names = "default";
 	pinctrl-0 = <&pcie0_rst_pins>;
 
@@ -698,15 +706,17 @@
 			compatible = "mediatek,mt76";
 			reg = <0x0000 0 0 0 0>;
 
+			airoha,npu = <&npu>;
+			airoha,eth = <&eth>;
+
 			#address-cells = <1>;
 			#size-cells = <0>;
 
+			ieee80211-freq-limit = <2400000 2500000>,
+					       <5170000 5835000>;
+
 			nvmem-cells = <&wifi_eeprom>;
 			nvmem-cell-names = "eeprom";
-			mediatek,eeprom-merge-otp;
-
-			airoha,npu = <&npu>;
-			airoha,eth = <&eth>;
 
 			band@0 {
 				reg = <0>;
