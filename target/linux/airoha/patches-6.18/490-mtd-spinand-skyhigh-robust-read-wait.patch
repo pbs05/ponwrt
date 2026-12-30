@@ -1,0 +1,166 @@
+From: deanzai <143925149+deanzai@users.noreply.github.com>
+Subject: [PATCH] mtd: spinand: skyhigh: add Robust Read double-status wait
+
+Per SkyHigh Memory application note 002-23239 ("SPI NAND Robust Read Method"),
+SkyHigh SPI-NAND parts can report a premature STATUS_BUSY==0 state and trigger
+repeated pseudo bit-flips when cache reads start immediately after a single
+status poll.
+
+Add a SPINAND_HAS_ROBUST_READ_WAIT flag and use it in the SkyHigh table
+instead of matching a hard-coded manufacturer ID in core.c. When set, page
+reads and continuous page reads poll via spinand_read_page_wait(), requiring
+two consecutive STATUS_BUSY==0 reads within SPINAND_WAITRDY_TIMEOUT_MS
+(400 ms) before reading from cache. Non-flagged parts keep the existing
+spinand_wait() path unchanged.
+
+Tested on Nokia XG-040G-MD (UBI, 256 MiB SkyHigh SPI-NAND, 50 MHz 1/2-bit)
+running PonWrt Linux 6.18.67 (c2dec6d + SNFI 029-05..13 + this patch):
+- 72.5 h continuous uptime, 0 bit-flip warnings in dmesg/logread
+- mtd2 (ubi) corrected_bits: 1500 -> 6894 (~74/h), ecc_failures=0, bad_blocks=3
+- Previously on QWRT 5.4.302: 80 fixable bit-flip warnings at boot,
+  corrected_bits climbed to 217,532 with repeated LEB scrubbing.
+
+Note: the 72.5 h run includes both the 6.18.67 SNFI updates and this patch;
+an isolated A/B run on unpatched 6.18.67 has not been performed yet.
+
+Signed-off-by: deanzai <143925149+deanzai@users.noreply.github.com>
+---
+--- a/include/linux/mtd/spinand.h
++++ b/include/linux/mtd/spinand.h
+@@ -422,6 +422,7 @@
+ #define SPINAND_HAS_PROG_PLANE_SELECT_BIT		BIT(2)
+ #define SPINAND_HAS_READ_PLANE_SELECT_BIT		BIT(3)
+ #define SPINAND_NO_RAW_ACCESS				BIT(4)
++#define SPINAND_HAS_ROBUST_READ_WAIT			BIT(5)
+ 
+ /**
+  * struct spinand_ondie_ecc_conf - private SPI-NAND on-die ECC engine structure
+--- a/drivers/mtd/nand/spi/core.c
++++ b/drivers/mtd/nand/spi/core.c
+@@ -9,6 +9,7 @@
+ 
+ #define pr_fmt(fmt)	"spi-nand: " fmt
+ 
++#include <linux/delay.h>
+ #include <linux/device.h>
+ #include <linux/jiffies.h>
+ #include <linux/kernel.h>
+@@ -599,6 +600,58 @@
+ 	return status & STATUS_BUSY ? -ETIMEDOUT : 0;
+ }
+ 
++/*
++ * SkyHigh 002-23239 ("SPI NAND Robust Read Method"): confirm STATUS_BUSY stays
++ * clear on two consecutive status reads before transferring page data out of
++ * cache, avoiding premature-ready pseudo bit-flips.
++ */
++static int spinand_read_page_wait(struct spinand_device *spinand, u8 *s)
++{
++	unsigned long timeo = jiffies + msecs_to_jiffies(SPINAND_WAITRDY_TIMEOUT_MS);
++	u8 status = 0;
++	int ret;
++
++	do {
++		ret = spinand_read_status(spinand, &status);
++		if (ret)
++			return ret;
++
++		if (status & STATUS_BUSY) {
++			usleep_range(SPINAND_READ_POLL_DELAY_US,
++				     SPINAND_READ_POLL_DELAY_US + 5);
++			continue;
++		}
++
++		ret = spinand_read_status(spinand, &status);
++		if (ret)
++			return ret;
++
++		if (!(status & STATUS_BUSY)) {
++			if (s)
++				*s = status;
++			return 0;
++		}
++	} while (time_before(jiffies, timeo));
++
++	ret = spinand_read_status(spinand, &status);
++	if (ret)
++		return ret;
++
++	if (s)
++		*s = status;
++
++	return status & STATUS_BUSY ? -ETIMEDOUT : 0;
++}
++
++static int spinand_wait_page_read(struct spinand_device *spinand, u8 *s)
++{
++	if (spinand->flags & SPINAND_HAS_ROBUST_READ_WAIT)
++		return spinand_read_page_wait(spinand, s);
++
++	return spinand_wait(spinand, SPINAND_READ_INITIAL_DELAY_US,
++			    SPINAND_READ_POLL_DELAY_US, s);
++}
++
+ static int spinand_read_id_op(struct spinand_device *spinand, u8 naddr,
+ 			      u8 ndummy, u8 *buf)
+ {
+@@ -656,10 +709,7 @@
+ 	if (ret)
+ 		return ret;
+ 
+-	ret = spinand_wait(spinand,
+-			   SPINAND_READ_INITIAL_DELAY_US,
+-			   SPINAND_READ_POLL_DELAY_US,
+-			   &status);
++	ret = spinand_wait_page_read(spinand, &status);
+ 	if (ret < 0)
+ 		return ret;
+ 
+@@ -822,8 +872,7 @@
+ 		if (ret)
+ 			goto end_cont_read;
+ 
+-		ret = spinand_wait(spinand, SPINAND_READ_INITIAL_DELAY_US,
+-				   SPINAND_READ_POLL_DELAY_US, NULL);
++		ret = spinand_wait_page_read(spinand, NULL);
+ 		if (ret < 0)
+ 			goto end_cont_read;
+ 
+--- a/drivers/mtd/nand/spi/skyhigh.c
++++ b/drivers/mtd/nand/spi/skyhigh.c
+@@ -88,7 +88,7 @@
+ 		     SPINAND_INFO_OP_VARIANTS(&read_cache_variants,
+ 					      &write_cache_variants,
+ 					      &update_cache_variants),
+-		     SPINAND_NO_RAW_ACCESS,
++		     SPINAND_NO_RAW_ACCESS | SPINAND_HAS_ROBUST_READ_WAIT,
+ 		     SPINAND_ECCINFO(&skyhigh_spinand_ooblayout,
+ 				     skyhigh_spinand_ecc_get_status)),
+ 	SPINAND_INFO("S35ML01G300",
+@@ -98,7 +98,7 @@
+ 		     SPINAND_INFO_OP_VARIANTS(&read_cache_variants,
+ 					      &write_cache_variants,
+ 					      &update_cache_variants),
+-		     SPINAND_NO_RAW_ACCESS,
++		     SPINAND_NO_RAW_ACCESS | SPINAND_HAS_ROBUST_READ_WAIT,
+ 		     SPINAND_ECCINFO(&skyhigh_spinand_ooblayout,
+ 				     skyhigh_spinand_ecc_get_status)),
+ 	SPINAND_INFO("S35ML02G300",
+@@ -108,7 +108,7 @@
+ 		     SPINAND_INFO_OP_VARIANTS(&read_cache_variants,
+ 					      &write_cache_variants,
+ 					      &update_cache_variants),
+-		     SPINAND_NO_RAW_ACCESS,
++		     SPINAND_NO_RAW_ACCESS | SPINAND_HAS_ROBUST_READ_WAIT,
+ 		     SPINAND_ECCINFO(&skyhigh_spinand_ooblayout,
+ 				     skyhigh_spinand_ecc_get_status)),
+ 	SPINAND_INFO("S35ML04G300",
+@@ -118,7 +118,7 @@
+ 		     SPINAND_INFO_OP_VARIANTS(&read_cache_variants,
+ 					      &write_cache_variants,
+ 					      &update_cache_variants),
+-		     SPINAND_NO_RAW_ACCESS,
++		     SPINAND_NO_RAW_ACCESS | SPINAND_HAS_ROBUST_READ_WAIT,
+ 		     SPINAND_ECCINFO(&skyhigh_spinand_ooblayout,
+ 				     skyhigh_spinand_ecc_get_status)),
+ };
