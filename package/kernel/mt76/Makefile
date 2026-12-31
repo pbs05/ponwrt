@@ -43,13 +43,15 @@ include $(INCLUDE_DIR)/package.mk
 include $(INCLUDE_DIR)/cmake.mk
 
 # 135 is specific to the pbs05/mt76 NPU branch; openwrt/mt76 must not see it.
-# 120 (MT7990 offload) is the other way around: it targets openwrt/mt76 and
-# must not be applied to the older pbs05/mt76 baseline (no mt7996_sta_wed),
-# and MT7916 devices do not build kmod-mt7996e anyway.
+# 120 (MT7990 offload) belongs to the openwrt/mt76 source used by MT7990
+# devices (airoha-en7581-mt7990-npu-firmware, e.g. fiberhome_an4475-g2):
+# it must not be applied to the older pbs05/mt76 baseline (no
+# mt7996_sta_wed). Guard it against the pbs05 branch as well in case both
+# firmware packages are ever selected together.
 define Build/Patch
 	$(if $(QUILT),rm -rf $(PKG_BUILD_DIR)/patches; mkdir -p $(PKG_BUILD_DIR)/patches)
 	$(call PatchDir,$(PKG_BUILD_DIR),$(CURDIR)/patches,)
-	$(if $(CONFIG_PACKAGE_airoha-en7581-mt7916-npu-firmware),,$(call PatchDir,$(PKG_BUILD_DIR),$(CURDIR)/patches-openwrt,))
+	$(if $(CONFIG_PACKAGE_airoha-en7581-mt7990-npu-firmware),$(if $(CONFIG_PACKAGE_airoha-en7581-mt7916-npu-firmware),,$(call PatchDir,$(PKG_BUILD_DIR),$(CURDIR)/patches-openwrt,)))
 	$(if $(CONFIG_PACKAGE_airoha-en7581-mt7916-npu-firmware),$(call PatchDir,$(PKG_BUILD_DIR),$(CURDIR)/patches-npu,))
 	$(if $(QUILT),touch $(PKG_BUILD_DIR)/.quilt_used)
 endef
