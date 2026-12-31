@@ -42,6 +42,18 @@ include $(INCLUDE_DIR)/kernel.mk
 include $(INCLUDE_DIR)/package.mk
 include $(INCLUDE_DIR)/cmake.mk
 
+# 120 (MT7990 offload) belongs to the openwrt/mt76 source used by MT7990
+# devices (airoha-en7581-mt7990-npu-firmware, e.g. fiberhome_an4475-g2):
+# it must not be applied to the older pbs05/mt76 baseline (no
+# mt7996_sta_wed). Guard it against the pbs05 branch as well in case both
+# firmware packages are ever selected together.
+define Build/Patch
+	$(if $(QUILT),rm -rf $(PKG_BUILD_DIR)/patches; mkdir -p $(PKG_BUILD_DIR)/patches)
+	$(call PatchDir,$(PKG_BUILD_DIR),$(CURDIR)/patches,)
+	$(if $(CONFIG_PACKAGE_airoha-en7581-mt7990-npu-firmware),$(if $(CONFIG_PACKAGE_airoha-en7581-mt7916-npu-firmware),,$(call PatchDir,$(PKG_BUILD_DIR),$(CURDIR)/patches-openwrt,)))
+	$(if $(QUILT),touch $(PKG_BUILD_DIR)/.quilt_used)
+endef
+
 CMAKE_SOURCE_DIR:=$(PKG_BUILD_DIR)/tools
 CMAKE_BINARY_DIR:=$(PKG_BUILD_DIR)/tools
 

@@ -1,0 +1,35 @@
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+
+/*
+ * NPU Wi-Fi packet offloading reserved memory and firmware binding for
+ * 512 MiB AN7581 + MT7990 boards where KERNEL_LOADADDR is 0x8a000000 and
+ * the vendor 98K MT7990 NPU firmware allocates tx-bufid in internal SRAM.
+ */
+
+&{/reserved-memory} {
+	#address-cells = <2>;
+	#size-cells = <2>;
+	ranges;
+
+	npu_pkt: npu-pkt@90000000 {
+		no-map;
+		reg = <0x0 0x90000000 0x0 0x2c00000>;
+	};
+
+	npu_txpkt: npu-txpkt@92c00000 {
+		no-map;
+		reg = <0x0 0x92c00000 0x0 0x4000000>;
+	};
+
+	npu_ba: npu-ba@96c00000 {
+		no-map;
+		reg = <0x0 0x96c00000 0x0 0x200000>;
+	};
+};
+
+&npu {
+	memory-region = <&npu_binary>, <&npu_pkt>, <&npu_txpkt>, <&npu_ba>;
+	memory-region-names = "binary", "pkt", "tx-pkt", "ba";
+	firmware-name = "airoha/en7581_MT7990_npu_rv32.bin",
+			"airoha/en7581_MT7990_npu_data.bin";
+};
