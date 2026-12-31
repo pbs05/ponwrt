@@ -42,6 +42,16 @@ include $(INCLUDE_DIR)/kernel.mk
 include $(INCLUDE_DIR)/package.mk
 include $(INCLUDE_DIR)/cmake.mk
 
+# 120 (MT7990 offload) targets the openwrt/mt76 source and must not be
+# applied to the older pbs05/mt76 baseline (no mt7996_sta_wed). The
+# patches-npu/ series is added separately for the pbs05/mt76 branch.
+define Build/Patch
+	$(if $(QUILT),rm -rf $(PKG_BUILD_DIR)/patches; mkdir -p $(PKG_BUILD_DIR)/patches)
+	$(call PatchDir,$(PKG_BUILD_DIR),$(CURDIR)/patches,)
+	$(if $(CONFIG_PACKAGE_airoha-en7581-mt7916-npu-firmware),,$(call PatchDir,$(PKG_BUILD_DIR),$(CURDIR)/patches-openwrt,))
+	$(if $(QUILT),touch $(PKG_BUILD_DIR)/.quilt_used)
+endef
+
 CMAKE_SOURCE_DIR:=$(PKG_BUILD_DIR)/tools
 CMAKE_BINARY_DIR:=$(PKG_BUILD_DIR)/tools
 
