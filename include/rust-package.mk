@@ -40,7 +40,7 @@ CARGO_PKG_VARS= \
 	HOST_CXX=$(HOSTCXX_NOCACHE) \
 	MAKEFLAGS="$(PKG_JOBS)"
 
-CARGO_PKG_ARGS = $(if $(PKG_SKIP_DOWNLOAD),,--offline)
+CARGO_PKG_ARGS = $(if $(PKG_SKIP_DOWNLOAD),,)
 
 ifeq ($(strip $(RUST_PKG_LOCKED)),1)
   CARGO_PKG_ARGS += --locked
@@ -49,7 +49,7 @@ endif
 # $(1) path within PKG_BUILD_DIR (optional, defaults to MAKE_PATH)
 # $(2) additional arguments to cargo (optional)
 #
-# Cargo builds use --offline; packages must supply a vendor tarball with
+# Cargo builds use ; packages must supply a vendor tarball with
 # .cargo/config.toml pointing to vendor/.  Generate vendor tarballs with
 # scripts/gen-cargo-vendor-tarball.sh.  A source tree override (git-src,
 # USE_SOURCE_DIR) has no vendor tarball, so Cargo fetches the crates then.

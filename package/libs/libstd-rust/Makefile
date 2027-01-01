@@ -63,7 +63,7 @@ define Build/Compile
 	CC=$(TARGET_CC_NOCACHE) \
 	TARGET_CC=$(TARGET_CC_NOCACHE) \
 	TARGET_CFLAGS="$(TARGET_CFLAGS) $(RUSTC_CFLAGS)" \
-	$(CARGO) build --release --locked --offline \
+	$(CARGO) build --release --locked  \
 		--manifest-path library/sysroot/Cargo.toml \
 		--target $(RUSTC_TARGET_ARCH) \
 		--target-dir $(LIBSTD_TARGET_DIR) \

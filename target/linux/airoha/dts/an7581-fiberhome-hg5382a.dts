@@ -108,6 +108,27 @@
 		};
 	};
 
+	gswp2_led0_pins: gswp2-led0-pins {
+		mux {
+			function = "phy2_led0";
+			pins = "gpio44";
+		};
+	};
+
+	gswp3_led0_pins: gswp3-led0-pins {
+		mux {
+			function = "phy3_led0";
+			pins = "gpio45";
+		};
+	};
+
+	gswp4_led0_pins: gswp4-led0-pins {
+		mux {
+			function = "phy4_led0";
+			pins = "gpio46";
+		};
+	};
+
 	pnand_pins: pnand-pins {
 		mux {
 			/* Parallel NAND uses GPIO4-7 and GPIO30-42. */
@@ -178,6 +199,8 @@
 };
 
 &gsw_phy2 {
+	pinctrl-names = "gbe-led";
+	pinctrl-0 = <&gswp2_led0_pins>;
 	status = "okay";
 };
 
@@ -187,6 +210,8 @@
 };
 
 &gsw_phy3 {
+	pinctrl-names = "gbe-led";
+	pinctrl-0 = <&gswp3_led0_pins>;
 	status = "okay";
 };
 
@@ -196,6 +221,8 @@
 };
 
 &gsw_phy4 {
+	pinctrl-names = "gbe-led";
+	pinctrl-0 = <&gswp4_led0_pins>;
 	status = "okay";
 };
 

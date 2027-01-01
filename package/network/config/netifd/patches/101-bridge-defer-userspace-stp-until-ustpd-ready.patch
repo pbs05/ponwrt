@@ -1,0 +1,73 @@
+--- a/bridge.c
++++ b/bridge.c
+@@ -16,6 +16,7 @@
+ #include <stdio.h>
+ #include <assert.h>
+ #include <errno.h>
++#include <unistd.h>
+ 
+ #include "netifd.h"
+ #include "device.h"
+@@ -820,13 +821,23 @@
+ bridge_enable_interface(struct bridge_state *bst)
+ {
+ 	struct device *dev = &bst->dev;
++	bool defer_stp = false;
+ 	int ret;
+ 
+ 	if (bst->active)
+ 		return 0;
+ 
++	if (bst->config.stp && !bst->config.stp_kernel &&
++	    !netifd_stp_userspace_ready() &&
++	    access("/sbin/bridge-stp", X_OK) == 0) {
++		bst->config.stp = false;
++		defer_stp = true;
++	}
++
+ 	bridge_stp_notify(bst);
+ 	ret = system_bridge_addbr(dev, &bst->config);
++	if (defer_stp)
++		bst->config.stp = true;
+ 	if (ret < 0)
+ 		return ret;
+ 
+--- a/ubus.c
++++ b/ubus.c
+@@ -27,6 +27,7 @@
+ static struct blob_buf b;
+ static const char *ubus_path;
+ static struct udebug_ubus udebug;
++static bool stp_userspace_ready;
+ 
+ /* global object */
+ 
+@@ -384,11 +385,18 @@
+ }
+ #endif
+ 
++bool
++netifd_stp_userspace_ready(void)
++{
++	return stp_userspace_ready;
++}
++
+ static int
+ netifd_handle_stp_init(struct ubus_context *ctx, struct ubus_object *obj,
+ 		       struct ubus_request_data *req, const char *method,
+ 		       struct blob_attr *msg)
+ {
++	stp_userspace_ready = true;
+ 	device_stp_init();
+ 
+ 	return 0;
+--- a/ubus.h
++++ b/ubus.h
+@@ -29,6 +29,7 @@
+ void netifd_ubus_interface_event(struct interface *iface, bool up);
+ void netifd_ubus_interface_notify(struct interface *iface, bool up);
+ void netifd_ubus_device_notify(const char *event, struct blob_attr *data, int timeout);
++bool netifd_stp_userspace_ready(void);
+ void netifd_ubus_get_procd_data(const char *type, procd_data_cb cb);
+ void netifd_ubus_wireless_notify(struct wireless_device *wdev, bool up);
+ 

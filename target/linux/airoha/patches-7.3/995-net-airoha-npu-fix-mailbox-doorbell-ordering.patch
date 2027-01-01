@@ -1,0 +1,39 @@
+From: czghzh <czghzh@users.noreply.github.com>
+Subject: [PATCH] net: airoha: npu: write MBQ0_CTRL(3) before doorbell CTRL(2)
+
+CTRL(2) triggers the NPU interrupt. Publish CTRL(3) first so a fast
+reply keeps its completion bit.
+
+Signed-off-by: czghzh <czghzh@users.noreply.github.com>
+---
+--- a/drivers/net/ethernet/airoha/airoha_npu.c
++++ b/drivers/net/ethernet/airoha/airoha_npu.c
+@@ -193,13 +193,14 @@ static int __airoha_npu_send_msg(struct
+ 	spin_lock_bh(&core->lock);
+ 
+ 	memcpy(core->buf, data, len);
++	dma_wmb();
+ 
+ 	regmap_write(npu->regmap, REG_CR_MBQ0_CTRL(0) + offset, core->addr);
+ 	regmap_write(npu->regmap, REG_CR_MBQ0_CTRL(1) + offset, len);
+-	regmap_read(npu->regmap, REG_CR_MBQ0_CTRL(2) + offset, &val);
+-	regmap_write(npu->regmap, REG_CR_MBQ0_CTRL(2) + offset, val + 1);
+ 	val = FIELD_PREP(MBOX_MSG_FUNC_ID, func_id) | MBOX_MSG_WAIT_RSP;
+ 	regmap_write(npu->regmap, REG_CR_MBQ0_CTRL(3) + offset, val);
++	regmap_read(npu->regmap, REG_CR_MBQ0_CTRL(2) + offset, &val);
++	regmap_write(npu->regmap, REG_CR_MBQ0_CTRL(2) + offset, val + 1);
+ 
+ 	ret = regmap_read_poll_timeout_atomic(npu->regmap,
+ 					      REG_CR_MBQ0_CTRL(3) + offset,
+@@ -209,8 +210,10 @@ static int __airoha_npu_send_msg(struct
+ 		ret = -EINVAL;
+ 
+ 	/* Copy the trailing reply_len bytes of the response. */
+-	if (!ret && reply)
++	if (!ret && reply) {
++		dma_rmb();
+ 		memcpy(reply, core->buf + len - reply_len, reply_len);
++	}
+ 
+ 	spin_unlock_bh(&core->lock);
+ 

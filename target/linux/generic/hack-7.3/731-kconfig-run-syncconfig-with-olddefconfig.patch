@@ -1,0 +1,48 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: HG5382A 7.3.11 port <noreply@example.com>
+Date: Thu, 1 Jan 2027 00:00:00 +0800
+Subject: [PATCH] kconfig: run syncconfig with olddefconfig semantics
+
+The kernel build system calls "syncconfig" whenever include/config/auto.conf
+has to be regenerated.  On Linux 7.3 "syncconfig" is implemented as
+"conf --syncconfig", which still asks interactively for every symbol that is
+new in the Kconfig files but missing from .config:
+
+  Cache aware load balance (SCHED_CACHE) [Y/n/?] (NEW)
+
+That kills any non-interactive build (OpenWrt, CI, distcc farms) because
+stdin is not a tty.  Upstream calls syncconfig an "internal implementation
+detail" anyway, so run it with --olddefconfig semantics instead: newly
+introduced symbols silently take their default value, while the value of
+every symbol that is already present in .config is preserved.
+
+With this change a plain "make" of the kernel tree no longer needs a
+pre-emptive "make olddefconfig" run, and the OpenWrt build flow
+(Kernel/Configure -> .config -> kernel make) works unattended.
+
+Signed-off-by: HG5382A 7.3.11 port <noreply@example.com>
+---
+ scripts/kconfig/Makefile | 8 ++++++--
+ 1 file changed, 6 insertions(+), 2 deletions(-)
+
+diff --git a/scripts/kconfig/Makefile b/scripts/kconfig/Makefile
+--- a/scripts/kconfig/Makefile
++++ b/scripts/kconfig/Makefile
+@@ -76,9 +76,16 @@
+ #  syncconfig has become an internal implementation detail and is now
+ #  deprecated for external use
+ simple-targets := oldconfig allnoconfig allyesconfig allmodconfig \
+-	alldefconfig randconfig listnewconfig olddefconfig syncconfig \
++	alldefconfig randconfig listnewconfig olddefconfig \
+ 	helpnewconfig yes2modconfig mod2yesconfig mod2noconfig
+ 
++# syncconfig is an internal implementation detail.  Run it with
++# olddefconfig semantics so that symbols newly added to the Kconfig files
++# silently take their default value instead of asking interactively, which
++# breaks non-interactive builds.
++syncconfig: $(obj)/conf
++	$(Q)$< $(silent) --olddefconfig $(Kconfig)
++
+ PHONY += $(simple-targets)
+ 
+ $(simple-targets): $(obj)/conf
