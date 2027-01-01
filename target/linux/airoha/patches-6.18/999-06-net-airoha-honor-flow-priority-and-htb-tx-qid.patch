@@ -1,0 +1,155 @@
+From: sleepywzw <35966556+wuziwei@users.noreply.github.com>
+Subject: [PATCH] net: airoha: honor flowtable priority in PPE and skb priority on HTB TX
+
+Connect netfilter flowtable FLOW_ACTION_PRIORITY (from generic pending
+patch 708) directly to the Airoha AN7581 PPE hardware QoS queue
+(AIROHA_FOE_QID) without modifying wire DSCP/ECN bits:
+
+1. Record an explicit FLOW_ACTION_PRIORITY in
+   airoha_ppe_flow_offload_replace(), program AIROHA_FOE_QID in
+   airoha_ppe_foe_entry_prepare(), and preserve it against DSCP
+   re-derivation in airoha_ppe_bind_qos() while still learning
+   per-direction wire DSCP and keeping Wi-Fi WED entries untouched.
+2. Preserve skb->priority % AIROHA_NUM_QOS_QUEUES in
+   QDMA_ETH_TXMSG_QUEUE_MASK for PON data frames and HTB-offloaded TX
+   leaf queues (queue_mapping >= AIROHA_NUM_TX_RING), so CPU/userspace
+   traffic (e.g. DNS, SSH, VPN, local proxies) shares the same 8-queue
+   QDMA hardware scheduler as PPE-offloaded flows.
+
+When no flowtable priority or HTB offload is configured, behavior is a
+strict no-op.
+
+Signed-off-by: sleepywzw <35966556+wuziwei@users.noreply.github.com>
+---
+--- a/drivers/net/ethernet/airoha/airoha_eth.h
++++ b/drivers/net/ethernet/airoha/airoha_eth.h
+@@ -578,6 +578,7 @@
+ 	 */
+ 	struct airoha_gdm_dev *egress_dev;
+ 	struct list_head gc_node;
++	bool has_priority;
+ 
+ 	/* Must be last --ends in a flexible-array member. */
+ 	struct airoha_foe_entry data;
+--- a/drivers/net/ethernet/airoha/airoha_ppe.c
++++ b/drivers/net/ethernet/airoha/airoha_ppe.c
+@@ -487,7 +487,7 @@
+ 					struct airoha_foe_entry *hwe,
+ 					struct net_device *netdev, int type,
+ 					struct airoha_flow_data *data,
+-					int l4proto, u8 dsfield,
++					int l4proto, u8 dsfield, int flow_prio,
+ 					struct airoha_gdm_dev **egress_dev)
+ {
+ 	u32 qdata = FIELD_PREP(AIROHA_FOE_SHAPER_ID, 0x7f), ports_pad, val;
+@@ -600,7 +600,8 @@
+ 				channel = dsa_port >= 0 ? dsa_port : port->id;
+ 				channel %= AIROHA_NUM_QOS_CHANNELS;
+ 			}
+-			priority = rt_tos2priority(dsfield);
++			priority = flow_prio >= 0 ? flow_prio :
++						    rt_tos2priority(dsfield);
+ 			priority = priority % AIROHA_NUM_QOS_QUEUES;
+ 			qdata |= FIELD_PREP(AIROHA_FOE_CHANNEL, channel) |
+ 				 FIELD_PREP(AIROHA_FOE_QID, priority);
+@@ -1264,8 +1265,10 @@
+ 		data = &entry->ipv4.data;
+ 	}
+ 	u32p_replace_bits(ib2, dsfield, AIROHA_FOE_IB2_DSCP);
+-	/* Wireless destinations encode their own queue and station metadata. */
+-	if (e->egress_dev)
++	/* Wireless destinations encode their own queue and station metadata.
++	 * Explicit flow priority from netfilter/tc takes precedence over DSCP.
++	 */
++	if (e->egress_dev && !e->has_priority)
+ 		u32p_replace_bits(data, rt_tos2priority(dsfield) % AIROHA_NUM_QOS_QUEUES,
+ 				  AIROHA_FOE_QID);
+ 	return true;
+@@ -1934,7 +1937,7 @@
+ 	err = airoha_ppe_foe_entry_prepare(ppe->eth, entry, skb->dev,
+ 					   ipv6 ? PPE_PKT_TYPE_IPV6_ROUTE_5T :
+ 					   PPE_PKT_TYPE_IPV4_HNAPT, &data,
+-					   flow->key.protocol, 0, &egress);
++					   flow->key.protocol, 0, -1, &egress);
+ 	if (err)
+ 		return err;
+ 	entry->ib1 &= ~AIROHA_FOE_IB1_BIND_TTL;
+@@ -2308,7 +2311,7 @@
+ 	struct flow_action_entry *act;
+ 	u8 dsfield = 0, l4proto = 0;
+ 	struct airoha_foe_entry hwe;
+-	int err, i, offload_type;
++	int err, i, offload_type, flow_prio = -1;
+ 	u16 addr_type = 0;
+ 
+ 	if (rhashtable_lookup(&eth->flow_table, &f->cookie,
+@@ -2382,6 +2385,8 @@
+ 			odev = act->dev;
+ 			break;
+ 		case FLOW_ACTION_PRIORITY:
++			flow_prio = act->priority % AIROHA_NUM_QOS_QUEUES;
++			break;
+ 		case FLOW_ACTION_CSUM:
+ 			break;
+ 		case FLOW_ACTION_VLAN_PUSH:
+@@ -2412,7 +2417,7 @@
+ 		return -EINVAL;
+ 
+ 	err = airoha_ppe_foe_entry_prepare(eth, &hwe, odev, offload_type,
+-					   &data, l4proto, dsfield,
++					   &data, l4proto, dsfield, flow_prio,
+ 					   &egress_dev);
+ 	if (err) {
+ 		if (err == -EOPNOTSUPP && egress_dev &&
+@@ -2497,6 +2502,7 @@
+ 	INIT_LIST_HEAD(&e->gc_node);
+ 	e->cookie = f->cookie;
+ 	e->egress_dev = egress_dev;
++	e->has_priority = flow_prio >= 0;
+ 	memcpy(&e->data, &hwe, sizeof(e->data));
+ 
+ 	err = airoha_ppe_foe_flow_commit_entry(eth->ppe, e);
+--- a/drivers/net/ethernet/airoha/airoha_eth.c
++++ b/drivers/net/ethernet/airoha/airoha_eth.c
+@@ -3094,7 +3094,7 @@
+ 			nboq = ctrl->channel;
+ 		}
+ 	} else if (pon) {
+-		u8 channel;
++		u8 channel, hw_qid;
+ 
+ 		if (!(pon_tag & AIROHA_PON_QDMA_EPON))
+ 			pon_tag = airoha_pon_select_flow(dev, skb);
+@@ -3103,10 +3103,11 @@
+ 			goto error_unlock;
+ 		}
+ 		channel = FIELD_GET(AIROHA_PON_QDMA_TCONT_MASK, pon_tag);
++		/* Preserve skb->priority across HTB offload leaf queues (txq >= 32). */
++		hw_qid = skb->priority % AIROHA_NUM_QOS_QUEUES;
+ 		msg0 = FIELD_PREP(QDMA_ETH_TXMSG_CHAN_MASK,
+ 				  channel) |
+-		       FIELD_PREP(QDMA_ETH_TXMSG_QUEUE_MASK,
+-				  qid % AIROHA_NUM_QOS_QUEUES);
++		       FIELD_PREP(QDMA_ETH_TXMSG_QUEUE_MASK, hw_qid);
+ 		/* XG-PON carries GEM Port-ID in SP_TAG; EPON selects an LLID channel. */
+ 		if (!(pon_tag & AIROHA_PON_QDMA_EPON))
+ 			msg0 |= FIELD_PREP(QDMA_ETH_TXMSG_SP_TAG_MASK,
+@@ -3119,13 +3120,16 @@
+ 		nboq = channel;
+ 	} else {
+ 		int tag = airoha_get_dsa_tag(skb, owner_netdev);
++		u8 hw_qid;
+ 
+ 		if (tag < 0)
+ 			goto error_unlock;
++		hw_qid = skb_get_queue_mapping(skb) >= AIROHA_NUM_TX_RING ?
++			 skb->priority % AIROHA_NUM_QOS_QUEUES :
++			 qid % AIROHA_NUM_QOS_QUEUES;
+ 		msg0 = FIELD_PREP(QDMA_ETH_TXMSG_CHAN_MASK,
+ 				  qid / AIROHA_NUM_QOS_QUEUES) |
+-		       FIELD_PREP(QDMA_ETH_TXMSG_QUEUE_MASK,
+-				  qid % AIROHA_NUM_QOS_QUEUES) |
++		       FIELD_PREP(QDMA_ETH_TXMSG_QUEUE_MASK, hw_qid) |
+ 		       FIELD_PREP(QDMA_ETH_TXMSG_SP_TAG_MASK, tag);
+ 		nboq = dev->nbq;
+ 	}
