@@ -1,0 +1,89 @@
+From: sleepywzw <35966556+wuziwei@users.noreply.github.com>
+Subject: [PATCH] firewall4: exclude L3 TUN devices and harden per-device HW offload fallback
+
+When an L3 TUN interface (ARPHRD_NONE / sysfs type 65534, e.g. Tailscale,
+WireGuard, OpenVPN) or an unsupported virtual device (veth/docker/vxlan/ifb)
+is included in firewall4's flowtable device list, `nft -c` rejects the
+entire `flags offload` flowtable and silently downgrades every physical
+interface to software offloading.
+
+1. Exclude L3 TUN interfaces (type 65534) from the flowtable device list
+   and pre-filter non-Ethernet/PPP (type != 1 && type != 512) and virtual
+   interfaces when `flow_offloading_hw` is enabled.
+2. If the batch `nft_try_hw_offload(devices)` probe still fails, probe
+   each remaining device individually and keep every device that supports
+   hardware offloading instead of downgrading the entire flowtable.
+
+Signed-off-by: sleepywzw <35966556+wuziwei@users.noreply.github.com>
+---
+--- a/root/usr/share/ucode/fw4.uc
++++ b/root/usr/share/ucode/fw4.uc
+@@ -561,6 +561,34 @@
+ 		warn("nft_try_fullcone: cmd "+ cmd + "\n");
+ 	}
+ 	return ok;
++}
++
++function is_l3_tun_device(dev) {
++	let fd = fs.open(`/sys/class/net/${dev}/type`, "r");
++	if (!fd)
++		return false;
++
++	let dev_type = trim(fd.read("all"));
++	fd.close();
++
++	return (dev_type == "65534");
++}
++
++function is_hw_offload_unsupported_device(dev) {
++	if (index(dev, "*") >= 0)
++		return false;
++
++	if (match(dev, /^(veth|dummy|ifb|docker|vxlan)/))
++		return true;
++
++	let fd = fs.open(`/sys/class/net/${dev}/type`, "r");
++	if (!fd)
++		return true;
++
++	let dev_type = trim(fd.read("all"));
++	fd.close();
++
++	return (dev_type != "1" && dev_type != "512");
+ }
+ 
+ 
+@@ -612,14 +640,30 @@
+ 						? resolve_lower_devices(devstatus, device.device, use_prefix)
+ 						: use_prefix ? [ device.device ] : []));
+ 
+-		devices = sort(uniq(devices));
++		devices = filter(sort(uniq(devices)),
++			dev => this.default_option("flow_offloading_hw")
++				? !is_hw_offload_unsupported_device(dev)
++				: !is_l3_tun_device(dev));
+ 
+ 		// the same devices serve a hardware flowtable: the software path
+ 		// takes the flows the hardware does not
+ 		if (this.default_option("flow_offloading_hw") &&
+ 		    length(devices) && !nft_try_hw_offload(devices)) {
+-			this.warn('Hardware flow offloading unavailable, falling back to software offloading');
+-			this.state.defaults.flow_offloading_hw = false;
++			let kept = [];
++
++			for (let dev in devices) {
++				if (nft_try_hw_offload([ dev ]))
++					push(kept, dev);
++				else
++					this.warn(`Excluding unsupported device '${dev}' from hardware flowtable`);
++			}
++
++			if (length(kept) && nft_try_hw_offload(kept)) {
++				devices = kept;
++			} else {
++				this.warn('Hardware flow offloading unavailable, falling back to software offloading');
++				this.state.defaults.flow_offloading_hw = false;
++			}
+ 		}
+ 
+ 		return devices;
