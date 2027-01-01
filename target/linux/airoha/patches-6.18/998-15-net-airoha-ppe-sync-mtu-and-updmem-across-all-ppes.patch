@@ -1,0 +1,82 @@
+From: sleepywzw <35966556+wuziwei@users.noreply.github.com>
+Subject: [PATCH] net: airoha: ppe: sync egress MTU and UPDMEM SMAC table across all PPEs
+
+AN7581 provides two PPE instances (PPE0 for LAN ingress / WAN egress,
+PPE1 for WAN GDM2 ingress / LAN download egress). Two initialization gaps
+left PPE1 stale or unconfigured:
+
+1. airoha_ppe_set_xmit_frame_size() only programmed REG_PPE_MTU on a
+   single ppe_id selected from the egress LAN/WAN flag, leaving PPE1's
+   FP7 (2.5G GDM4 lan1) at its default value while WAN -> lan1 downlink
+   traffic traverses PPE1. Update REG_PPE_MTU across every PPE instance.
+2. airoha_ppe_init_upd_mem() hardcoded REG_UPDMEM_DATA(0) and
+   REG_UPDMEM_CTRL(0), leaving PPE1's SMAC lookup memory uninitialized
+   for WAN -> LAN IPv6 downlink flows on PPE1. Program every PPE
+   instance's UPDMEM.
+
+Signed-off-by: sleepywzw <35966556+wuziwei@users.noreply.github.com>
+---
+--- a/drivers/net/ethernet/airoha/airoha_ppe.c
++++ b/drivers/net/ethernet/airoha/airoha_ppe.c
+@@ -124,7 +124,7 @@
+ 	struct airoha_gdm_port *port = dev->port;
+ 	struct airoha_eth *eth = dev->eth;
+ 	struct airoha_qdma *qdma;
+-	int i, ppe_id, index;
++	int i, index;
+ 	u32 len = 0;
+ 
+ 	qdma = airoha_qdma_deref(dev);
+@@ -146,11 +146,11 @@
+ 	}
+ 	len += VLAN_ETH_HLEN + 16;
+ 
+-	ppe_id = !airoha_is_lan_gdm_dev(dev) && airoha_ppe_is_enabled(eth, 1);
+ 	index = port->id == AIROHA_GDM4_IDX ? 7 : port->id;
+-	airoha_fe_rmw(eth, REG_PPE_MTU(ppe_id, index),
+-		      FP_EGRESS_MTU_MASK(index),
+-		      __field_prep(FP_EGRESS_MTU_MASK(index), len));
++	for (i = 0; i < eth->soc->num_ppe; i++)
++		airoha_fe_rmw(eth, REG_PPE_MTU(i, index),
++			      FP_EGRESS_MTU_MASK(index),
++			      __field_prep(FP_EGRESS_MTU_MASK(index), len));
+ }
+ 
+ static void airoha_ppe_hw_init(struct airoha_ppe *ppe)
+@@ -3091,20 +3091,24 @@
+ {
+ 	struct airoha_gdm_port *port = dev->port;
+ 	struct airoha_eth *eth = dev->eth;
+-	u32 val;
++	u32 val_lo, val_hi;
++	int i;
+ 
+-	val = (addr[2] << 24) | (addr[3] << 16) | (addr[4] << 8) | addr[5];
+-	airoha_fe_wr(eth, REG_UPDMEM_DATA(0), val);
+-	airoha_fe_wr(eth, REG_UPDMEM_CTRL(0),
+-		     FIELD_PREP(PPE_UPDMEM_ADDR_MASK, port->id) |
+-		     PPE_UPDMEM_WR_MASK | PPE_UPDMEM_REQ_MASK);
++	val_lo = (addr[2] << 24) | (addr[3] << 16) | (addr[4] << 8) | addr[5];
++	val_hi = (addr[0] << 8) | addr[1];
+ 
+-	val = (addr[0] << 8) | addr[1];
+-	airoha_fe_wr(eth, REG_UPDMEM_DATA(0), val);
+-	airoha_fe_wr(eth, REG_UPDMEM_CTRL(0),
+-		     FIELD_PREP(PPE_UPDMEM_ADDR_MASK, port->id) |
+-		     FIELD_PREP(PPE_UPDMEM_OFFSET_MASK, 1) |
+-		     PPE_UPDMEM_WR_MASK | PPE_UPDMEM_REQ_MASK);
++	for (i = 0; i < eth->soc->num_ppe; i++) {
++		airoha_fe_wr(eth, REG_UPDMEM_DATA(i), val_lo);
++		airoha_fe_wr(eth, REG_UPDMEM_CTRL(i),
++			     FIELD_PREP(PPE_UPDMEM_ADDR_MASK, port->id) |
++			     PPE_UPDMEM_WR_MASK | PPE_UPDMEM_REQ_MASK);
++
++		airoha_fe_wr(eth, REG_UPDMEM_DATA(i), val_hi);
++		airoha_fe_wr(eth, REG_UPDMEM_CTRL(i),
++			     FIELD_PREP(PPE_UPDMEM_ADDR_MASK, port->id) |
++			     FIELD_PREP(PPE_UPDMEM_OFFSET_MASK, 1) |
++			     PPE_UPDMEM_WR_MASK | PPE_UPDMEM_REQ_MASK);
++	}
+ }
+ 
+ struct airoha_ppe_dev *airoha_ppe_get_dev(struct device *dev)
