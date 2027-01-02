@@ -1,0 +1,96 @@
+From: ZN515XG Port <dev@ponwrt.local>
+Subject: [PATCH] mt76: mt7915: fix WED and 98K NPU recovery across SER resets
+
+When mt7915_dma_reset() runs a full WFSYS reset (force=true), the chip
+wipes MT_WFDMA_HOST_CONFIG_WED and MT_WFDMA_WED_RING_CONTROL back to power-on
+defaults, leaving WED TX DMA rings stalled (dma_idx=0) after SER recovery.
+Meanwhile, restarting 98K NPU RX inside mt7915_dma_reset() before firmware
+reload causes PCIe Completion Timeout AER storms.
+
+- Stop WED at the start of mt7915_dma_reset() while the PCIe BAR is responsive.
+- Restore MT_WFDMA_HOST_CONFIG and MT_WFDMA_WED_RING_CONTROL after
+  mt7915_dma_disable() and before mt76_wed_dma_reset() / TX ring setup.
+- Skip premature mt7915_npu_start() inside mt7915_dma_start() during
+  hw_full_reset and invoke mt7915_npu_start() in mt7915_mac_restart()
+  after mt7915_mcu_init_firmware() finishes.
+
+---
+diff -ruN a/mt7915/dma.c b/mt7915/dma.c
+--- a/mt7915/dma.c	2026-12-08 19:38:10.613314364 +0800
++++ b/mt7915/dma.c	2026-12-08 19:38:10.617314470 +0800
+@@ -259,7 +259,8 @@
+ 	u32 irq_mask;
+ 	int err;
+ 
+-	if (!reset && test_bit(MT76_STATE_INITIALIZED, &dev->mphy.state)) {
++	if (!reset && !dev->recovery.hw_full_reset &&
++	    test_bit(MT76_STATE_INITIALIZED, &dev->mphy.state)) {
+ 		err = mt7915_npu_start(dev);
+ 		if (err)
+ 			return err;
+@@ -655,6 +656,9 @@
+ 			return err ? err : -EOPNOTSUPP;
+ 	}
+ 
++	if (mtk_wed_device_active(wed))
++		mtk_wed_device_stop(wed);
++
+ 	/* clean up hw queues */
+ 	for (i = 0; i < ARRAY_SIZE(dev->mt76.phy.q_tx); i++) {
+ 		mt76_queue_tx_cleanup(dev, dev->mphy.q_tx[i], true);
+@@ -676,6 +680,29 @@
+ 		mtk_wed_device_dma_reset(wed);
+ 
+ 	mt7915_dma_disable(dev, force);
++
++	if (mtk_wed_device_active(wed)) {
++		if (!is_mt798x(&dev->mt76)) {
++			u8 wed_control_rx1 = is_mt7915(&dev->mt76) ? 1 : 2;
++
++			mt76_set(dev, MT_WFDMA_HOST_CONFIG,
++				 MT_WFDMA_HOST_CONFIG_WED |
++				 (dev->hif2 ? MT_WFDMA_HOST_CONFIG_PDMA_BAND : 0));
++			mt76_wr(dev, MT_WFDMA_WED_RING_CONTROL,
++				FIELD_PREP(MT_WFDMA_WED_RING_CONTROL_TX0, 18) |
++				FIELD_PREP(MT_WFDMA_WED_RING_CONTROL_TX1, 19) |
++				FIELD_PREP(MT_WFDMA_WED_RING_CONTROL_RX1,
++					   wed_control_rx1));
++			if (is_mt7915(&dev->mt76))
++				mt76_rmw(dev, MT_WFDMA0_EXT0_CFG,
++					 MT_WFDMA0_EXT0_RXWB_KEEP,
++					 MT_WFDMA0_EXT0_RXWB_KEEP);
++		}
++	} else {
++		mt76_clear(dev, MT_WFDMA_HOST_CONFIG,
++			   MT_WFDMA_HOST_CONFIG_WED);
++	}
++
+ 	mt76_wed_dma_reset(&dev->mt76);
+ 
+ 	/* reset hw queues */
+@@ -722,11 +749,6 @@
+ 		}
+ 	}
+ 
+-	if (mtk_wed_device_active(wed) && is_mt7915(&dev->mt76))
+-		mt76_rmw(dev, MT_WFDMA0_EXT0_CFG, MT_WFDMA0_EXT0_RXWB_KEEP,
+-			 MT_WFDMA0_EXT0_RXWB_KEEP);
+-
+-
+ 	return mt7915_dma_enable(dev, !force);
+ }
+ 
+diff -ruN a/mt7915/mac.c b/mt7915/mac.c
+--- a/mt7915/mac.c	2026-12-08 19:38:10.617314470 +0800
++++ b/mt7915/mac.c	2026-12-08 19:38:10.621314576 +0800
+@@ -1393,6 +1393,10 @@
+ 	if (ret)
+ 		goto out;
+ 
++	ret = mt7915_npu_start(dev);
++	if (ret)
++		goto out;
++
+ 	/* set the necessary init items */
+ 	ret = mt7915_mcu_set_eeprom(dev);
+ 	if (ret)
