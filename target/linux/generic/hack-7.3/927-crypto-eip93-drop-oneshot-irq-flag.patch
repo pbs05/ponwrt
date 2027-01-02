@@ -1,0 +1,31 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: HG5382A 7.3.11 port <noreply@example.com>
+Date: Sat, 2 Jan 2027 00:00:00 +0800
+Subject: [PATCH] crypto: eip93 - drop IRQF_ONESHOT for non-threaded IRQ
+
+eip93 requests its IRQ with devm_request_threaded_irq(), passing
+eip93_irq_handler as the primary handler and NULL as thread_fn, but
+sets IRQF_ONESHOT. Linux 7.3 warns in __setup_irq() because ONESHOT
+has no meaning without a threaded handler. The handler disables the
+RDR interrupt and schedules the done tasklet, so the primary handler
+is sufficient; drop IRQF_ONESHOT to avoid the boot WARNING.
+
+Signed-off-by: HG5382A 7.3.11 port <noreply@example.com>
+---
+ drivers/crypto/inside-secure/eip93/eip93-main.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/drivers/crypto/inside-secure/eip93/eip93-main.c b/drivers/crypto/inside-secure/eip93/eip93-main.c
+--- a/drivers/crypto/inside-secure/eip93/eip93-main.c
++++ b/drivers/crypto/inside-secure/eip93/eip93-main.c
+@@ -430,9 +430,9 @@ static int eip93_crypto_probe(struct platform_device *pdev)
+ 	if (eip93->irq < 0)
+ 		return eip93->irq;
+ 
+ 	ret = devm_request_threaded_irq(eip93->dev, eip93->irq, eip93_irq_handler,
+-					NULL, IRQF_ONESHOT,
++					NULL, 0,
+ 					dev_name(eip93->dev), eip93);
+ 	if (ret)
+ 		return ret;
+ 
