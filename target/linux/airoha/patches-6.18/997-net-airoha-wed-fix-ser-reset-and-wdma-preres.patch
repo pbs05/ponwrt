@@ -4,29 +4,44 @@ Subject: [PATCH] net: airoha: wed: fix SER reset recovery and WDMA PRERES restor
 Align airoha_wed.c reset and stop/start paths with MediaTek/Airoha's vendor
 WHNAT_RESET_ALL sequence:
 
-- Halt WED's PCIe INTx status poller (MTK_WED_PCIE_INT_CTRL=0) in
-  mtk_wed_stop() and mtk_wed_hw_init_early(), and re-arm it in
+- Zero MTK_WED_PCIE_INT_CTRL and MTK_WED_INT_MASK / MTK_WED_WPDMA_INT_MASK
+  in mtk_wed_deinit() instead of mtk_wed_stop(), so mtk_wed_device_stop()
+  during partial L1 SER recovery keeps the WED-proxied MCU command
+  interrupts alive; re-arm MTK_WED_PCIE_INT_CTRL in
   mtk_wed_configure_irq().
 - In mtk_wed_reset_dma(), unconditionally reset WED TX DMA, WDMA RX/INT
   agent, TX-free/TX-BM, and WPDMA TX/RX/INT agents (instead of skipping
-  module resets when not busy), then invoke mtk_wed_hw_init_early() before
-  resetting TX ring descriptors.
+  module resets when not busy). Do not call mtk_wed_hw_init_early() here,
+  since it invokes mtk_wed_deinit() before L1 SER waits for
+  MT_MCU_CMD_NORMAL_STATE.
 - Restore MTK_WDMA_GLO_CFG RX_INFO{1,2,3}_PRERES inside mtk_wed_dma_enable()
   so partial L1 SER recovery (stop -> start) re-enables WDMA info fields.
 
 ---
 diff -ruN a/drivers/net/ethernet/airoha/airoha_wed.c b/drivers/net/ethernet/airoha/airoha_wed.c
---- a/drivers/net/ethernet/airoha/airoha_wed.c	2026-12-08 19:20:58.879007804 +0800
-+++ b/drivers/net/ethernet/airoha/airoha_wed.c	2026-12-08 19:21:36.331892043 +0800
-@@ -621,6 +621,7 @@
+--- a/drivers/net/ethernet/airoha/airoha_wed.c
++++ b/drivers/net/ethernet/airoha/airoha_wed.c
+@@ -615,8 +615,6 @@
+ 			wed_r32(dev, MTK_WED_INT_STATUS));
+ 
+ 	wlan_w32(dev, dev->wlan.wpdma_mask, 0);
+-	wed_w32(dev, MTK_WED_INT_MASK, 0);
+-	wed_w32(dev, MTK_WED_WPDMA_INT_MASK, 0);
+ 	mtk_wed_dma_disable(dev);
  	mtk_wed_set_ext_int(dev, false, 0);
  
- 	wed_w32(dev, MTK_WED_WPDMA_INT_TRIGGER, 0);
+@@ -636,6 +634,10 @@
+ 
+ 	mtk_wed_stop(dev);
+ 
++	wed_w32(dev, MTK_WED_INT_MASK, 0);
++	wed_w32(dev, MTK_WED_WPDMA_INT_MASK, 0);
 +	wed_w32(dev, MTK_WED_PCIE_INT_CTRL, 0);
- 	wed_w32(dev, MTK_WED_WDMA_INT_TRIGGER, 0);
- 	wdma_w32(dev, MTK_WDMA_INT_MASK, 0);
- 	wdma_w32(dev, MTK_WDMA_INT_GRP2, 0);
-@@ -726,9 +727,7 @@
++
+ 	wed_clr(dev, MTK_WED_CTRL,
+ 		MTK_WED_CTRL_WDMA_INT_AGENT_EN |
+ 		MTK_WED_CTRL_WPDMA_INT_AGENT_EN |
+@@ -726,9 +728,7 @@
  
  	wed_w32(dev, MTK_WED_PCIE_CFG_BASE, dev->hw->pcie_base);
  	wed_w32(dev, AIROHA_WED_PCIE_OFST, AIROHA_WED_PCIE_OFST_EN7581);
@@ -37,7 +52,7 @@ diff -ruN a/drivers/net/ethernet/airoha/airoha_wed.c b/drivers/net/ethernet/airo
  
  	/* WDMA GLO_CFG: mark pre-reserved RX info words (v1 path) */
  	wdma_set(dev, MTK_WDMA_GLO_CFG,
-@@ -837,7 +836,6 @@
+@@ -837,7 +837,6 @@
  static void
  mtk_wed_reset_dma(struct mtk_wed_device *dev)
  {
@@ -45,7 +60,7 @@ diff -ruN a/drivers/net/ethernet/airoha/airoha_wed.c b/drivers/net/ethernet/airo
  	u32 val;
  	int i;
  
-@@ -853,35 +851,20 @@
+@@ -853,35 +852,20 @@
  
  	/* 1. Reset WED TX DMA */
  	wed_clr(dev, MTK_WED_GLO_CFG, MTK_WED_GLO_CFG_TX_DMA_EN);
@@ -93,7 +108,7 @@ diff -ruN a/drivers/net/ethernet/airoha/airoha_wed.c b/drivers/net/ethernet/airo
  
  	/* 3. Reset WED TX-free agent */
  	wed_clr(dev, MTK_WED_CTRL, MTK_WED_CTRL_WED_TX_FREE_AGENT_EN);
-@@ -897,26 +880,22 @@
+@@ -897,26 +881,20 @@
  	wed_clr(dev, MTK_WED_CTRL, MTK_WED_CTRL_WED_TX_BM_EN);
  	mtk_wed_reset(dev, MTK_WED_RESET_TX_BM);
  
@@ -128,12 +143,10 @@ diff -ruN a/drivers/net/ethernet/airoha/airoha_wed.c b/drivers/net/ethernet/airo
 +	mtk_wed_reset(dev, MTK_WED_RESET_WPDMA_INT_AGENT);
 +	mtk_wed_reset(dev, MTK_WED_RESET_WPDMA_TX_DRV);
 +	mtk_wed_reset(dev, MTK_WED_RESET_WPDMA_RX_DRV);
-+
-+	mtk_wed_hw_init_early(dev);
  
  	for (i = 0; i < ARRAY_SIZE(dev->tx_ring); i++) {
  		if (!dev->tx_ring[i].desc)
-@@ -1010,6 +989,9 @@
+@@ -1010,6 +988,9 @@
  
  	/* AN7581 PCIe Gen3 INTx status bit sits at BIT(24). */
  	wed_w32(dev, MTK_WED_PCIE_INT_TRIGGER, AIROHA_WED_PCIE_INT_TRIG_EN7581);
@@ -143,7 +156,7 @@ diff -ruN a/drivers/net/ethernet/airoha/airoha_wed.c b/drivers/net/ethernet/airo
  
  	wed_w32(dev, MTK_WED_WPDMA_INT_TRIGGER,
  		MTK_WED_WPDMA_INT_TRIGGER_RX_DONE |
-@@ -1074,7 +1056,11 @@
+@@ -1074,7 +1055,11 @@
  		MTK_WED_WPDMA_GLO_CFG_RX_DRV_EN);
  	wed_set(dev, MTK_WED_WPDMA_CTRL, MTK_WED_WPDMA_CTRL_SDL1_FIXED);
  	wed_set(dev, MTK_WED_WDMA_GLO_CFG, MTK_WED_WDMA_GLO_CFG_RX_DRV_EN);
