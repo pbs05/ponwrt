@@ -258,7 +258,7 @@ sysfs access. Release the sysfs group before hardware teardown.
  
  	for (i = 0; i < ARRAY_SIZE(qdma->q_tx_irq); i++) {
  		if (!qdma->q_tx_irq[i].size)
-@@ -4886,6 +4956,163 @@
+@@ -4886,6 +4956,168 @@
  	return 0;
  }
  
@@ -419,10 +419,15 @@ sysfs access. Release the sysfs group before hardware teardown.
 +	device_remove_group(dev, &airoha_qdma_hfwd_group);
 +}
 +
++static void airoha_reserved_mem_release(void *dev)
++{
++	of_reserved_mem_device_release(dev);
++}
++
  static int airoha_probe(struct platform_device *pdev)
  {
  	struct reset_control_bulk_data *xsi_rsts;
-@@ -4951,6 +5177,13 @@
+@@ -4951,6 +5182,18 @@
  	eth->napi_dev->threaded = true;
  	strscpy(eth->napi_dev->name, "qdma_eth", sizeof(eth->napi_dev->name));
  	platform_set_drvdata(pdev, eth);
@@ -431,12 +436,17 @@ sysfs access. Release the sysfs group before hardware teardown.
 +		err = of_reserved_mem_device_init_by_name(eth->dev, eth->dev->of_node, "qdma-cma");
 +		if (err)
 +			goto error_netdev_free;
++		err = devm_add_action_or_reset(eth->dev,
++					       airoha_reserved_mem_release,
++					       eth->dev);
++		if (err)
++			goto error_netdev_free;
 +		eth->has_cma = true;
 +	}
  
  	err = airoha_hw_init(pdev, eth);
  	if (err)
-@@ -4989,6 +5222,14 @@
+@@ -4989,6 +5232,14 @@
  	}
  
  	err = airoha_register_gdm_devices(eth);
@@ -451,16 +461,7 @@ sysfs access. Release the sysfs group before hardware teardown.
  	if (err)
  		goto error_napi_stop;
  
-@@ -5026,6 +5267,8 @@
- 	}
- 	airoha_hw_cleanup(eth);
- error_netdev_free:
-+	if (eth->has_cma)
-+		of_reserved_mem_device_release(eth->dev);
- 	free_netdev(eth->napi_dev);
- 	platform_set_drvdata(pdev, NULL);
- 
-@@ -5036,6 +5279,8 @@
+@@ -5036,6 +5287,8 @@
  {
  	struct airoha_eth *eth = platform_get_drvdata(pdev);
  	int i;
@@ -469,12 +470,3 @@ sysfs access. Release the sysfs group before hardware teardown.
  
  	for (i = 0; i < ARRAY_SIZE(eth->qdma); i++) {
  		airoha_qdma_stop_napi(&eth->qdma[i]);
-@@ -5067,6 +5312,8 @@
- 	airoha_wed_exit();
- 	airoha_hw_cleanup(eth);
- 
-+	if (eth->has_cma)
-+		of_reserved_mem_device_release(eth->dev);
- 	free_netdev(eth->napi_dev);
- 	platform_set_drvdata(pdev, NULL);
- }
