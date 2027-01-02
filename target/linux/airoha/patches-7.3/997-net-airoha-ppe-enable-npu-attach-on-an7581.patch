@@ -1,0 +1,121 @@
+--- a/drivers/net/ethernet/airoha/airoha_ppe.c
++++ b/drivers/net/ethernet/airoha/airoha_ppe.c
+@@ -52,9 +52,13 @@
+ 	.automatic_shrinking = true,
+ };
+ 
++static bool airoha_ppe_force_cpu_init;
++module_param_named(force_cpu_ppe, airoha_ppe_force_cpu_init, bool, 0644);
++MODULE_PARM_DESC(force_cpu_ppe, "Use CPU direct PPE initialization on AN7581");
++
+ static bool airoha_ppe_use_cpu_init(struct airoha_eth *eth)
+ {
+-	return airoha_is_7581(eth);
++	return airoha_is_7581(eth) && airoha_ppe_force_cpu_init;
+ }
+ 
+ static int airoha_ppe_get_num_stats_entries(struct airoha_ppe *ppe)
+@@ -2928,51 +2932,54 @@
+ {
+ 	struct airoha_ppe *ppe = eth->ppe;
+ 	struct airoha_npu *npu;
+-	int err, ppe_num_stats_entries;
+-
+-	if (airoha_ppe_use_cpu_init(eth)) {
+-		airoha_ppe_an7581_hw_init(eth);
+-		airoha_ppe_hw_init(ppe);
+-		WRITE_ONCE(ppe->hw_initialized, true);
+-		synchronize_rcu();
+-
+-		return 0;
+-	}
+-
+-	npu = airoha_ppe_npu_get(eth);
+-	if (IS_ERR(npu))
+-		return PTR_ERR(npu);
+-
+-	err = npu->ops.ppe_init(npu);
+-	if (err)
+-		goto error_npu_put;
+-
+-	/* Wait for NPU PPE configuration to complete */
+-	err = airoha_ppe_wait_for_npu_init(eth);
+-	if (err)
+-		goto error_npu_put;
+-
+-	ppe_num_stats_entries = airoha_ppe_get_total_num_stats_entries(ppe);
+-	if (ppe_num_stats_entries > 0) {
+-		err = npu->ops.ppe_init_stats(npu, ppe->foe_stats_dma,
+-					      ppe_num_stats_entries);
+-		if (err)
+-			goto error_npu_put;
+-	}
+-
++	int err = 0, ppe_num_stats_entries;
++
++	if (!airoha_ppe_use_cpu_init(eth)) {
++		npu = airoha_ppe_npu_get(eth);
++		if (IS_ERR(npu)) {
++			err = PTR_ERR(npu);
++			dev_warn(eth->dev, "NPU unavailable for PPE init: %d\n", err);
++		} else {
++			err = npu->ops.ppe_init(npu);
++			if (!err)
++				err = airoha_ppe_wait_for_npu_init(eth);
++			if (!err) {
++				ppe_num_stats_entries =
++					airoha_ppe_get_total_num_stats_entries(ppe);
++				if (ppe_num_stats_entries > 0)
++					err = npu->ops.ppe_init_stats(npu,
++								      ppe->foe_stats_dma,
++								      ppe_num_stats_entries);
++			}
++			if (!err) {
++				airoha_ppe_hw_init(ppe);
++				airoha_ppe_foe_flow_stats_reset(ppe, npu);
++
++				WRITE_ONCE(ppe->hw_initialized, true);
++				rcu_assign_pointer(eth->npu, npu);
++				synchronize_rcu();
++
++				dev_info(eth->dev, "PPE initialized through NPU\n");
++				return 0;
++			}
++
++			dev_warn(eth->dev, "NPU PPE init failed: %d\n", err);
++			airoha_npu_put(npu);
++		}
++
++		if (!airoha_is_7581(eth))
++			return err;
++	}
++
++	if (!airoha_is_7581(eth))
++		return -ENODEV;
++
++	airoha_ppe_an7581_hw_init(eth);
+ 	airoha_ppe_hw_init(ppe);
+-	airoha_ppe_foe_flow_stats_reset(ppe, npu);
+-
+ 	WRITE_ONCE(ppe->hw_initialized, true);
+-	rcu_assign_pointer(eth->npu, npu);
+ 	synchronize_rcu();
+ 
+ 	return 0;
+-
+-error_npu_put:
+-	airoha_npu_put(npu);
+-
+-	return err;
+ }
+ 
+ int airoha_ppe_setup_tc_block_cb(struct airoha_ppe_dev *dev, void *type_data)
+@@ -3360,7 +3367,7 @@
+ 	if (npu) {
+ 		npu->ops.ppe_deinit(npu);
+ 		airoha_npu_put(npu);
+-	} else if (was_initialized && airoha_ppe_use_cpu_init(eth)) {
++	} else if (was_initialized && airoha_is_7581(eth)) {
+ 		airoha_ppe_an7581_hw_deinit(eth);
+ 	}
+ 

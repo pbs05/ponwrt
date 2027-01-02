@@ -1,0 +1,25 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: HG5382A 7.3.11 port <noreply@example.com>
+Date: Sat, 2 Jan 2027 00:00:00 +0800
+Subject: [PATCH] kconfig: regenerate auto.conf after olddefconfig in syncconfig
+
+Patch 731 changed syncconfig to run "conf --olddefconfig", which updates
+only .config and leaves include/config/auto.conf and autoconf.h stale.
+Run the real --syncconfig afterwards so kbuild picks up the new values
+(including CONFIG_INITRAMFS_SOURCE changes between the normal and
+initramfs kernel passes).
+
+Signed-off-by: HG5382A 7.3.11 port <noreply@example.com>
+---
+ scripts/kconfig/Makefile | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/scripts/kconfig/Makefile b/scripts/kconfig/Makefile
+--- a/scripts/kconfig/Makefile
++++ b/scripts/kconfig/Makefile
+@@ -86,4 +86,5 @@
+ syncconfig: $(obj)/conf
+ 	$(Q)$< $(silent) --olddefconfig $(Kconfig)
++	$(Q)$< $(silent) --syncconfig $(Kconfig)
+ 
+ PHONY += $(simple-targets)

@@ -1,0 +1,30 @@
+From: Enceka <enceka@yeah.net>
+Subject: [PATCH] net: airoha: reset cached state before rebinding a flow
+
+airoha_ppe_foe_flow_entry_update copies the hardware IB1 into the software
+flow template when polling stats. This can replace its BIND state with
+FIN. A later learning event matches the installed flow, but committing
+the cached template preserves FIN instead of binding the hardware entry.
+
+Restore BIND after matching an installed flow and before committing it.
+Removal still commits INVALID through its separate path. The regular
+learning gate remains unchanged; recovery of live data returned with a
+FIN reason requires separate validation in the receive path.
+
+The installed kernel was not rebuilt. This source correction accompanies
+the runtime experiment in hg5585f-ct/tests/npu_rx_stall.md, where widening
+the receive learning gate alone failed and withdrawing the exact
+conntrack entry restored both PPE directions within 3.4 seconds.
+
+--- a/drivers/net/ethernet/airoha/airoha_ppe.c
++++ b/drivers/net/ethernet/airoha/airoha_ppe.c
+@@ -1200,6 +1200,9 @@
+ 		if (!airoha_ppe_foe_compare_entry(e, hwe))
+ 			continue;
+ 
++		e->data.ib1 &= ~AIROHA_FOE_IB1_BIND_STATE;
++		e->data.ib1 |= FIELD_PREP(AIROHA_FOE_IB1_BIND_STATE,
++					 AIROHA_FOE_STATE_BIND);
+ 		airoha_ppe_foe_commit_entry(ppe, &e->data, hash, rx_wlan);
+ 		commit_done = true;
+ 		e->hash = hash;

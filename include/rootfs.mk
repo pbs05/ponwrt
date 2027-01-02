@@ -37,7 +37,7 @@ opkg = \
   IPKG_INSTROOT=$(1) \
   TMPDIR=$(1)/tmp \
   $(STAGING_DIR_HOST)/bin/opkg \
-	--offline-root $(1) \
+	-root $(1) \
 	--force-postinstall \
 	--add-dest root:/ \
 	--add-arch all:100 \

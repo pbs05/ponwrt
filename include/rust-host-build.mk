@@ -35,7 +35,7 @@ CARGO_HOST_VARS= \
 	CC=$(HOSTCC_NOCACHE) \
 	MAKEFLAGS="$(HOST_JOBS)"
 
-CARGO_HOST_ARGS := --offline
+CARGO_HOST_ARGS := 
 
 ifeq ($(strip $(RUST_HOST_LOCKED)),1)
   CARGO_HOST_ARGS += --locked
@@ -44,7 +44,7 @@ endif
 # $(1) path within HOST_BUILD_DIR (optional, defaults to HOST_MAKE_PATH)
 # $(2) additional arguments to cargo (optional)
 #
-# All cargo builds use --offline; packages must supply a vendor tarball with
+# All cargo builds use ; packages must supply a vendor tarball with
 # .cargo/config.toml pointing to vendor/.  Generate vendor tarballs with
 # scripts/gen-cargo-vendor-tarball.sh.
 define Host/Compile/Cargo

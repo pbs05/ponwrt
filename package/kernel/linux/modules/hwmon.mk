@@ -814,7 +814,7 @@ define KernelPackage/polynomial
   TITLE:=polynomial support
   KCONFIG:=CONFIG_POLYNOMIAL
   HIDDEN:=1
-  FILES:=$(LINUX_DIR)/lib/polynomial.ko
+  FILES:=$(LINUX_DIR)/lib/math/polynomial.ko
   AUTOLOAD:=$(call AutoProbe, polynomial)
 endef
 

@@ -6,7 +6,7 @@ BOARDNAME:=Airoha ARM
 SUBTARGETS:=en7523 an7581 an7583
 FEATURES:=dt dt-overlay squashfs nand ramdisk gpio
 
-KERNEL_PATCHVER:=6.18
+KERNEL_PATCHVER:=7.3
 
 include $(INCLUDE_DIR)/target.mk
 DEFAULT_PACKAGES += \

@@ -265,6 +265,7 @@ define Kernel/CompileImage/Initramfs
 			}, gen-cpio$(2));,\
 			$(KERNEL_MAKE) $(if $(2),-C $(LINUX_DIR)$(2)) $(KERNEL_MAKEOPTS_IMAGE) $(if $(KERNELNAME),$(KERNELNAME),all);) \
 		$(call Kernel/CopyImage,-initramfs,$(2)); \
+		$(if $(CONFIG_TARGET_ROOTFS_INITRAMFS_SEPARATE),,cp $(LINUX_DIR)$(2)/.config.old $(LINUX_DIR)$(2)/.config;) \
 		$(if $(2),rm -rf $(LINUX_DIR)$(2);) \
 	}, gen-initramfs$(2));
 endef
